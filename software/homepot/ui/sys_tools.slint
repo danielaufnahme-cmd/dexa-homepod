@@ -1,0 +1,993 @@
+// Eject USB, Hotspot, Network test, Noise meter and Mixer (Tools area).
+
+import { Theme } from "theme.slint";
+import { VecIcon, IconPaths } from "icons.slint";
+import { PillButton, Card, CardHeading, EmptyState, IconButton } from "slides.slint";
+import { Tools, TIcons } from "toolstate.slint";
+import { ToolHeader, TBack, Chip, Bar, KnobFlick, HSlider, TSwitch } from "toolbase.slint";
+
+// ---------------------------------------------------------------- Eject USB
+export component UsbView inherits Rectangle {
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: TIcons.usb;
+        title: "Eject USB";
+        note: Tools.usb-drives.length == 1 ? "1 drive" : Tools.usb-drives.length + " drives";
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    IconButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        icon: TIcons.refresh;
+        clicked => { Tools.usb-refresh(); }
+    }
+    KnobFlick {
+        x: 14px;
+        y: Theme.content-y;
+        width: root.width - 28px;
+        height: root.height - Theme.content-y - 10px - (Tools.usb-result != "" ? 30px : 0px);
+        step: 62px;
+        content-height: Tools.usb-drives.length * 62px;
+        for d[i] in Tools.usb-drives: Rectangle {
+            y: i * 62px;
+            height: 56px;
+            width: parent.width;
+            border-radius: Theme.radius-sm;
+            background: Theme.card-bg;
+            border-width: 1px;
+            border-color: Theme.card-border;
+            VecIcon {
+                x: 12px;
+                y: (parent.height - self.height) / 2;
+                icon-size: 22px;
+                path-data: TIcons.usb;
+                even-odd: true;
+                icon-color: Theme.accent;
+            }
+            VerticalLayout {
+                x: 46px;
+                width: parent.width - 46px - 110px;
+                alignment: center;
+                spacing: 1px;
+                Text {
+                    text: d.label;
+                    font-family: Theme.font-display;
+                    font-size: Theme.text-md + 1px;
+                    font-weight: 700;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+                Text {
+                    text: d.detail;
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-xs + 0.5px;
+                    font-weight: 600;
+                    color: Theme.fg-muted;
+                    overflow: elide;
+                }
+                Text {
+                    text: d.mount;
+                    font-family: Theme.font-mono;
+                    font-size: Theme.text-xs;
+                    color: Theme.fg-faint;
+                    overflow: elide;
+                }
+            }
+            PillButton {
+                x: parent.width - self.width - 10px;
+                y: (parent.height - self.height) / 2;
+                icon: TIcons.eject;
+                text: "Eject";
+                primary: true;
+                clicked => { Tools.usb-eject(d.device); }
+            }
+        }
+    }
+    if Tools.usb-drives.length == 0: EmptyState {
+        x: 30px;
+        y: Theme.content-y;
+        width: root.width - 60px;
+        height: root.height - Theme.content-y - 20px;
+        icon: TIcons.usb;
+        title: "No USB drives";
+        hint: "Plug a stick in and it shows up here.";
+    }
+    if Tools.usb-result != "": Text {
+        x: 14px;
+        y: root.height - 34px;
+        width: root.width - 28px;
+        height: 24px;
+        text: Tools.usb-result;
+        font-family: Theme.font-display;
+        font-size: Theme.text-md;
+        font-weight: 700;
+        color: Tools.usb-result-ok ? #8fd493 : #ff8a80;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+// ---------------------------------------------------------------- Hotspot
+export component HotspotView inherits Rectangle {
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: TIcons.hotspot;
+        title: "Hotspot";
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    IconButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        icon: TIcons.refresh;
+        clicked => { Tools.hs-refresh(); }
+    }
+    Card {
+        x: 14px;
+        y: Theme.content-y;
+        width: root.width - 28px;
+        height: root.height - Theme.content-y - 10px;
+        if !Tools.hs-available: EmptyState {
+            icon: TIcons.hotspot;
+            title: "Not available on this machine";
+            hint: "The hotspot helper (homepod-hotspot) was not found.";
+        }
+        if Tools.hs-available && !Tools.hs-on: EmptyState {
+            icon: TIcons.hotspot;
+            title: "Hotspot is off";
+            hint: Tools.hs-error != "" ? Tools.hs-error : "Turn it on from the web panel or the PC.";
+        }
+        if Tools.hs-available && Tools.hs-on: HorizontalLayout {
+            padding: 16px;
+            spacing: 16px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 6px;
+                Text {
+                    text: "HOTSPOT ON";
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-xs + 0.5px;
+                    font-weight: 700;
+                    letter-spacing: 1.1px;
+                    color: #8fd493;
+                }
+                Text {
+                    text: Tools.hs-ssid != "" ? Tools.hs-ssid : "(no name)";
+                    font-family: Theme.font-display;
+                    font-size: Theme.text-xl;
+                    font-weight: 800;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+                Text {
+                    text: Tools.hs-clients == 1 ? "1 device connected" : Tools.hs-clients + " devices connected";
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-lg;
+                    font-weight: 600;
+                    color: Theme.fg-soft;
+                }
+                for c[i] in Tools.hs-client-list: Text {
+                    visible: i < 4;
+                    height: i < 4 ? self.preferred-height : 0px;
+                    text: (c.name != "" ? c.name + "  " : "") + c.ip + (c.ip == "" ? c.mac : "");
+                    font-family: Theme.font-mono;
+                    font-size: Theme.text-sm;
+                    color: Theme.fg-muted;
+                    overflow: elide;
+                }
+                if Tools.hs-client-list.length > 4: Text {
+                    text: "+ " + (Tools.hs-client-list.length - 4) + " more";
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-sm;
+                    color: Theme.fg-faint;
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Chip {
+                        text: "Ad-block " + (Tools.hs-adblock < 0 ? "unknown" : Tools.hs-adblock == 1 ? "on" : "off");
+                        tint: Tools.hs-adblock == 1 ? #8fd493 : Theme.fg-muted;
+                    }
+                    Chip {
+                        text: "Exit node " + (Tools.hs-exit < 0 ? "unknown" : Tools.hs-exit == 1 ? "on" : "off");
+                        tint: Tools.hs-exit == 1 ? #8fd493 : Theme.fg-muted;
+                    }
+                }
+                if Tools.hs-error != "": Text {
+                    text: Tools.hs-error;
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-sm;
+                    font-weight: 600;
+                    color: #ff8a80;
+                    wrap: word-wrap;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 150px;
+                    height: 84px;
+                    border-radius: Theme.radius;
+                    background: offta.pressed ? #ff6b5e66 : #ff6b5e3a;
+                    border-width: 2px;
+                    border-color: #ff8a80;
+                    offta := TouchArea { clicked => { Tools.hs-off(); } }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        HorizontalLayout {
+                            alignment: center;
+                            VecIcon { icon-size: 26px; path-data: IconPaths.power; even-odd: true; icon-color: #ff8a80; }
+                        }
+                        Text {
+                            text: "OFF";
+                            font-family: Theme.font-display;
+                            font-size: 24px;
+                            font-weight: 800;
+                            color: #ff8a80;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Network test
+component NetLine inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <color> tint: Theme.fg;
+    spacing: 8px;
+    Text {
+        width: 66px;
+        text: root.label;
+        font-family: Theme.font-body;
+        font-size: Theme.text-sm;
+        font-weight: 700;
+        color: Theme.fg-faint;
+        vertical-alignment: center;
+    }
+    Text {
+        horizontal-stretch: 1;
+        text: root.value != "" ? root.value : "--";
+        font-family: Theme.font-mono;
+        font-size: Theme.text-sm;
+        color: root.tint;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+export component NetView inherits Rectangle {
+    property <length> col-w: (root.width - 28px - Theme.gap) / 2;
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: TIcons.wifi;
+        title: "Network Test";
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    IconButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        icon: TIcons.refresh;
+        clicked => { Tools.net-refresh(); }
+    }
+    Card {
+        x: 14px;
+        y: Theme.content-y;
+        width: root.col-w;
+        height: root.height - Theme.content-y - 10px;
+        VerticalLayout {
+            padding: 11px;
+            spacing: 5px;
+            CardHeading { text: "CONNECTION"; }
+            NetLine {
+                label: "Ethernet";
+                value: Tools.net-eth;
+                tint: Tools.net-eth-up ? #8fd493 : Theme.fg-muted;
+            }
+            NetLine { label: "IP"; value: Tools.net-ip; }
+            NetLine { label: "Gateway"; value: Tools.net-gateway; }
+            NetLine { label: "DNS"; value: Tools.net-dns; }
+            NetLine {
+                label: "Wi-Fi";
+                value: Tools.net-wifi < 0 ? "no link" : Tools.net-wifi-ssid + "  " + Tools.net-wifi + " %";
+                tint: Tools.net-wifi < 0 ? Theme.fg-muted : Theme.fg;
+            }
+            if Tools.net-wifi >= 0: Bar {
+                value: Tools.net-wifi / 100.0;
+                tint: Tools.net-wifi < 30 ? #ff8a80 : #8fd493;
+            }
+            Rectangle { vertical-stretch: 1; }
+        }
+    }
+    Card {
+        x: 14px + root.col-w + Theme.gap;
+        y: Theme.content-y;
+        width: root.col-w;
+        height: root.height - Theme.content-y - 10px;
+        VerticalLayout {
+            padding: 11px;
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: 6px;
+                height: 30px;
+                PillButton {
+                    text: Tools.net-speed-state == "running" ? "Testing..." : "Speed test";
+                    primary: true;
+                    enabled: Tools.net-speed-state != "running";
+                    clicked => { Tools.net-speed(); }
+                }
+                PillButton {
+                    text: Tools.net-scan-state == "running" ? "Scanning..." : "Scan LAN";
+                    enabled: Tools.net-scan-state != "running";
+                    clicked => { Tools.net-scan(); }
+                }
+            }
+            if Tools.net-speed-state == "done": Text {
+                text: Tools.net-speed-text;
+                font-family: Theme.font-display;
+                font-size: Theme.text-md + 0.5px;
+                font-weight: 700;
+                color: Theme.fg;
+                wrap: word-wrap;
+            }
+            if Tools.net-speed-state == "error": Text {
+                text: Tools.net-speed-error != "" ? Tools.net-speed-error : "The speed test failed.";
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 600;
+                color: #ff8a80;
+                wrap: word-wrap;
+            }
+            CardHeading { text: Tools.net-scan-state == "done" ? "DEVICES  " + Tools.net-devices.length : "DEVICES"; }
+            Rectangle {
+                vertical-stretch: 1;
+                clip: true;
+                KnobFlick {
+                    step: 20px;
+                    content-height: Tools.net-devices.length * 20px;
+                    for d[i] in Tools.net-devices: Text {
+                        y: i * 20px;
+                        width: parent.width;
+                        height: 20px;
+                        text: d.ip + "   " + d.label;
+                        font-family: Theme.font-mono;
+                        font-size: Theme.text-xs + 0.5px;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                if Tools.net-devices.length == 0: Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: Tools.net-scan-state == "done" ? "No other devices answered." : "Tap Scan LAN to list the devices on this network.";
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-sm;
+                    color: Theme.fg-faint;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Noise meter
+component Stat inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    horizontal-stretch: 1;
+    spacing: 1px;
+    Text {
+        text: root.label;
+        font-family: Theme.font-body;
+        font-size: Theme.text-xs;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: Theme.fg-faint;
+        horizontal-alignment: center;
+    }
+    Text {
+        text: root.value;
+        font-family: Theme.font-display;
+        font-size: Theme.text-lg + 2px;
+        font-weight: 700;
+        color: Theme.fg;
+        horizontal-alignment: center;
+    }
+}
+
+component DbKey inherits Rectangle {
+    in property <string> label;
+    in property <bool> quiet: false;
+    callback clicked();
+    height: 30px;
+    preferred-width: 10px;
+    border-radius: Theme.radius-sm;
+    background: dta.pressed ? Theme.accent.with-alpha(0.45) : root.quiet ? transparent : Theme.lamp-hi.with-alpha(0.85);
+    border-width: root.quiet ? 0px : 1px;
+    border-color: Theme.card-border;
+    dta := TouchArea { clicked => { root.clicked(); } }
+    Text {
+        text: root.label;
+        font-family: Theme.font-display;
+        font-size: 18px;
+        font-weight: 700;
+        color: root.quiet ? Theme.fg-muted : Theme.fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component DbView inherits Rectangle {
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: TIcons.gauge;
+        title: "Noise Meter";
+        note: "Microphone on while this is open";
+        right-w: 100px;
+        back => { Tools.back(); }
+    }
+    PillButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        text: "Calibrate";
+        clicked => { Tools.db-cal-text = ""; Tools.db-cal-error = ""; Tools.db-cal-open = true; }
+    }
+    Card {
+        x: 14px;
+        y: Theme.content-y;
+        width: root.width - 28px;
+        height: root.height - Theme.content-y - 10px;
+        VerticalLayout {
+            padding: 14px;
+            spacing: 8px;
+            alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                Text {
+                    text: Tools.db-now;
+                    font-family: Theme.font-display;
+                    font-size: 72px;
+                    font-weight: 800;
+                    color: Tools.db-frac > 0.75 ? #ff8a80 : Tools.db-frac > 0.55 ? #f0c674 : Theme.fg;
+                    vertical-alignment: center;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    Text {
+                        text: "dB(A)";
+                        font-family: Theme.font-display;
+                        font-size: Theme.text-xl;
+                        font-weight: 700;
+                        color: Theme.fg-muted;
+                    }
+                    Chip { text: Tools.db-calibrated ? "calibrated" : "estimate"; tint: Tools.db-calibrated ? #8fd493 : #f0c674; }
+                }
+            }
+            Bar {
+                height: 12px;
+                border-radius: 6px;
+                value: Tools.db-frac;
+                tint: Tools.db-frac > 0.75 ? #ff8a80 : Tools.db-frac > 0.55 ? #f0c674 : #8fd493;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Stat { label: "MIN"; value: Tools.db-min; }
+                Stat { label: "AVG"; value: Tools.db-avg; }
+                Stat { label: "MAX"; value: Tools.db-max; }
+            }
+            if !Tools.db-has-reading: Text {
+                text: "Waiting for the microphone...";
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                color: Theme.fg-faint;
+                horizontal-alignment: center;
+            }
+        }
+    }
+    if Tools.db-cal-open: Rectangle {
+        background: #000000c8;
+        TouchArea { }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 236px;
+            height: min(parent.height - 8px, 286px);
+            border-radius: Theme.radius;
+            background: Theme.card-bg-solid;
+            border-width: 1px;
+            border-color: Tools.db-cal-error != "" ? #ff8a8099 : Theme.card-border;
+            VerticalLayout {
+                padding: 10px;
+                spacing: 4px;
+                Text {
+                    text: "Calibrate noise meter";
+                    font-family: Theme.font-display;
+                    font-size: Theme.text-md + 1px;
+                    font-weight: 800;
+                    color: Theme.fg;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: Tools.db-cal-error != "" ? Tools.db-cal-error : "Type what a reference meter reads now (30 to 130 dB)";
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-xs + 1px;
+                    font-weight: 600;
+                    color: Tools.db-cal-error != "" ? #ff8a80 : Theme.fg-faint;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                    height: 26px;
+                }
+                Text {
+                    height: 34px;
+                    text: (Tools.db-cal-text != "" ? Tools.db-cal-text : "--") + " dB";
+                    font-family: Theme.font-display;
+                    font-size: 26px;
+                    font-weight: 800;
+                    color: Theme.accent;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                for r in [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], [".", "0", "<"]]: HorizontalLayout {
+                    spacing: 4px;
+                    for k in r: DbKey {
+                        label: k == "<" ? "Del" : k;
+                        quiet: k == "<";
+                        horizontal-stretch: 1;
+                        clicked => { Tools.db-cal-key(k); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: center;
+                    height: 30px;
+                    PillButton { text: "Cancel"; clicked => { Tools.db-cal-open = false; } }
+                    PillButton { text: "Calibrate"; primary: true; clicked => { Tools.db-cal-set(); } }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Mixer & monitors
+component MixRow inherits Rectangle {
+    in property <string> name;
+    in property <float> value;           // 0..1
+    in property <string> value-text;
+    in property <bool> muted: false;
+    in property <bool> can-mute: true;
+    in property <bool> enabled: true;
+    callback committed(float);
+    callback mute-toggled();
+    height: 34px;
+    Text {
+        x: 4px;
+        width: 108px;
+        height: parent.height;
+        text: root.name;
+        font-family: Theme.font-display;
+        font-size: Theme.text-md;
+        font-weight: 700;
+        color: root.muted ? Theme.fg-faint : Theme.fg;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    HSlider {
+        x: 118px;
+        y: (parent.height - self.height) / 2;
+        width: parent.width - 118px - 52px - (root.can-mute ? 40px : 0px);
+        value: root.value;
+        enabled: root.enabled && !root.muted;
+        committed(v) => { root.committed(v); }
+    }
+    Text {
+        x: parent.width - 48px - (root.can-mute ? 40px : 0px);
+        width: 44px;
+        height: parent.height;
+        text: root.value-text;
+        font-family: Theme.font-mono;
+        font-size: Theme.text-xs + 0.5px;
+        color: Theme.fg-muted;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    if root.can-mute: Rectangle {
+        x: parent.width - 34px;
+        y: (parent.height - self.height) / 2;
+        width: 32px;
+        height: 26px;
+        border-radius: Theme.radius-xs;
+        background: root.muted ? #ff6b5e3a : Theme.fg.with-alpha(0.08);
+        border-width: 1px;
+        border-color: root.muted ? #ff8a80 : Theme.card-border;
+        TouchArea { clicked => { root.mute-toggled(); } }
+        VecIcon {
+            icon-size: 15px;
+            path-data: root.muted ? IconPaths.mic-off : IconPaths.volume;
+            even-odd: true;
+            icon-color: root.muted ? #ff8a80 : Theme.fg;
+        }
+    }
+}
+
+component MixHead inherits Text {
+    height: 22px;
+    font-family: Theme.font-body;
+    font-size: Theme.text-xs + 0.5px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    color: Theme.accent;
+    vertical-alignment: center;
+}
+
+export component MixerView inherits Rectangle {
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: TIcons.sliders;
+        title: "Mixer";
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    IconButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        icon: TIcons.refresh;
+        clicked => { Tools.mix-refresh(); }
+    }
+    property <length> cw: root.width - 28px;
+    property <length> h-streams: 22px + max(1, Tools.mix-streams.length) * 34px;
+    property <length> h-mon: 22px + 34px + (Tools.mix-night-available ? 68px : 34px);
+    property <length> h-pc: Tools.mix-pc ? 22px + Tools.mix-pc-outputs.length * 34px + 68px : 0px;
+    KnobFlick {
+        x: 14px;
+        y: Theme.content-y - 4px;
+        width: root.cw;
+        height: root.height - Theme.content-y - 6px;
+        step: 40px;
+        content-height: root.h-streams + root.h-mon + root.h-pc + 16px;
+        // apps
+        MixHead { y: 0px; width: root.cw; text: "APPS"; }
+        for s[i] in Tools.mix-streams: MixRow {
+            y: 22px + i * 34px;
+            width: root.cw;
+            name: s.name;
+            value: s.volume / 100.0;
+            value-text: s.volume + " %";
+            muted: s.muted;
+            committed(v) => { Tools.mix-volume(s.id, round(v * 100)); }
+            mute-toggled => { Tools.mix-mute(s.id, !s.muted); }
+        }
+        if Tools.mix-streams.length == 0: Text {
+            y: 22px;
+            width: root.cw;
+            height: 34px;
+            text: Tools.mix-pipewire ? "No app is playing sound right now." : "Audio server (PipeWire) not available on this machine.";
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            color: Theme.fg-faint;
+            vertical-alignment: center;
+        }
+        // HDMI monitor
+        MixHead { y: root.h-streams + 6px; width: root.cw; text: "MONITOR (HDMI)"; }
+        if Tools.mix-monitor: MixRow {
+            y: root.h-streams + 6px + 22px;
+            width: root.cw;
+            name: "Brightness";
+            value: Tools.mix-brightness / 100.0;
+            value-text: Tools.mix-brightness + " %";
+            can-mute: false;
+            committed(v) => { Tools.mix-brightness-set(round(v * 100)); }
+        }
+        if !Tools.mix-monitor: Text {
+            y: root.h-streams + 6px + 22px;
+            width: root.cw;
+            height: 34px;
+            text: "Brightness is not available for this monitor (no DDC/CI).";
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            color: Theme.fg-faint;
+            vertical-alignment: center;
+        }
+        if Tools.mix-night-available: Rectangle {
+            y: root.h-streams + 6px + 22px + 34px;
+            width: root.cw;
+            height: 68px;
+            Text {
+                x: 4px;
+                y: 0px;
+                height: 34px;
+                text: "Night light";
+                font-family: Theme.font-display;
+                font-size: Theme.text-md;
+                font-weight: 700;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+            TSwitch {
+                x: 118px;
+                y: 6px;
+                on: Tools.mix-night;
+                toggled(v) => { Tools.mix-night-set(v, Tools.mix-temp); }
+            }
+            MixRow {
+                y: 34px;
+                width: parent.width;
+                name: "Warmth";
+                value: (6500 - Tools.mix-temp) / 3500.0;
+                value-text: Tools.mix-temp + " K";
+                can-mute: false;
+                committed(v) => { Tools.mix-night-set(Tools.mix-night, 6500 - round(v * 3500)); }
+            }
+        }
+        if !Tools.mix-night-available: Text {
+            y: root.h-streams + 6px + 22px + 34px;
+            width: root.cw;
+            height: 34px;
+            text: "Night light is not available on this machine.";
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            color: Theme.fg-faint;
+            vertical-alignment: center;
+        }
+        // the PC
+        if Tools.mix-pc: MixHead { y: root.h-streams + root.h-mon + 12px; width: root.cw; text: "PC MONITORS"; }
+        for o[i] in Tools.mix-pc-outputs: MixRow {
+            y: root.h-streams + root.h-mon + 12px + 22px + i * 34px;
+            width: root.cw;
+            name: o.name;
+            value: o.percent / 100.0;
+            value-text: o.percent + " %";
+            can-mute: false;
+            committed(v) => { Tools.mix-pc-brightness(o.name, round(v * 100)); }
+        }
+        if Tools.mix-pc: Rectangle {
+            y: root.h-streams + root.h-mon + 12px + 22px + Tools.mix-pc-outputs.length * 34px;
+            width: root.cw;
+            height: 68px;
+            Text {
+                x: 4px;
+                y: 0px;
+                height: 34px;
+                text: "PC night light";
+                font-family: Theme.font-display;
+                font-size: Theme.text-md;
+                font-weight: 700;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+            TSwitch {
+                x: 118px;
+                y: 6px;
+                on: Tools.mix-pc-night;
+                toggled(v) => { Tools.mix-pc-night-set(v, Tools.mix-pc-temp); }
+            }
+            MixRow {
+                y: 34px;
+                width: parent.width;
+                name: "Warmth";
+                value: (6500 - Tools.mix-pc-temp) / 3500.0;
+                value-text: Tools.mix-pc-temp + " K";
+                can-mute: false;
+                committed(v) => { Tools.mix-pc-night-set(Tools.mix-pc-night, 6500 - round(v * 3500)); }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Self-test
+// Two columns of parts. Dot: green OK, red failed or timed out, accent waiting for you, grey not tested / not available.
+export component SelfTestScreen inherits Rectangle {
+    property <length> col-w: (root.width - 28px - 8px) / 2;
+    property <length> row-h: 31px;
+    function dot(state: string) -> color {
+        state == "ok" ? #8fd493 : state == "failed" ? #ff8a80 : state == "waiting" ? Theme.accent : Theme.fg-faint
+    }
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: IconPaths.checklist;
+        title: "Self-test";
+        note: Tools.selftest-running ? "Checking..." : Tools.selftest-summary;
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    IconButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        icon: TIcons.refresh;
+        clicked => { Tools.selftest-run(); }
+    }
+    for r[i] in Tools.selftest-rows: Rectangle {
+        x: 14px + (i < 8 ? 0px : root.col-w + 8px);
+        y: Theme.content-y + mod(i, 8) * root.row-h;
+        width: root.col-w;
+        height: root.row-h - 3px;
+        border-radius: Theme.radius-sm;
+        background: Theme.card-bg;
+        border-width: 1px;
+        border-color: r.state == "failed" ? #ff8a8066 : Theme.card-border;
+        Rectangle {
+            x: 8px;
+            y: (parent.height - self.height) / 2;
+            width: 9px;
+            height: 9px;
+            border-radius: 4.5px;
+            background: root.dot(r.state);
+        }
+        VerticalLayout {
+            x: 24px;
+            width: parent.width - 24px - (r.action != "" ? 58px : 6px);
+            alignment: center;
+            spacing: 0px;
+            Text {
+                text: r.label + (r.state == "ok" ? "" : "  \u{b7}  " + r.word);
+                font-family: Theme.font-display;
+                font-size: Theme.text-sm + 0.5px;
+                font-weight: 700;
+                color: Theme.fg;
+                overflow: elide;
+            }
+            Text {
+                text: r.detail;
+                font-family: Theme.font-body;
+                font-size: Theme.text-xs;
+                font-weight: 600;
+                color: r.state == "failed" ? #ff8a80 : Theme.fg-muted;
+                overflow: elide;
+            }
+        }
+        if r.id == "mic" && Tools.selftest-mic-level > 0: Bar {
+            x: parent.width - 60px;
+            y: (parent.height - self.height) / 2;
+            width: 52px;
+            value: Tools.selftest-mic-level;
+        }
+        if r.action != "": Rectangle {
+            x: parent.width - 54px;
+            y: (parent.height - self.height) / 2;
+            width: 48px;
+            height: 22px;
+            border-radius: 6px;
+            background: ta.pressed ? Theme.accent.with-alpha(0.5) : Theme.accent.with-alpha(0.22);
+            border-width: 1px;
+            border-color: Theme.accent.with-alpha(0.7);
+            Text {
+                text: r.action;
+                font-family: Theme.font-body;
+                font-size: Theme.text-xs + 0.5px;
+                font-weight: 700;
+                color: Theme.fg;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            ta := TouchArea { clicked => { Tools.selftest-action(r.id); } }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Health
+export component HealthScreen inherits Rectangle {
+    property <length> stat-w: (root.width - 28px - 3 * 6px) / 4;
+    property <length> list-y: Theme.content-y + 46px;
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: IconPaths.warning;
+        title: "Health";
+        note: Tools.health-summary;
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    IconButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        icon: TIcons.refresh;
+        clicked => { Tools.health-refresh(); }
+    }
+    for s[i] in Tools.health-stats: Rectangle {
+        x: 14px + i * (root.stat-w + 6px);
+        y: Theme.content-y;
+        width: root.stat-w;
+        height: 40px;
+        border-radius: Theme.radius-sm;
+        background: Theme.card-bg;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        VerticalLayout {
+            padding-left: 8px;
+            padding-right: 6px;
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: s.title;
+                font-family: Theme.font-body;
+                font-size: Theme.text-xs;
+                font-weight: 600;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+            Text {
+                text: s.value;
+                font-family: Theme.font-display;
+                font-size: Theme.text-sm + 0.5px;
+                font-weight: 700;
+                color: Theme.fg;
+                overflow: elide;
+            }
+        }
+    }
+    KnobFlick {
+        x: 14px;
+        y: root.list-y;
+        width: root.width - 28px;
+        height: root.height - root.list-y - 10px;
+        step: 40px;
+        content-height: Tools.health-rows.length * 40px;
+        for p[i] in Tools.health-rows: Rectangle {
+            y: i * 40px;
+            height: 36px;
+            width: parent.width;
+            border-radius: Theme.radius-sm;
+            background: Theme.card-bg;
+            border-width: 1px;
+            border-color: Theme.card-border;
+            Text {
+                x: 10px;
+                y: 3px;
+                width: parent.width - 20px;
+                height: 14px;
+                text: p.when + "  \u{b7}  " + p.kind;
+                font-family: Theme.font-body;
+                font-size: Theme.text-xs;
+                font-weight: 700;
+                color: p.kind == "Restart" ? Theme.fg-faint : Theme.accent;
+                overflow: elide;
+            }
+            Text {
+                x: 10px;
+                y: 17px;
+                width: parent.width - 20px;
+                height: 16px;
+                text: p.text;
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+            }
+        }
+    }
+    if Tools.health-rows.length == 0: EmptyState {
+        x: 30px;
+        y: root.list-y;
+        width: root.width - 60px;
+        height: root.height - root.list-y - 10px;
+        icon: IconPaths.check;
+        title: "No problems recorded";
+        hint: "If something fails, it is listed here with the time and the reason.";
+    }
+}

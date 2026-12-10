@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dexa HomePod Wi-Fi setup</title>
+<style>
+:root { --bg: #f5fefd; --ink: #073265; --muted: #425974; --line: rgba(7, 50, 101, .16); --accent: #163c6a; --danger: #b3402e; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+main { max-width: 440px; margin: 0 auto; padding: 28px 22px 60px; }
+h1 { font-size: 21px; margin: 0 0 4px; }
+p { color: var(--muted); margin: 0 0 18px; }
+.net { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 14px 2px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.net small { color: var(--muted); }
+.net[aria-pressed="true"] { font-weight: 600; }
+label { display: block; margin: 18px 0 6px; font-size: 14px; color: var(--muted); }
+input { width: 100%; padding: 12px; font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+button.go { width: 100%; margin-top: 20px; padding: 14px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button.go:disabled { opacity: .5; }
+#msg { margin-top: 16px; min-height: 24px; }
+#msg.err { color: var(--danger); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Connect Dexa HomePod to Wi-Fi</h1>
+  <p>Pick the network Dexa HomePod should join. This setup hotspot closes as soon as it connects.</p>
+  <div id="nets"></div>
+  <label for="ssid">Network name</label>
+  <input id="ssid" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <label for="pass">Password <span id="open_hint"></span></label>
+  <input id="pass" type="password" autocomplete="off">
+  <button class="go" id="go">Connect</button>
+  <div id="msg" role="status"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+function pick(n, b) {
+  $('ssid').value = n.ssid;
+  $('open_hint').textContent = n.secured ? '' : '(open network: leave empty)';
+  for (const x of document.querySelectorAll('.net')) x.setAttribute('aria-pressed', x === b);
+  if (n.secured) $('pass').focus();
+}
+async function load() {
+  try {
+    const d = await (await fetch('/api/wifi/scan')).json();
+    $('nets').replaceChildren(...d.networks.map((n) => {
+      const b = document.createElement('button');
+      b.className = 'net'; b.type = 'button';
+      const name = document.createElement('span'); name.textContent = n.ssid;
+      const meta = document.createElement('small'); meta.textContent = (n.secured ? 'Secured · ' : 'Open · ') + n.signal + '%';
+      b.append(name, meta);
+      b.addEventListener('click', () => pick(n, b));
+      return b;
+    }));
+  } catch (e) { /* the list is optional: the name can be typed */ }
+}
+$('go').addEventListener('click', async () => {
+  const ssid = $('ssid').value.trim();
+  if (!ssid) { $('msg').className = 'err'; $('msg').textContent = 'Pick or type a network name.'; return; }
+  $('go').disabled = true; $('msg').className = ''; $('msg').textContent = 'Connecting… this hotspot will now close.';
+  try {
+    const res = await fetch('/api/wifi/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ssid, password: $('pass').value }) });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Could not connect');
+    $('msg').textContent = 'Dexa HomePod is joining ' + ssid + '. Check its screen. If it fails, the Homepot-Setup hotspot comes back.';
+  } catch (e) {
+    $('msg').textContent = 'If the screen shows the setup code again, the password was wrong: rejoin Homepot-Setup and retry.';
+  }
+  $('go').disabled = false;
+});
+load();
+</script>
+</body>
+</html>

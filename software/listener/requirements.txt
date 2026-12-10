@@ -1,0 +1,3 @@
+numpy
+pymicro-features
+ai-edge-litert

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Leave Desktop Mode: end MangoWC and the desktop apps cleanly, then start the HomePod UI again.
+# Installed as /usr/local/bin/homepod-start. Usable from any terminal or SSH.
+set -euo pipefail
+
+APPS=(moonlight moonlight-qt foot fuzzel waybar swaylock homepod-aux wl-paste)
+
+echo "Ending desktop apps..."
+for a in "${APPS[@]}"; do pkill -TERM -x "$a" 2>/dev/null || true; done
+sleep 1
+
+echo "Ending MangoWC..."
+pkill -TERM -x mango 2>/dev/null || true
+for _ in $(seq 1 50); do
+  pgrep -x mango >/dev/null 2>&1 || break
+  sleep 0.1
+done
+pgrep -x mango >/dev/null 2>&1 && pkill -KILL -x mango 2>/dev/null || true
+
+# Anything still holding the desktop apps after a grace period
+for a in "${APPS[@]}"; do pkill -KILL -x "$a" 2>/dev/null || true; done
+
+echo "Starting homepot..."
+if [[ $EUID -eq 0 ]]; then
+  systemctl start homepot
+else
+  sudo systemctl start homepot
+fi
+echo "Dexa HomePod is back."

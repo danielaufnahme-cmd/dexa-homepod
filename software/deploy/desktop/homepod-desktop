@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# Dexa HomePod Desktop Mode: stop the speaker UI and start MangoWC on the DRM display.
+# Installed as /usr/local/bin/homepod-desktop. Go back with: homepod-start
+# Works from a Linux console (tty) or over SSH (a free virtual terminal is used then).
+#
+# The speaker UI (Tools -> Desktop) runs it as `sudo -n /usr/local/bin/homepod-desktop --from-service` (the only
+# form the sudoers rule /etc/sudoers.d/homepod-desktop-service allows for the homepot user). That form hands over
+# to a transient systemd unit first, so the helper is not killed when it stops the homepot service.
+set -euo pipefail
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Movie hand-over (Tools -> Movies while the speaker UI owns the display).
+# The speaker UI holds the DRM master, so mpv cannot draw next to it. The UI writes a small request file and starts
+# THIS helper through the one existing sudo rule (`--from-service`, no new argument, no new rule). In the root session
+# unit below, after MangoWC is up, the helper plays the file with mpv as the desktop user, writes a result file, and
+# ALWAYS brings the speaker UI back (mpv ended, crashed, hung past the time limit, no compositor, bad request).
+#   request  $HOMEPOD_MOVIE_REQUEST (default /var/lib/homepot/state/cinema-request), written by the homepot user:
+#            key=value lines: token issued file start max_seconds audio_device alang slang. Never trusted: every value
+#            is checked here, the file must be fresh (issued within 120 s) and is deleted once read.
+#   result   $HOMEPOD_MOVIE_RESULT_DIR/result (default /run/homepod-movie, root-owned, so no symlink games in the
+#            homepot-owned state dir): token, status (ok|crashed|timeout|failed), exit, elapsed.
+# UNVERIFIED on hardware: the Wayland socket name, mpv --vo=gpu under MangoWC on the Pi 5, and that stopping MangoWC
+# frees the DRM master quickly enough for homepot to start.
+# ---------------------------------------------------------------------------------------------------------------------
+MOVIE_REQUEST="${HOMEPOD_MOVIE_REQUEST:-/var/lib/homepot/state/cinema-request}"
+MOVIE_RESULT_DIR="${HOMEPOD_MOVIE_RESULT_DIR:-/run/homepod-movie}"
+MOVIE_FRESH_SECS=120
+MOVIE_MIN_SECS="${HOMEPOD_MOVIE_MIN_SECS:-30}"   # lower bound of max_seconds (tests lower it)
+MOVIE_SOCKET_WAIT="${HOMEPOD_MOVIE_SOCKET_WAIT:-25}"
+declare -A MV=()
+MV_RETURNED=0
+
+movie_safe() { [[ "$1" =~ ^[A-Za-z0-9_:.,/-]{0,120}$ ]] && [[ "$1" != -* ]]; }
+
+# Read and check the request into MV[]. 0 = a fresh, valid request (and the file is removed); 1 = none; 2 = invalid.
+movie_read_request() {
+  MV=()
+  [[ -f "$MOVIE_REQUEST" && ! -L "$MOVIE_REQUEST" ]] || return 1
+  local k v n=0
+  while IFS='=' read -r k v && ((n++ < 20)); do
+    case "$k" in
+      token|issued|file|start|max_seconds|audio_device|alang|slang) MV[$k]="$v" ;;
+    esac
+  done <"$MOVIE_REQUEST"
+  rm -f -- "$MOVIE_REQUEST"
+  local now; now="$(date +%s)"
+  [[ "${MV[token]:-}" =~ ^[A-Za-z0-9]{1,40}$ ]] || return 2
+  [[ "${MV[issued]:-}" =~ ^[0-9]{1,12}$ ]] && ((now - MV[issued] <= MOVIE_FRESH_SECS && MV[issued] - now <= 5)) || return 2
+  [[ "${MV[start]:-0}" =~ ^[0-9]{1,6}(\.[0-9])?$ ]] || return 2
+  [[ "${MV[max_seconds]:-}" =~ ^[0-9]{1,6}$ ]] && ((MV[max_seconds] >= MOVIE_MIN_SECS && MV[max_seconds] <= 86400)) || return 2
+  local f="${MV[file]:-}"
+  [[ "$f" == /* && "$f" != *$'\n'* && -f "$f" && -r "$f" ]] || return 2
+  case "${f,,}" in
+    *.mkv|*.mp4|*.m4v|*.avi|*.mov|*.webm|*.ts|*.mpg|*.mpeg|*.wmv|*.flv) ;;
+    *) return 2 ;;
+  esac
+  local o; for o in audio_device alang slang; do movie_safe "${MV[$o]:-}" || return 2; done
+  return 0
+}
+
+movie_write_result() {  # status exit elapsed
+  local dir="$MOVIE_RESULT_DIR" tmp
+  install -d -m 0755 "$dir" 2>/dev/null || return 0
+  tmp="$dir/.result.$$"
+  printf 'token=%s\nstatus=%s\nexit=%s\nelapsed=%s\n' "${MV[token]:-unknown}" "$1" "$2" "$3" >"$tmp" 2>/dev/null \
+    && chmod 0644 "$tmp" && mv -f "$tmp" "$dir/result"
+  return 0
+}
+
+# End MangoWC and start the speaker UI. Runs at most once, from the EXIT trap as well, so no path skips it.
+movie_return_to_ui() {
+  [[ $MV_RETURNED -eq 0 ]] || return 0
+  MV_RETURNED=1
+  pkill -TERM -x mango 2>/dev/null || true
+  local i
+  for i in $(seq 1 50); do pgrep -x mango >/dev/null 2>&1 || break; sleep 0.1; done
+  pgrep -x mango >/dev/null 2>&1 && pkill -KILL -x mango 2>/dev/null || true
+  systemctl start homepot || true
+}
+
+# Find the compositor's Wayland socket (name not confirmed on hardware: first wayland-* socket that appears).
+movie_wait_socket() {  # prints the socket name
+  local i s
+  for ((i = 0; i < MOVIE_SOCKET_WAIT * 5; i++)); do
+    for s in "$XDG_RUNTIME_DIR"/wayland-*; do
+      [[ -S "$s" ]] && { basename "$s"; return 0; }
+    done
+    sleep 0.2
+  done
+  return 1
+}
+
+# Play the checked request. Always writes a result; the caller (or the EXIT trap) returns to the UI afterwards.
+movie_supervise() {
+  local sock rc=0 t0=$SECONDS
+  if ! sock="$(movie_wait_socket)"; then
+    movie_write_result failed 0 0
+    return 0
+  fi
+  local mpv="${HOMEPOD_MPV:-mpv}"
+  local args=(--fs --no-terminal --hwdec=auto --idle=no --keep-open=no --save-position-on-quit=no --sub-auto=fuzzy)
+  [[ "${MV[start]:-0}" != 0 ]] && args+=("--start=${MV[start]}")
+  [[ -n "${MV[audio_device]:-}" ]] && args+=("--audio-device=${MV[audio_device]}")
+  [[ -n "${MV[alang]:-}" ]] && args+=("--alang=${MV[alang]}")
+  [[ -n "${MV[slang]:-}" ]] && args+=("--slang=${MV[slang]}")
+  runuser -u "$USER_NAME" -- env XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$sock" XDG_SESSION_TYPE=wayland \
+    timeout --kill-after=10 "${MV[max_seconds]}" "$mpv" "${args[@]}" -- "${MV[file]}" || rc=$?
+  local elapsed=$((SECONDS - t0)) status=ok
+  case $rc in
+    0) status=ok ;;
+    124|137) status=timeout ;;   # timeout(1): 124 = limit hit, 137 = needed SIGKILL
+    4) status=ok ;;              # mpv: ended by a signal / quit key
+    *) status=crashed ;;
+  esac
+  movie_write_result "$status" "$rc" "$elapsed"
+  return 0
+}
+
+# Entry from the root session unit: a fresh request means "play it, then give the screen back". Every way out (normal
+# end, mpv crash, time limit, no compositor, a signal) goes through movie_return_to_ui. No request: nothing happens.
+movie_session_main() {
+  local req=0
+  movie_read_request || req=$?
+  [[ $req -ne 1 ]] || return 0
+  trap movie_return_to_ui EXIT
+  trap 'exit 143' TERM INT HUP
+  if [[ $req -eq 0 ]]; then movie_supervise; else MV[token]=unknown; movie_write_result failed 0 0; fi
+  movie_return_to_ui
+}
+
+if [[ "${HOMEPOD_DESKTOP_SOURCE_ONLY:-}" == 1 ]]; then return 0 2>/dev/null || exit 0; fi
+
+SESSION=0
+case "${1:-}" in
+  --from-service)
+    [[ $EUID -eq 0 ]] || { echo "--from-service needs root (sudo)." >&2; exit 1; }
+    exec systemd-run --collect --quiet --unit=homepod-desktop-session /usr/local/bin/homepod-desktop --session ;;
+  --session)
+    [[ $EUID -eq 0 ]] || { echo "--session needs root." >&2; exit 1; }
+    SESSION=1 ;;
+  "") ;;
+  *) echo "Usage: homepod-desktop" >&2; exit 2 ;;
+esac
+
+DESKTOP_DIR="${HOMEPOD_DESKTOP_DIR:-/opt/homepot/desktop}"
+CONF="$DESKTOP_DIR/mango.conf"
+VT="${HOMEPOD_DESKTOP_VT:-2}"
+
+if [[ $SESSION -eq 0 && $EUID -eq 0 && -z "${SUDO_USER:-}" ]]; then
+  echo "Run homepod-desktop as your normal user (it uses sudo only to stop homepot)." >&2
+  exit 1
+fi
+command -v mango >/dev/null 2>&1 || { echo "mango (MangoWC) is not installed. See desktop/README.md." >&2; exit 1; }
+[[ -r "$CONF" ]] || { echo "Missing $CONF (run install.sh)." >&2; exit 1; }
+
+if [[ $SESSION -eq 1 ]]; then
+  # Root in a transient unit: the desktop user is the login user recorded by install.sh.
+  USER_NAME="$(tr -d '[:space:]' <"$DESKTOP_DIR/user" 2>/dev/null || true)"
+  [[ -n "$USER_NAME" ]] && id -u "$USER_NAME" >/dev/null 2>&1 || { echo "No desktop user recorded in $DESKTOP_DIR/user (run install.sh with sudo)." >&2; exit 1; }
+else
+  USER_NAME="${SUDO_USER:-$(id -un)}"
+fi
+USER_ID="$(id -u "$USER_NAME")"
+
+echo "Stopping homepot..."
+if [[ $SESSION -eq 1 ]]; then
+  systemctl stop homepot
+else
+  sudo -n systemctl stop homepot || sudo systemctl stop homepot
+fi
+
+export XDG_RUNTIME_DIR="/run/user/$USER_ID"
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=mango
+run_mango() {
+  # Autostart is an exec_once= line inside mango.conf (the documented way); there is no -s flag.
+  exec dbus-run-session mango -c "$CONF"
+}
+
+if [[ $SESSION -eq 0 && -t 0 && "$(tty)" == /dev/tty[0-9]* ]]; then
+  run_mango
+else
+  # Over SSH or from a terminal emulator: start on a free virtual terminal.
+  echo "Starting MangoWC on VT$VT (the DSI display)..."
+  SUDO=(sudo); [[ $SESSION -eq 1 ]] && SUDO=()
+  "${SUDO[@]}" openvt -c "$VT" -s -f -- runuser -u "$USER_NAME" -- env \
+    XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=mango \
+    dbus-run-session mango -c "$CONF"
+fi
+
+if [[ $SESSION -eq 1 ]]; then
+  movie_session_main
+fi

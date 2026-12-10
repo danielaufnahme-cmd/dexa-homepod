@@ -1,0 +1,43 @@
+# Build output (Rust: about 50 GB)
+target/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets and local config: never commit
+secrets.toml
+*.secrets.toml
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# Removed files and old copies kept locally
+delete/
+*.bak
+*.bak-*
+*.bak-*/
+*.FCBak
+
+# Local data and logs
+*.log
+*.sqlite
+*.sqlite-*
+*.db
+
+# Tools and editors
+.claude/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Local helper script
+publish_to_github.sh
+update_github.sh
+do_my_part.sh

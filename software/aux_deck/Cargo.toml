@@ -1,0 +1,23 @@
+[package]
+name = "aux_deck"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Dexa HomePod aux touch deck: keyboard, touchpad and control deck on the 7-inch screen (Desktop Mode)"
+
+[[bin]]
+name = "homepod-aux"
+path = "src/main.rs"
+
+[dependencies]
+# Runs as a normal Wayland client under MangoWC, so winit + the software renderer (no GPU needed).
+slint = { version = "1.18", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "unstable-winit-030"] }
+serde.workspace = true
+serde_json.workspace = true
+toml = "0.8"
+libc = "0.2"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[build-dependencies]
+slint-build = "1.18"

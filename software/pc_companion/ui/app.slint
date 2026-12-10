@@ -1,0 +1,302 @@
+import { Button, LineEdit, Switch, ListView, TextEdit, ScrollView } from "std-widgets.slint";
+
+export struct ChatLine { mine: bool, text: string }
+
+// Palette: flat dark surfaces, one blue accent, status colours only for state.
+global Pal {
+    out property <color> bg: #111418;
+    out property <color> surface: #181c22;
+    out property <color> border: #272d36;
+    out property <color> text: #e6e9ee;
+    out property <color> muted: #8b93a0;
+    out property <color> accent: #4a8df6;
+    out property <color> ok: #3ecf8e;
+    out property <color> bad: #ef5b5b;
+}
+
+component TabButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked;
+    height: 40px;
+    background: touch.has-hover ? Pal.surface : transparent;
+    animate background { duration: 150ms; }
+    Text {
+        text: root.label;
+        color: root.active ? Pal.text : Pal.muted;
+        font-size: 14px;
+        font-weight: root.active ? 600 : 400;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        animate color { duration: 150ms; }
+    }
+    Rectangle {
+        y: parent.height - 2px;
+        height: 2px;
+        width: root.active ? parent.width : 0px;
+        x: (parent.width - self.width) / 2;
+        background: Pal.accent;
+        animate width { duration: 200ms; easing: ease-out; }
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component Card inherits Rectangle {
+    in property <string> title;
+    in property <string> value;
+    in property <string> detail;
+    background: Pal.surface;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Pal.border;
+    min-height: 92px;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 4px;
+        alignment: start;
+        Text { text: root.title; color: Pal.muted; font-size: 12px; }
+        Text { text: root.value; color: Pal.text; font-size: 18px; font-weight: 600; overflow: elide; }
+        Text { text: root.detail; color: Pal.muted; font-size: 12px; overflow: elide; }
+    }
+}
+
+component Field inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> value;
+    spacing: 4px;
+    Text { text: root.label; color: Pal.muted; font-size: 12px; }
+    LineEdit {
+        text <=> root.value;
+        font-size: 14px;
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Dexa companion";
+    icon: @image-url("../assets/icon.png");
+    preferred-width: 880px;
+    preferred-height: 620px;
+    min-width: 420px;
+    min-height: 420px;
+    background: Pal.bg;
+
+    in property <bool> connected;
+    in property <string> link-label: "Offline";
+    in property <string> link-detail;
+    in property <string> battery-text: "unknown";
+    in property <string> playing-text: "nothing playing";
+    in property <string> knob-text: "no knob events yet";
+    in property <[ChatLine]> chat;
+    in property <[string]> log;
+    in property <bool> token-set;
+    in property <string> config-path;
+    in-out property <string> lan-url;
+    in-out property <string> usb-url;
+    in-out property <string> inbox;
+    in-out property <bool> clipboard-sync;
+    in-out property <bool> screenshot-enabled;
+    in-out property <int> tab: 0;
+
+    callback send-chat(string);
+    callback send-drop(string);
+    callback save-settings(string, string, string, bool, bool);
+
+    VerticalLayout {
+        // Header with the link status
+        Rectangle {
+            height: 64px;
+            background: Pal.surface;
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 12px;
+                alignment: start;
+                Rectangle {
+                    width: 10px;
+                    Rectangle {
+                        width: 10px;
+                        height: 10px;
+                        border-radius: 5px;
+                        background: root.connected ? Pal.ok : Pal.bad;
+                        animate background { duration: 250ms; }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    Text { text: "Dexa HomePod  -  " + root.link-label; color: Pal.text; font-size: 16px; font-weight: 600; }
+                    Text { text: root.link-detail; color: Pal.muted; font-size: 12px; overflow: elide; }
+                }
+            }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Pal.border; }
+        }
+
+        // Tabs
+        HorizontalLayout {
+            height: 40px;
+            padding-left: 12px;
+            padding-right: 12px;
+            for name[i] in ["Status", "Chat", "Drop", "Settings"]: TabButton {
+                label: name;
+                active: root.tab == i;
+                clicked => { root.tab = i; }
+            }
+        }
+
+        // Pages
+        Rectangle {
+            vertical-stretch: 1;
+
+            // Status
+            VerticalLayout {
+                visible: root.tab == 0;
+                padding: 20px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Card { title: "Battery"; value: root.battery-text; detail: root.connected ? "reported by the HomePod" : "HomePod offline"; }
+                    Card { title: "Now playing"; value: root.playing-text; detail: root.knob-text; }
+                }
+                Text { text: "Activity"; color: Pal.muted; font-size: 12px; }
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: Pal.surface;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Pal.border;
+                    ListView {
+                        for line in root.log: Text {
+                            text: line;
+                            color: Pal.text;
+                            font-size: 13px;
+                            overflow: elide;
+                            height: 24px;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            // Chat
+            VerticalLayout {
+                visible: root.tab == 1;
+                padding: 20px;
+                spacing: 12px;
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: Pal.surface;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Pal.border;
+                    chat-list := ListView {
+                        for line in root.chat: HorizontalLayout {
+                            padding: 6px;
+                            alignment: line.mine ? LayoutAlignment.end : LayoutAlignment.start;
+                            Rectangle {
+                                max-width: 520px;
+                                border-radius: 10px;
+                                background: line.mine ? Pal.accent : Pal.border;
+                                VerticalLayout {
+                                    padding: 10px;
+                                    Text { text: line.text; wrap: word-wrap; color: Pal.text; font-size: 14px; }
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    chat-input := LineEdit {
+                        placeholder-text: "Message to the HomePod";
+                        accepted(t) => { root.send-chat(t); self.text = ""; }
+                    }
+                    Button {
+                        text: "Send";
+                        primary: true;
+                        enabled: root.connected;
+                        clicked => { root.send-chat(chat-input.text); chat-input.text = ""; }
+                    }
+                }
+            }
+
+            // Drop box
+            VerticalLayout {
+                visible: root.tab == 2;
+                padding: 20px;
+                spacing: 12px;
+                Text {
+                    text: "Send a link, text or a file path to the HomePod. Files are sent as a reference (path), not their contents.";
+                    color: Pal.muted;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: Pal.surface;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: drop-input.has-focus ? Pal.accent : Pal.border;
+                    animate border-color { duration: 150ms; }
+                    drop-input := TextEdit {
+                        wrap: word-wrap;
+                        font-size: 14px;
+                    }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    Button {
+                        text: "Send to HomePod";
+                        primary: true;
+                        enabled: root.connected;
+                        clicked => { root.send-drop(drop-input.text); drop-input.text = ""; }
+                    }
+                }
+            }
+
+            // Settings
+            ScrollView {
+                visible: root.tab == 3;
+                VerticalLayout {
+                    padding: 20px;
+                    spacing: 14px;
+                    alignment: start;
+                    Field { label: "LAN / Tailscale URL"; value <=> root.lan-url; }
+                    Field { label: "USB-C URL (tried first)"; value <=> root.usb-url; }
+                    Field { label: "Voice note inbox folder"; value <=> root.inbox; }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Switch { text: "Sync clipboard history (last 20 text entries)"; checked <=> root.clipboard-sync; }
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Switch { text: "Allow active-window screenshots on request"; checked <=> root.screenshot-enabled; }
+                    }
+                    Text {
+                        text: root.token-set ? "Pairing token: set" : "Pairing token: missing, add it to the config file";
+                        color: root.token-set ? Pal.muted : Pal.bad;
+                        font-size: 13px;
+                    }
+                    Text { text: "Config file: " + root.config-path; color: Pal.muted; font-size: 12px; wrap: word-wrap; }
+                    Text {
+                        text: "Macros, monitors, repositories and the restart switch are only editable in the config file.";
+                        color: Pal.muted;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        Button {
+                            text: "Save";
+                            primary: true;
+                            clicked => {
+                                root.save-settings(root.lan-url, root.usb-url, root.inbox, root.clipboard-sync, root.screenshot-enabled);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

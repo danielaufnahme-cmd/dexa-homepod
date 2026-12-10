@@ -1,0 +1,61 @@
+[Unit]
+Description=Dexa HomePod Smart Speaker
+After=network-online.target sound.target bluetooth.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=homepot
+Group=homepot
+SupplementaryGroups=audio video input gpio bluetooth i2c spi dialout
+Environment=HOMEPOT_CONFIG=/etc/homepot/config.toml
+Environment=HOMEPOT_DATA=/var/lib/homepot
+Environment=RUST_LOG=info
+ExecStart=/usr/local/bin/homepot
+WorkingDirectory=/var/lib/homepot
+Restart=on-failure
+RestartSec=3
+
+# Raspberry Pi 5 (4 GB RAM) memory guardrails
+MemoryHigh=900M
+MemoryMax=1400M
+OOMScoreAdjust=-100
+
+# false on purpose: the service runs `sudo -n homepod-hotspot status|adblock ...|exit-node ...` (exact commands in
+# /etc/sudoers.d/homepod-hotspot, written by deploy/lib.sh) and sudo is a setuid program, which NoNewPrivileges blocks.
+# Without the sudoers file nothing can gain privileges this way. Set it back to true to switch the hotspot ad-block
+# and exit-node controls off.
+NoNewPrivileges=false
+ProtectSystem=strict
+# Data dir, DSI backlight, fan PWM (hwmon), GPIO chips. The "-" paths are only for the hotspot helper that runs as
+# root through sudo (ad-block list and its dnsmasq file, the exit-node sysctl file); missing ones are skipped.
+ReadWritePaths=/var/lib/homepot /sys/class/backlight /sys/class/hwmon /sys/class/gpio -/var/lib/homepod-adblock -/etc/NetworkManager/dnsmasq-shared.d -/etc/sysctl.d
+# Device access (closed list; add a line here if a new device is needed): DRM display, touch/knob input, sound, GPIO, I2C (INA219), SPI (APA102 LEDs),
+# radar UART, camera (V4L2 / media), dma heap for the camera pipeline
+DeviceAllow=char-drm rw
+DeviceAllow=char-input rw
+DeviceAllow=char-alsa rw
+DeviceAllow=/dev/gpiochip0 rw
+DeviceAllow=/dev/gpiochip4 rw
+DeviceAllow=/dev/gpiomem rw
+DeviceAllow=char-i2c rw
+DeviceAllow=char-spidev rw
+DeviceAllow=/dev/ttyAMA0 rw
+DeviceAllow=char-video4linux rw
+DeviceAllow=char-media rw
+DeviceAllow=/dev/rfkill rw
+DeviceAllow=/dev/uinput rw
+DeviceAllow=char-hidraw rw
+DeviceAllow=char-usb_device rw
+DeviceAllow=/dev/null rw
+DeviceAllow=/dev/zero rw
+DeviceAllow=/dev/urandom r
+DeviceAllow=/dev/random r
+DeviceAllow=/dev/tty rw
+DeviceAllow=char-tty rw
+DeviceAllow=char-vchiq rw
+DeviceAllow=char-rpivid rw
+DeviceAllow=char-dma_heap rw
+
+[Install]
+WantedBy=multi-user.target

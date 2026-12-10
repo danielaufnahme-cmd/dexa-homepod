@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# homepod-screenshot-qr: pick a screen region, save it, then either copy it or show a QR code to fetch it on a phone.
+# Installed as /usr/local/bin/homepod-screenshot-qr (Desktop Mode, MangoWC). Needs: grim, slurp, wl-clipboard.
+# For the QR mode also: qrencode, python3 and a terminal (foot).
+#
+#   homepod-screenshot-qr            region -> ~/Pictures/Screenshots/qr-<time>.png -> copied to the clipboard
+#   homepod-screenshot-qr --url      region -> saved -> served for 2 minutes at http://<this-IP>:8765/<random>.png
+#                                    and a QR code of that link is shown. The server only holds that one file and
+#                                    stops by itself (or when the QR window is closed). Only for a trusted network.
+# Nothing is sent anywhere else. Pressing Esc in the region picker cancels.
+set -euo pipefail
+
+MODE=copy
+case "${1:-}" in
+  "") ;;
+  --url) MODE=url ;;
+  -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) echo "usage: homepod-screenshot-qr [--url]" >&2; exit 2 ;;
+esac
+
+need() { command -v "$1" >/dev/null 2>&1 || { echo "homepod-screenshot-qr: '$1' is not installed." >&2; exit 1; }; }
+need grim; need slurp
+notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a "Dexa" "Screenshot" "$1" || true; }
+
+DIR="${HOMEPOD_SHOT_DIR:-$HOME/Pictures/Screenshots}"
+mkdir -p "$DIR"
+FILE="$DIR/qr-$(date +%Y%m%d-%H%M%S).png"
+REGION="$(slurp)" || exit 0          # cancelled
+grim -g "$REGION" "$FILE"
+
+if [[ "$MODE" == copy ]]; then
+  need wl-copy
+  wl-copy --type image/png <"$FILE"
+  notify "Copied to the clipboard and saved as $FILE"
+  exit 0
+fi
+
+need qrencode; need python3
+IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' | head -n1)"
+[[ -n "$IP" ]] || { echo "No network address found." >&2; exit 1; }
+TOKEN="$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+SERVE="$(mktemp -d)"
+cp "$FILE" "$SERVE/$TOKEN.png"
+URL="http://$IP:8765/$TOKEN.png"
+( cd "$SERVE" && exec timeout 120 python3 -m http.server 8765 --bind "$IP" >/dev/null 2>&1 ) &
+SERVER=$!
+trap 'kill "$SERVER" 2>/dev/null || true; rm -rf "$SERVE"' EXIT
+show() { qrencode -t ANSIUTF8 "$URL"; echo; echo "$URL"; echo "Closes in 2 minutes. Press Enter to stop."; read -r -t 120 _ || true; }
+if command -v foot >/dev/null 2>&1 && [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+  export URL
+  foot -T "Screenshot QR" -e bash -c "$(declare -f show); show"
+else
+  show
+fi

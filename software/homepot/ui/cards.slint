@@ -1,0 +1,528 @@
+// #9 Swipeable home cards: Today (calendar, tasks, deliveries, trips) and Now Playing. `StatsCard` is the
+// System Info tool of the Tools / Info slide.
+
+import { Theme } from "theme.slint";
+import { VecIcon, IconPaths } from "icons.slint";
+import { Pack, KV, ForecastDay, ParcelRow, TripRow } from "pack.slint";
+import { WeatherIcon } from "faces.slint";
+
+component CardFrame inherits Rectangle {
+    in property <string> heading;
+    in property <string> note: "";
+    border-radius: Theme.radius;
+    background: Theme.card-bg;
+    border-width: 1px;
+    border-color: Theme.card-border;
+    clip: true;
+
+    HorizontalLayout {
+        x: 16px;
+        y: 11px;
+        width: parent.width - 32px;
+        height: 16px;
+        spacing: 8px;
+        Text {
+            text: root.heading;
+            font-family: Theme.font-body;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            color: Theme.accent;
+            vertical-alignment: center;
+        }
+        Rectangle { horizontal-stretch: 1; }
+        Text {
+            text: root.note;
+            font-family: Theme.font-body;
+            font-size: 11px;
+            font-weight: 600;
+            color: Theme.fg-faint;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            overflow: elide;
+        }
+    }
+}
+
+component EmptyNote inherits VerticalLayout {
+    in property <string> title;
+    in property <string> hint: "";
+    alignment: center;
+    spacing: 4px;
+    Text {
+        text: root.title;
+        font-family: Theme.font-display;
+        font-size: 15px;
+        font-weight: 700;
+        color: Theme.fg;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    if root.hint != "": Text {
+        text: root.hint;
+        font-family: Theme.font-body;
+        font-size: 12px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
+
+component RoundButton inherits Rectangle {
+    in property <string> icon-path;
+    in property <bool> primary: false;
+    in property <color> accent: Theme.accent;
+    callback clicked();
+    width: primary ? 46px : 38px;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: primary
+        ? (Theme.night-mode ? Theme.night-accent : root.accent)
+        : (ta.pressed ? Theme.fg.with-alpha(0.12) : transparent);
+    opacity: ta.pressed ? 0.78 : 1.0;
+    animate opacity, background { duration: Theme.dur-fast; }
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    VecIcon {
+        icon-size: primary ? 24px : 22px;
+        path-data: root.icon-path;
+        icon-color: primary ? #14100a : Theme.fg;
+    }
+}
+
+export component NowPlayingCard inherits CardFrame {
+    in property <bool> has-track: false;
+    in property <string> title;
+    in property <string> artist;
+    in property <string> album;
+    in property <image> cover;
+    in property <bool> has-cover;
+    in property <bool> playing;
+    in property <float> progress;
+    in property <color> accent-color: Theme.accent;
+    callback expand();
+    callback prev();
+    callback toggle-play();
+    callback next();
+
+    heading: "NOW PLAYING";
+    note: root.has-track ? (root.playing ? "Playing" : "Paused") : "";
+
+    if !root.has-track: EmptyNote {
+        x: 24px;
+        y: 30px;
+        width: parent.width - 48px;
+        height: parent.height - 44px;
+        title: "Nothing is playing";
+        hint: "Say “Hey Dexa, play some jazz” to start music.";
+    }
+
+    if root.has-track: HorizontalLayout {
+        x: 16px;
+        y: 36px;
+        width: parent.width - 32px;
+        height: parent.height - 50px;
+        spacing: 18px;
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                private property <length> side: min(176px, parent.height);
+                width: self.side;
+                height: self.side;
+                border-radius: Theme.radius;
+                background: Theme.night-mode ? Theme.night-surface-hi : Theme.lamp;
+                clip: true;
+                opacity: cover-ta.pressed ? 0.8 : 1.0;
+                animate opacity { duration: Theme.dur-fast; }
+
+                if !root.has-cover: VecIcon {
+                    icon-size: 40px;
+                    path-data: IconPaths.music-note;
+                    icon-color: Theme.fg-muted;
+                }
+                if root.has-cover: Image {
+                    width: 100%;
+                    height: 100%;
+                    source: root.cover;
+                    image-fit: ImageFit.cover;
+                }
+                cover-ta := TouchArea {
+                    clicked => { root.expand(); }
+                }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            spacing: 3px;
+
+            Text {
+                text: root.title != "" ? root.title : "Music";
+                font-family: Theme.font-display;
+                font-size: 19px;
+                font-weight: 800;
+                letter-spacing: -0.3px;
+                color: Theme.fg;
+                overflow: elide;
+            }
+            Text {
+                text: root.artist;
+                font-family: Theme.font-body;
+                font-size: 13px;
+                font-weight: 600;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+            if root.album != "": Text {
+                text: root.album;
+                font-family: Theme.font-body;
+                font-size: 12px;
+                font-weight: 500;
+                color: Theme.fg-faint;
+                overflow: elide;
+            }
+            Rectangle { height: 6px; }
+            Rectangle {
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.fg.with-alpha(0.16);
+                clip: true;
+                Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width * clamp(root.progress, 0.0, 1.0);
+                    height: parent.height;
+                    border-radius: 2px;
+                    background: Theme.night-mode ? Theme.night-accent : root.accent-color;
+                    animate width { duration: Theme.dur-med; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+                }
+            }
+            Rectangle { height: 6px; }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 18px;
+                VerticalLayout {
+                    alignment: center;
+                    RoundButton { icon-path: IconPaths.skip-prev; clicked => { root.prev(); } }
+                }
+                RoundButton {
+                    primary: true;
+                    accent: root.accent-color;
+                    icon-path: root.playing ? IconPaths.pause : IconPaths.play;
+                    clicked => { root.toggle-play(); }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    RoundButton { icon-path: IconPaths.skip-next; clicked => { root.next(); } }
+                }
+            }
+        }
+    }
+}
+
+// One list of the Today card: a title (with the item count) over as many whole rows as fit; the rest is clipped.
+component TodaySection inherits Rectangle {
+    in property <string> title;
+    in property <int> count;
+    in property <string> empty;
+    in property <length> avail;
+    out property <length> row-h: 21px;
+    out property <length> rows-y: 20px;
+    height: self.rows-y + max(1, floor((root.avail - self.rows-y) / self.row-h)) * self.row-h;
+    clip: true;
+    Text {
+        x: 0px;
+        y: 0px;
+        height: 16px;
+        text: root.title;
+        font-family: Theme.font-display;
+        font-size: 13px;
+        font-weight: 700;
+        color: Theme.fg;
+        vertical-alignment: center;
+    }
+    if root.count > 0: Text {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 16px;
+        text: root.count;
+        font-family: Theme.font-body;
+        font-size: 11px;
+        font-weight: 600;
+        color: Theme.fg-faint;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    if root.count == 0: Text {
+        x: 0px;
+        y: root.rows-y;
+        width: parent.width;
+        height: root.row-h - 2px;
+        text: root.empty;
+        font-family: Theme.font-body;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    @children
+}
+
+// Today at a glance: calendar and tasks on the left, deliveries and trips on the right.
+export component TodayCard inherits CardFrame {
+    in property <string> date: "";
+    heading: "TODAY";
+    note: root.date;
+    property <length> col-w: (root.width - 32px - 37px) / 2;
+    property <length> body-y: 34px;
+    property <length> body-h: root.height - self.body-y - 10px;
+    property <length> half: (self.body-h - 8px) / 2;
+    property <color> warn: Theme.night-mode ? Theme.night-crimson : #ff8a80;
+
+    Rectangle {
+        x: 16px + root.col-w + 18px;
+        y: root.body-y;
+        width: 1px;
+        height: root.body-h;
+        background: Theme.card-border;
+    }
+
+    cal := TodaySection {
+        x: 16px;
+        y: root.body-y;
+        width: root.col-w;
+        avail: root.half;
+        title: "Calendar";
+        count: Pack.agenda-events.length;
+        empty: "No events today";
+        for ev[i] in Pack.agenda-events: HorizontalLayout {
+            y: cal.rows-y + i * cal.row-h;
+            width: parent.width;
+            height: cal.row-h - 2px;
+            spacing: 8px;
+            Text {
+                width: 46px;
+                text: ev.label;
+                font-family: Theme.font-display;
+                font-size: 12px;
+                font-weight: 700;
+                color: Theme.accent;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: ev.value;
+                font-family: Theme.font-body;
+                font-size: 12.5px;
+                font-weight: 600;
+                color: Theme.fg;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+    tasks := TodaySection {
+        x: 16px;
+        y: root.body-y + root.half + 8px;
+        width: root.col-w;
+        avail: root.half;
+        title: "Tasks";
+        count: Pack.agenda-tasks.length;
+        empty: "Nothing to do";
+        for task[i] in Pack.agenda-tasks: HorizontalLayout {
+            y: tasks.rows-y + i * tasks.row-h;
+            width: parent.width;
+            height: tasks.row-h - 2px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 11px;
+                    height: 11px;
+                    border-radius: 3px;
+                    border-width: 1.5px;
+                    border-color: Theme.fg-faint;
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: task;
+                font-family: Theme.font-body;
+                font-size: 12.5px;
+                font-weight: 600;
+                color: Theme.fg;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+    parcels := TodaySection {
+        x: 16px + root.col-w + 37px;
+        y: root.body-y;
+        width: root.col-w;
+        avail: root.half;
+        title: "Deliveries";
+        count: Pack.parcels.length;
+        empty: "No deliveries tracked";
+        for p[i] in Pack.parcels: HorizontalLayout {
+            y: parcels.rows-y + i * parcels.row-h;
+            width: parent.width;
+            height: parcels.row-h - 2px;
+            spacing: 8px;
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: p.label;
+                font-family: Theme.font-body;
+                font-size: 12.5px;
+                font-weight: 600;
+                color: p.tone == 2 ? Theme.fg-muted : Theme.fg;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                text: p.status;
+                font-family: Theme.font-display;
+                font-size: 12px;
+                font-weight: 700;
+                color: p.tone == 1 ? Theme.accent : (p.tone == 3 ? root.warn : (p.tone == 2 ? Theme.fg-faint : Theme.fg-muted));
+                vertical-alignment: center;
+                horizontal-alignment: right;
+            }
+        }
+    }
+    trips := TodaySection {
+        x: 16px + root.col-w + 37px;
+        y: root.body-y + root.half + 8px;
+        width: root.col-w;
+        avail: root.half;
+        title: "Trips";
+        count: Pack.trips.length;
+        empty: "No trips tracked";
+        for t[i] in Pack.trips: HorizontalLayout {
+            y: trips.rows-y + i * trips.row-h;
+            width: parent.width;
+            height: trips.row-h - 2px;
+            spacing: 8px;
+            Text {
+                text: t.title;
+                font-family: Theme.font-display;
+                font-size: 12.5px;
+                font-weight: 800;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: t.route;
+                font-family: Theme.font-body;
+                font-size: 12.5px;
+                font-weight: 600;
+                color: Theme.fg-muted;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            // A late trip shows its delay; otherwise when to leave, or the departure time.
+            Text {
+                text: t.late ? t.status : t.countdown != "" ? t.countdown : t.time;
+                font-family: Theme.font-display;
+                font-size: 12px;
+                font-weight: 700;
+                color: t.late ? root.warn : Theme.accent;
+                vertical-alignment: center;
+                horizontal-alignment: right;
+            }
+        }
+    }
+}
+
+component StatColumn inherits VerticalLayout {
+    in property <string> title;
+    in property <[KV]> rows;
+    in property <string> empty: "";
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    min-width: 0px;
+    alignment: start;
+    spacing: 2px;
+
+    Text {
+        text: root.title;
+        font-family: Theme.font-display;
+        font-size: 13px;
+        font-weight: 700;
+        color: Theme.fg;
+    }
+    Rectangle { height: 1px; }
+    if root.rows.length == 0: Text {
+        text: root.empty;
+        font-family: Theme.font-body;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        wrap: word-wrap;
+    }
+    for row in root.rows: HorizontalLayout {
+        height: 16px;
+        spacing: 6px;
+        Text {
+            text: row.label;
+            font-family: Theme.font-body;
+            font-size: 12px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            vertical-alignment: center;
+        }
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: row.value;
+            font-family: Theme.font-display;
+            font-size: 12px;
+            font-weight: 700;
+            color: Theme.fg;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            overflow: elide;
+        }
+    }
+}
+
+// The tool's header already names it: no heading row inside; the charge / radar summary is `summary`, which the
+// tool shows as the header note.
+export component StatsCard inherits CardFrame {
+    out property <string> summary: (Pack.power-available ? (Pack.power-percent + "%" + (Pack.power-charging ? " · charging" : "")) : "")
+        + (Pack.radar-text != "" ? ((Pack.power-available ? " · " : "") + "radar " + Pack.radar-text) : "");
+
+    HorizontalLayout {
+        x: 16px;
+        y: 12px;
+        width: parent.width - 32px;
+        height: parent.height - 20px;
+        spacing: 18px;
+
+        StatColumn {
+            title: "Battery";
+            rows: Pack.stats-battery;
+            empty: "No battery sensor";
+        }
+        Rectangle { width: 1px; background: Theme.card-border; }
+        StatColumn {
+            title: "System";
+            rows: Pack.stats-system;
+            empty: "Waiting for system stats";
+        }
+    }
+}
+

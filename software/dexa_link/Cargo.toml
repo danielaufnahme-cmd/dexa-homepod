@@ -1,0 +1,12 @@
+[package]
+name = "dexa_link"
+description = "Wire protocol between the Dexa HomePod and the PC companion (types only, no I/O)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+base64 = "0.22"

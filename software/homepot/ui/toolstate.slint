@@ -1,0 +1,346 @@
+// State of the Tools area: row structs, the `Tools` global (state + callbacks, wired in src/ui/tools.rs), the tile
+// lists of the Tools / Info grid and its System folder, and a few extra icons. It imports only the icon globals (which
+// import nothing), so every other file can use it. Components are in toolbase.slint.
+
+import { IconPaths } from "icons.slint";
+import { SIcons } from "schoolstate.slint";
+
+// ---- terminal grid (one run = one style on one row; `col` is the first column) ----
+export struct TermRunUi { col: int, text: string, fg: color, bg: color, has-bg: bool, bold: bool, underline: bool }
+export struct TermLineUi { runs: [TermRunUi] }
+// ---- tunnels ----
+export struct TunnelRowUi { id: string, name: string, route: string, fwd: string, running: bool, error: string }
+// ---- QR scanner actions, Wiki, Cinema, characters, USB, LAN, mixer ----
+export struct ActionUi { id: string, label: string }
+export struct CinemaRowUi { id: string, title: string, sub: string, progress: float, watched: bool, playable: bool }
+export struct WikiPackUi { id: string, name: string, state: string, size-text: string, progress: float, note: string, can-check: bool, can-download: bool, busy: bool, ready: bool, unverified: bool }
+export struct HitUi { title: string, snippet: string }
+export struct CharGroupUi { name: string, chars: [string] }
+// Self-test and Health (Tools > System): `state` is "ok" | "failed" | "waiting" | "none" | "na"; `action` is "" or the button text.
+export struct SelfRowUi { id: string, label: string, detail: string, state: string, word: string, action: string }
+export struct HealthRowUi { when: string, kind: string, text: string }
+export struct HealthStatUi { title: string, value: string }
+export struct UsbRowUi { device: string, label: string, detail: string, mount: string }
+export struct HsClientUi { ip: string, mac: string, name: string }
+export struct LanRowUi { ip: string, label: string }
+export struct MixStreamUi { id: int, name: string, volume: int, muted: bool }
+export struct PcOutUi { name: string, percent: int }
+export struct TileUi { id: string, label: string, icon: string }
+// ---- alarms (`time` already formatted for the 12 / 24 h setting; `sub` = "Every day · Work" / "Once") ----
+export struct AlarmRowUi { id: string, time: string, ampm: string, sub: string, enabled: bool }
+
+export global Tools {
+    // ---- navigation ----
+    in-out property <bool> open: false;               // the Tools area is on screen
+    in-out property <string> tool: "";                // "" = the launcher grid, else the open tool id
+    in-out property <bool> desktop-confirm: false;
+    in-out property <string> desktop-note: "";        // result line of the Desktop Mode dialog
+    in-out property <bool> handover: false;           // the video player owns the screen
+    in-out property <string> folder: "";              // "system" = the System folder grid is open (with `tool` == "")
+
+    // ---- the Tools / Info grid: switches first (they show their state), then launchers by how often they are used ----
+    out property <[TileUi]> switch-tiles: [
+        { id: "carry", label: "Carry", icon: SIcons.bag },
+        { id: "bedtime", label: "Bedtime", icon: IconPaths.moon },
+        { id: "call", label: "On a Call", icon: IconPaths.phone },
+    ];
+    out property <[TileUi]> main-tiles: [
+        { id: "alarms", label: "Alarms", icon: IconPaths.alarm },
+        { id: "studyhub", label: "Study Hub", icon: SIcons.cap },
+        { id: "record", label: "Record Class", icon: IconPaths.mic },
+        { id: "stemref", label: "STEM Reference", icon: SIcons.flask },
+        { id: "cheats", label: "Cheat Sheets", icon: IconPaths.book },
+        { id: "markets", label: "Markets", icon: IconPaths.chart },
+        { id: "cinema", label: "Movies & TV", icon: TIcons.film },
+        { id: "qr", label: "QR / Barcode", icon: TIcons.qr },
+        { id: "mixer", label: "Mixer", icon: TIcons.sliders },
+        { id: "stats", label: "System Info", icon: IconPaths.bolt },
+        { id: "guest", label: "Guest Wi-\u{2060}Fi", icon: IconPaths.globe },
+        { id: "system", label: "System", icon: IconPaths.settings },
+    ];
+    // The System folder (`open-tool("system")`); back from one of its tools returns here.
+    out property <[TileUi]> system-tiles: [
+        { id: "net", label: "Network Test", icon: TIcons.wifi },
+        { id: "hotspot", label: "Hotspot", icon: TIcons.hotspot },
+        { id: "usb", label: "Eject USB", icon: TIcons.usb },
+        { id: "db", label: "Noise Meter", icon: TIcons.gauge },
+        { id: "wiki", label: "Wiki", icon: IconPaths.info },
+        { id: "chars", label: "Characters", icon: TIcons.omega },
+        { id: "terminal", label: "Terminal", icon: IconPaths.terminal },
+        { id: "tunnels", label: "SSH Tunnels", icon: TIcons.tunnel },
+        { id: "desktop", label: "Desktop", icon: TIcons.desktop },
+        { id: "selftest", label: "Self-test", icon: IconPaths.checklist },
+        { id: "health", label: "Health", icon: IconPaths.warning },
+    ];
+    // ---- privacy lock ----
+    in-out property <bool> locked: false;
+    in-out property <bool> lock-terminal: false;      // locked AND this area is protected
+    in-out property <bool> lock-tunnels: false;
+    in-out property <bool> lock-desktop: false;
+    in-out property <bool> lock-meetings: false;
+    in-out property <bool> lock-deck: false;
+    in-out property <bool> guest-mode: false;
+    in-out property <bool> pin-open: false;
+    in-out property <int> pin-len: 0;                 // number of dots, never the digits
+    in-out property <string> pin-area: "";            // "Terminal"
+    in-out property <string> pin-info: "";            // "Wrong PIN, 3 tries left" / "Locked for 0:42"
+    in-out property <bool> pin-locked-out: false;
+    in-out property <int> pin-shake: 0;               // bumped per wrong PIN
+    // ---- text entry target of the on-screen keyboard ----
+    in-out property <string> kb-target: "";
+    // ---- terminal ----
+    in-out property <[TermLineUi]> term-lines: [];
+    in-out property <bool> term-open: false;
+    in-out property <string> term-note: "";
+    in-out property <string> term-title: "";
+    in-out property <int> term-cursor-row: 0;
+    in-out property <int> term-cursor-col: 0;
+    in-out property <bool> term-cursor-visible: false;
+    in-out property <int> term-scroll-offset: 0;
+    in-out property <int> term-scrollback: 0;
+    in-out property <bool> term-ctrl: false;
+    in-out property <bool> term-kb: false;
+    // ---- tunnels ----
+    in-out property <[TunnelRowUi]> tunnels: [];
+    in-out property <bool> tn-form: false;
+    in-out property <string> tn-confirm: "";          // id of the tunnel asked to delete
+    in-out property <string> tn-name: "";
+    in-out property <string> tn-host: "";
+    in-out property <string> tn-user: "";
+    in-out property <string> tn-port: "22";
+    in-out property <string> tn-kind: "local";
+    in-out property <string> tn-bind: "";
+    in-out property <string> tn-dest: "";
+    in-out property <string> tn-error: "";
+    // ---- QR scanner ----
+    in-out property <string> qr-state: "idle";        // idle | scanning | done | timeout | cancelled | busy
+    in-out property <string> qr-message: "";
+    in-out property <string> qr-result: "";
+    in-out property <string> qr-kind: "";
+    in-out property <[ActionUi]> qr-actions: [];
+    // ---- cinema ----
+    in-out property <bool> cin-available: false;
+    in-out property <string> cin-dir: "";
+    in-out property <int> cin-tab: 0;                 // 0 movies, 1 series
+    in-out property <string> cin-crumb: "";           // "" at the top level
+    in-out property <[CinemaRowUi]> cin-rows: [];
+    in-out property <string> pb-state: "stopped";     // stopped | loading | playing | paused
+    in-out property <string> pb-title: "";
+    in-out property <string> pb-pos-text: "0:00";
+    in-out property <string> pb-dur-text: "0:00";
+    in-out property <float> pb-frac: 0.0;
+    in-out property <string> pb-sub: "";
+    in-out property <string> pb-audio: "";
+    in-out property <string> pb-error: "";
+    // ---- wiki ----
+    in-out property <[WikiPackUi]> wiki-packs: [];
+    in-out property <int> wiki-view: 0;               // 0 packs, 1 search + results, 2 article
+    in-out property <string> wiki-pack: "";
+    in-out property <string> wiki-pack-name: "";
+    in-out property <string> wiki-query: "";
+    in-out property <[HitUi]> wiki-hits: [];
+    in-out property <bool> wiki-searched: false;
+    in-out property <string> wiki-title: "";
+    in-out property <string> wiki-text: "";
+    in-out property <int> wiki-rev: 0;
+    // ---- special characters ----
+    in-out property <[CharGroupUi]> char-groups: [];
+    in-out property <int> char-group: 0;
+    in-out property <string> char-buffer: "";
+    // ---- Self-test and Health ----
+    in-out property <[SelfRowUi]> selftest-rows: [];
+    in-out property <string> selftest-summary: "";
+    in-out property <bool> selftest-running: false;
+    in-out property <float> selftest-mic-level: 0.0;
+    in-out property <[HealthRowUi]> health-rows: [];
+    in-out property <[HealthStatUi]> health-stats: [];
+    in-out property <string> health-summary: "";
+    // ---- USB ----
+    in-out property <[UsbRowUi]> usb-drives: [];
+    in-out property <string> usb-result: "";
+    in-out property <bool> usb-result-ok: true;
+    // ---- hotspot ----
+    in-out property <bool> hs-available: true;
+    in-out property <bool> hs-on: false;
+    in-out property <string> hs-ssid: "";
+    in-out property <int> hs-clients: 0;
+    in-out property <[HsClientUi]> hs-client-list: [];
+    in-out property <int> hs-adblock: -1;             // -1 unknown, 0 off, 1 on
+    in-out property <int> hs-exit: -1;
+    in-out property <string> hs-error: "";
+    // ---- network test ----
+    in-out property <bool> net-eth-present: false;
+    in-out property <string> net-eth: "";             // "1 Gbit/s · full duplex" / "No cable"
+    in-out property <bool> net-eth-up: false;
+    in-out property <string> net-ip: "";
+    in-out property <string> net-gateway: "";
+    in-out property <string> net-dns: "";
+    in-out property <int> net-wifi: -1;               // -1 = no Wi-Fi link
+    in-out property <string> net-wifi-ssid: "";
+    in-out property <string> net-speed-state: "idle"; // idle | running | done | error
+    in-out property <string> net-speed-text: "";
+    in-out property <string> net-speed-error: "";
+    in-out property <string> net-scan-state: "idle";
+    in-out property <[LanRowUi]> net-devices: [];
+    // ---- noise meter ----
+    in-out property <bool> db-has-reading: false;
+    in-out property <string> db-now: "--";
+    in-out property <float> db-frac: 0.0;
+    in-out property <string> db-min: "--";
+    in-out property <string> db-max: "--";
+    in-out property <string> db-avg: "--";
+    in-out property <bool> db-calibrated: false;
+    in-out property <bool> db-cal-open: false;         // the calibration number pad is open
+    in-out property <string> db-cal-text: "";          // what was typed (reference reading in dB)
+    in-out property <string> db-cal-error: "";
+    // ---- mixer ----
+    in-out property <bool> mix-pipewire: true;
+    in-out property <[MixStreamUi]> mix-streams: [];
+    in-out property <bool> mix-monitor: false;
+    in-out property <int> mix-brightness: 0;
+    in-out property <bool> mix-night-available: false;
+    in-out property <bool> mix-night: false;
+    in-out property <int> mix-temp: 4500;
+    in-out property <bool> mix-pc: false;
+    in-out property <[PcOutUi]> mix-pc-outputs: [];
+    in-out property <bool> mix-pc-night: false;
+    in-out property <int> mix-pc-temp: 4500;
+    // ---- music library, offline AI, audio, speed, summary language (settings) ----
+    in-out property <bool> lib-known: false;
+    in-out property <string> lib-line: "";            // "128 tracks · 3.2 GB of 8 GB"
+    in-out property <float> lib-frac: 0.0;
+    in-out property <string> lib-queue: "";           // "4 queued · Downloading Song" / ""
+    in-out property <int> lib-failed: 0;
+    in-out property <float> lib-progress: 0.0;
+    in-out property <string> lib-server: "";
+    in-out property <string> ai-mode: "off";          // off | 2b | 3b
+    in-out property <string> ai-size: "";             // "about 1.6 GB"
+    in-out property <bool> ai-downloaded: false;
+    in-out property <bool> ai-downloading: false;
+    in-out property <float> ai-progress: 0.0;
+    in-out property <string> ai-error: "";
+    in-out property <bool> ai-loaded: false;
+    in-out property <string> ai-ram: "";
+    in-out property <bool> ai-llama: true;
+    in-out property <bool> split-routing: false;
+    in-out property <string> split-detail: "";
+    in-out property <float> play-speed: 1.0;
+    in-out property <string> summary-lang: "EN";
+    in-out property <bool> answer-offline: false;     // the voice answer came from the offline model
+    // ---- alarms ----
+    in-out property <[AlarmRowUi]> alarms: [];
+    in-out property <string> al-confirm: "";          // id of the alarm asked to delete
+    in-out property <bool> al-edit-open: false;       // the time editor is up
+    in-out property <string> al-edit-id: "";          // "" = a new alarm
+    in-out property <int> al-edit-min: 420;           // minute of the day 0..1439
+    in-out property <bool> al-24h: true;
+
+    // ---- callbacks to Rust ----
+    callback show();                                  // open the launcher (Stream Deck button, Settings)
+    callback open-tool(string);
+    callback back();                                  // leave the tool, or the launcher
+    callback guard(string) -> bool;                   // true = the area may open now, false = the PIN pad opens
+    callback kb-key(string);                          // on-screen keyboard: a character, "back", "enter"
+    callback kb-focus(string);
+    callback pin-digit(int);
+    callback pin-back();
+    callback pin-cancel();
+    callback lock-now();
+    callback set-guest(bool);
+    callback db-cal-key(string);                      // "0"-"9", ".", "<" = backspace
+    callback db-cal-set();
+    callback desktop-go();
+    callback term-resize(int, int);
+    callback term-scroll(int);
+    callback term-key(string, bool, bool);            // hardware keyboard: text, ctrl, alt
+    callback term-soft(string);                       // key row: esc tab ctrl up down left right and plain characters
+    callback al-new();
+    callback al-edit(string);
+    callback al-step(int);                            // touch steppers: minutes to add (wraps around midnight)
+    callback al-save();
+    callback al-cancel();
+    callback al-toggle(string, bool);
+    callback al-delete(string);                       // asks, then deletes on the second call
+    callback bedtime();                               // the Bedtime button / tile: on, or off when it is on
+    callback tn-new();
+    callback tn-edit(string);
+    callback tn-save();
+    callback tn-cancel();
+    callback tn-cycle-kind();
+    callback tn-toggle(string);                       // start or stop
+    callback tn-delete(string);                       // asks, then deletes on the second call
+    callback qr-scan();
+    callback qr-cancel();
+    callback qr-action(string);
+    callback cin-tab-set(int);
+    callback cin-tap(string);
+    callback cin-up();
+    callback cin-watched(string, bool);
+    callback cin-ctl(string, float);
+    callback cin-seek(float);                         // 0..1
+    callback cin-rescan();
+    callback wiki-check(string);
+    callback wiki-download(string);
+    callback wiki-cancel(string);
+    callback wiki-open-pack(string);
+    callback wiki-search();
+    callback wiki-open-hit(int);
+    callback wiki-up();
+    callback char-tap(string);
+    callback char-action(string);
+    callback selftest-run();
+    callback selftest-action(string);
+    callback health-refresh();
+    callback usb-refresh();
+    callback usb-eject(string);
+    callback hs-off();
+    callback hs-refresh();
+    callback net-refresh();
+    callback net-speed();
+    callback net-scan();
+    callback mix-refresh();
+    callback mix-volume(int, int);
+    callback mix-mute(int, bool);
+    callback mix-brightness-set(int);
+    callback mix-night-set(bool, int);
+    callback mix-pc-brightness(string, int);
+    callback mix-pc-night-set(bool, int);
+    callback lib-sync();
+    callback lib-retry();
+    callback lib-pin();
+    callback ai-set(string);
+    callback ai-download();
+    callback ai-cancel();
+    callback split-set(bool);
+    callback speed-step(int);
+    callback summary-lang-set(string);
+}
+
+// Extra 24x24 icons (even-odd) for the tool tiles.
+export global TIcons {
+    out property <string> qr: "M 3 3 H 10 V 10 H 3 Z M 5 5 V 8 H 8 V 5 Z M 14 3 H 21 V 10 H 14 Z M 16 5 V 8 H 19 V 5 Z M 3 14 H 10 V 21 H 3 Z M 5 16 V 19 H 8 V 16 Z M 14 14 H 16 V 16 H 14 Z M 18 14 H 21 V 16 H 18 Z M 16 16 H 18 V 19 H 16 Z M 14 19 H 16 V 21 H 14 Z M 19 18 H 21 V 21 H 19 Z";
+    out property <string> film: "M 3 4 H 21 V 20 H 3 Z M 5 6 V 8 H 7 V 6 Z M 5 10 V 12 H 7 V 10 Z M 5 14 V 16 H 7 V 14 Z M 5 18 V 18.01 Z M 17 6 V 8 H 19 V 6 Z M 17 10 V 12 H 19 V 10 Z M 17 14 V 16 H 19 V 14 Z M 9 6 V 18 H 15 V 6 Z";
+    out property <string> omega: "M 12 3 C 7.6 3 5 6.2 5 10 C 5 12.6 6.3 14.6 8.2 16 V 18 H 4 V 20 H 10.5 V 15.2 C 8.6 14.2 7.2 12.5 7.2 10 C 7.2 7.4 9 5.2 12 5.2 C 15 5.2 16.8 7.4 16.8 10 C 16.8 12.5 15.4 14.2 13.5 15.2 V 20 H 20 V 18 H 15.8 V 16 C 17.7 14.6 19 12.6 19 10 C 19 6.2 16.4 3 12 3 Z";
+    out property <string> usb: "M 11 2 H 13 L 15.5 6 H 13 V 14.2 L 16.5 11.2 V 9 H 15 V 6.6 H 19 V 9 H 18.5 V 12.2 L 13 17 V 18.7 C 14.2 19 15 20 15 21.2 C 15 22.8 13.7 23.5 12 23.5 C 10.3 23.5 9 22.8 9 21.2 C 9 20 9.8 19 11 18.7 V 14.2 L 7.5 11.2 V 9 H 6.5 V 6.6 H 10.5 V 9 H 9 V 10.2 L 11 12 V 6 H 8.5 Z";
+    out property <string> wifi: "M 12 19 A 1.6 1.6 0 1 0 12 15.8 A 1.6 1.6 0 1 0 12 19 Z M 12 9.5 C 14.3 9.5 16.4 10.4 18 11.9 L 16.6 13.3 C 15.4 12.2 13.8 11.5 12 11.5 C 10.2 11.5 8.6 12.2 7.4 13.3 L 6 11.9 C 7.6 10.4 9.7 9.5 12 9.5 Z M 12 5 C 15.6 5 18.9 6.4 21.3 8.7 L 19.9 10.1 C 17.8 8.2 15 7 12 7 C 9 7 6.2 8.2 4.1 10.1 L 2.7 8.7 C 5.1 6.4 8.4 5 12 5 Z";
+    out property <string> gauge: "M 12 4 C 7 4 3 8 3 13 C 3 15 3.6 16.8 4.7 18.3 L 6.3 17 C 5.5 15.9 5 14.5 5 13 C 5 9.1 8.1 6 12 6 C 15.9 6 19 9.1 19 13 C 19 14.5 18.5 15.9 17.7 17 L 19.3 18.3 C 20.4 16.8 21 15 21 13 C 21 8 17 4 12 4 Z M 12.8 8.5 L 11.2 8.9 L 12 13.1 C 11.1 13.3 10.5 14.1 10.5 15 C 10.5 16.1 11.4 17 12.5 17 C 13.6 17 14.5 16.1 14.5 15 C 14.5 14.1 13.9 13.3 13.1 13.1 Z";
+    out property <string> sliders: "M 5 3 H 7 V 9.1 C 8.2 9.4 9 10.5 9 11.8 C 9 13.1 8.2 14.2 7 14.5 V 21 H 5 V 14.5 C 3.8 14.2 3 13.1 3 11.8 C 3 10.5 3.8 9.4 5 9.1 Z M 17 3 H 19 V 7.1 C 20.2 7.4 21 8.5 21 9.8 C 21 11.1 20.2 12.2 19 12.5 V 21 H 17 V 12.5 C 15.8 12.2 15 11.1 15 9.8 C 15 8.5 15.8 7.4 17 7.1 Z M 11 3 H 13 V 14 H 11 Z M 10 15.5 H 14 V 21 H 10 Z";
+    out property <string> plane: "M 21 16 V 14 L 13 9 V 3.5 C 13 2.7 12.3 2 11.5 2 C 10.7 2 10 2.7 10 3.5 V 9 L 2 14 V 16 L 10 13.5 V 19 L 8 20.5 V 22 L 11.5 21 L 15 22 V 20.5 L 13 19 V 13.5 Z";
+    out property <string> tunnel: "M 3 6 H 9 V 8 H 5 V 16 H 9 V 18 H 3 Z M 21 6 H 15 V 8 H 19 V 16 H 15 V 18 H 21 Z M 7 11 H 17 V 13 H 7 Z";
+    out property <string> hotspot: "M 12 12 A 2 2 0 1 0 12 16 A 2 2 0 1 0 12 12 Z M 11 15 H 13 V 21 H 11 Z M 7.8 8.8 L 9.2 10.2 C 8.4 11 8 12 8 13 C 8 14 8.4 15 9.2 15.8 L 7.8 17.2 C 6.6 16 6 14.6 6 13 C 6 11.4 6.6 10 7.8 8.8 Z M 16.2 8.8 C 17.4 10 18 11.4 18 13 C 18 14.6 17.4 16 16.2 17.2 L 14.8 15.8 C 15.6 15 16 14 16 13 C 16 12 15.6 11 14.8 10.2 Z M 5 6 L 6.4 7.4 C 5 8.8 4.2 10.8 4.2 13 C 4.2 15.2 5 17.2 6.4 18.6 L 5 20 C 3.2 18.2 2.2 15.8 2.2 13 C 2.2 10.2 3.2 7.8 5 6 Z M 19 6 C 20.8 7.8 21.8 10.2 21.8 13 C 21.8 15.8 20.8 18.2 19 20 L 17.6 18.6 C 19 17.2 19.8 15.2 19.8 13 C 19.8 10.8 19 8.8 17.6 7.4 Z";
+    out property <string> eject: "M 12 4 L 19 14 H 5 Z M 5 16 H 19 V 19 H 5 Z";
+    out property <string> kbd: "M 2 6 H 22 V 18 H 2 Z M 4 8 V 16 H 20 V 8 Z M 5 9 H 7 V 11 H 5 Z M 8 9 H 10 V 11 H 8 Z M 11 9 H 13 V 11 H 11 Z M 14 9 H 16 V 11 H 14 Z M 17 9 H 19 V 11 H 17 Z M 7 13 H 17 V 15 H 7 Z";
+    out property <string> desktop: "M 2 4 H 22 V 17 H 2 Z M 4 6 V 15 H 20 V 6 Z M 9 18 H 15 V 20 H 17 V 21.5 H 7 V 20 H 9 Z";
+    out property <string> search: "M 10 3 C 6.1 3 3 6.1 3 10 C 3 13.9 6.1 17 10 17 C 11.6 17 13 16.5 14.2 15.6 L 19.6 21 L 21 19.6 L 15.6 14.2 C 16.5 13 17 11.6 17 10 C 17 6.1 13.9 3 10 3 Z M 10 5 C 12.8 5 15 7.2 15 10 C 15 12.8 12.8 15 10 15 C 7.2 15 5 12.8 5 10 C 5 7.2 7.2 5 10 5 Z";
+    out property <string> refresh: "M 17.65 6.35 C 16.2 4.9 14.21 4 12 4 C 7.58 4 4.01 7.58 4.01 12 C 4.01 16.42 7.58 20 12 20 C 15.73 20 18.84 17.45 19.73 14 H 17.65 C 16.83 16.33 14.61 18 12 18 C 8.69 18 6 15.31 6 12 C 6 8.69 8.69 6 12 6 C 13.66 6 15.14 6.69 16.22 7.78 L 13 11 H 20 V 4 Z";
+    out property <string> copy: "M 9 3 H 20 V 17 H 9 Z M 11 5 V 15 H 18 V 5 Z M 4 7 H 7 V 9 H 6 V 19 H 14 V 18 H 16 V 21 H 4 Z";
+    out property <string> next: "M 5 5 V 19 L 14 12 Z M 15 5 H 18 V 19 H 15 Z";
+    out property <string> stop: "M 6 6 H 18 V 18 H 6 Z";
+    out property <string> subtitle: "M 3 5 H 21 V 19 H 3 Z M 5 7 V 17 H 19 V 7 Z M 7 11 H 11 V 13 H 7 Z M 13 11 H 17 V 13 H 13 Z M 7 14.5 H 9.5 V 16 H 7 Z M 11 14.5 H 17 V 16 H 11 Z";
+    out property <string> audio: "M 12 3 V 14.5 C 11.4 14.2 10.7 14 10 14 C 7.8 14 6 15.8 6 18 C 6 20.2 7.8 22 10 22 C 12.2 22 14 20.2 14 18 V 8 H 18 V 3 Z";
+    out property <string> back10: "M 12 5 V 2 L 7 6.5 L 12 11 V 8 C 15.3 8 18 10.7 18 14 C 18 17.3 15.3 20 12 20 C 8.7 20 6 17.3 6 14 H 4 C 4 18.4 7.6 22 12 22 C 16.4 22 20 18.4 20 14 C 20 9.6 16.4 5 12 5 Z";
+    out property <string> fwd10: "M 12 5 V 2 L 17 6.5 L 12 11 V 8 C 8.7 8 6 10.7 6 14 C 6 17.3 8.7 20 12 20 C 15.3 20 18 17.3 18 14 H 20 C 20 18.4 16.4 22 12 22 C 7.6 22 4 18.4 4 14 C 4 9.6 7.6 5 12 5 Z";
+    out property <string> pause: "M 6 19 H 10 V 5 H 6 V 19 Z M 14 5 V 19 H 18 V 5 H 14 Z";
+    out property <string> lock-open: "M 5 10 H 19 V 21 H 5 Z M 11 14 V 17.5 H 13 V 14 Z M 8 10 V 7 C 8 4.5 9.8 2.5 12 2.5 C 14 2.5 15.6 3.9 15.9 5.8 L 14 6.2 C 13.9 5.2 13.1 4.5 12 4.5 C 10.9 4.5 10 5.5 10 7 V 10 Z";
+}
+

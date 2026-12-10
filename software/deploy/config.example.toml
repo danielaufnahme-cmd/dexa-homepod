@@ -1,0 +1,603 @@
+# Dexa HomePod Configuration (`/etc/homepot/config.toml` or `~/.config/homepot/config.toml`)
+# Override path with HOMEPOT_CONFIG=/path/to/config.toml.
+# Secrets belong in `secrets.toml` (chmod 0600, same directory) or environment variables.
+#
+# Every section is optional: a missing section or key means the default shown here.
+# Sections that are not active below are written as commented defaults: remove the leading "# " of the
+# section line and of the keys you want to change. `homepot/src/config.rs` has a test that reads this file
+# (with those comments removed) against the real settings structs, so a key that the code does not read
+# is caught there.
+
+[voice]
+# Claude model for assistant turns and recipe extraction
+claude_model = "claude-sonnet-5-5"
+# Model for calendar questions (default: the same as claude_model)
+# calendar_model = "claude-sonnet-5-5"
+# ElevenLabs cloned Dexa voice ID (from setup script). ELEVENLABS_VOICE_ID in secrets.toml also works.
+voice_id = ""
+# Python sidecar script and interpreter
+listener_python = "/opt/homepot/listener/.venv/bin/python"
+listener_script = "/opt/homepot/listener/listener.py"
+wake_model = "/var/lib/homepot/models/dexa.tflite"
+# Sound Guard (glass break, smoke alarm, ...) listens while the speaker is idle
+# sound_guard = false
+# Microphone loudness (RMS) that counts as speech
+# vad_threshold = 450.0
+
+[buttons]
+# Raspberry Pi 5 GPIO BCM pin numbers for the side buttons
+power = 17
+mute = 27
+mode = 22
+# Second mode button (aux deck / Desktop Mode)
+aux_mode = 6
+active_low = true
+# Hold time for a long press, in milliseconds
+# long_press_ms = 700
+
+[weather]
+# Initial city and coordinates (overridden at runtime via voice settings, which are kept in the data dir:
+# units, 12/24 h, brightness, wallpaper dim and the night-mode schedule are runtime settings, not config keys)
+city = "Prague"
+lat = 50.0755
+lon = 14.4378
+fahrenheit = false
+use_24h = true
+
+[calendar]
+# Direct .ics feed OR Nextcloud/SabreDAV Thunderbird CalDAV root (auto-discovers
+# current-user-principal -> calendar-home-set -> calendar collections and supports read + write).
+# Empty = no calendar (the screen and the assistant say "no calendar set up"). Example: "https://cloud.example.com/remote.php/dav"
+url = ""
+username = ""
+calendar_model = "claude-sonnet-5-5"
+# Password goes in secrets.toml as CALENDAR_PASSWORD
+
+[email]
+# Read-only IMAP over TLS
+host = "imap.gmail.com"
+port = 993
+username = "you@example.com"
+mailbox = "INBOX"
+# Replies (SMTP over implicit TLS). "" = replies are not set up. Password: SMTP_PASSWORD in secrets.toml.
+# smtp_host = ""
+# smtp_port = 465
+# Sender address of replies ("" = username)
+# from_address = ""
+# Where "archive" moves a message
+# archive_mailbox = "Archive"
+# App password goes in secrets.toml as IMAP_PASSWORD
+
+[telegram]
+# Numeric Telegram chat IDs allowed to send recipe links and receive Sound Guard alerts
+allowed_chat_ids = []
+poll_timeout_s = 25
+# Bot token goes in secrets.toml as TELEGRAM_BOT_TOKEN
+
+[presence]
+# Wi-Fi "Welcome Home" detection via phone IP/MAC in /proc/net/arp
+phone_ip = ""
+phone_mac = ""
+welcome_playlist = "chill morning"
+away_timeout_s = 300
+poll_interval_s = 15
+
+[briefing]
+# RSS/Atom feeds for morning briefing headlines
+rss_urls = [
+  "https://feeds.bbci.co.uk/news/world/rss.xml",
+]
+morning_playlist = "morning acoustic"
+max_headlines = 3
+
+[dexa_link]
+# LAN URL of your PC running Dexa for "open email on PC" and "play everywhere"
+pc_url = ""
+# Shared bearer token goes in secrets.toml as DEXA_LINK_TOKEN
+
+[display]
+# Official 7" Touch Display 2: 720x1280 native portrait, rotated to 1280x720 landscape by the compositor.
+# HOMEPOT_SCREEN=WxH overrides it.
+width = 1280
+height = 720
+
+[power]
+# INA219 battery monitor on /dev/i2c-1 (3S 18650 pack). Missing sensor = no battery readout.
+i2c_bus = "/dev/i2c-1"
+address = 0x40
+shunt_ohms = 0.1
+cells = 3
+capacity_mah = 3500
+# Set true if the readout shows charging while it is discharging
+invert_current = false
+# GPIO of the D4184 charge cut-off MOSFET (the code default 0 = not fitted; 26 is this build's wiring)
+charge_cutoff_gpio = 26
+charge_cutoff_active_high = true
+# Pack size: 3500 = 3x 18650, 5000 = 3x 21700 (the battery countdown uses it; set capacity_mah above).
+# Optional hardware switches, 0 = not wired:
+# PAM8610 amplifier SD/MUTE pin: the amplifier is shut down whenever the device is silent (school mode,
+# School Carry Mode). Recommended wiring: GPIO 13 (pin 33).
+amp_mute_gpio = 0
+# SD is active low on the usual PAM8610 boards (low = shutdown)
+amp_mute_active_low = true
+# Switch of the LD2410C radar supply: off in School Carry Mode / Carry Mode. Recommended: GPIO 4 (pin 7). High = on.
+radar_power_gpio = 0
+
+[power_save]
+# Adaptive battery saver. On 12 V wall power everything runs at full speed (2.4 GHz); on battery it saves with
+# brightness, a short screen sleep, a CPU cap and by switching unused parts off. The display is 60 Hz, always.
+enabled = true
+# Indoor brightness range on battery, percent
+battery_brightness_min = 25
+battery_brightness_max = 40
+# Screen auto-sleep on battery, seconds (20-30)
+screen_sleep_secs = 25
+# Fan stays at 0 RPM below this temperature on battery (60-65)
+fan_off_below_c = 62.0
+# Unload the local 2B / 3B model after this long idle on battery
+llm_unload_secs = 120
+# Mail, weather, stocks and watchdog polling on battery, seconds (300-600)
+poll_secs = 480
+# Switch idle USB-A ports off on battery (uhubctl)
+usb_idle_off = true
+# ReSpeaker and the Pi's PWR / ACT LEDs off on battery
+leds_off_on_battery = true
+wifi_iface = "wlan0"
+# The CPU caps themselves (battery 1.2-1.5 GHz, School Carry Mode 1.0 GHz) live in /etc/homepot/power.env,
+# read by /usr/local/bin/homepod-power: CPU_BATTERY_KHZ=1500000  CPU_SCHOOL_KHZ=1000000
+
+[school]
+# School mode: NOTHING leaves the speaker (no voice, chime, alarm sound or beep). Also on during every class
+# recording. Switch it on the Home / Study screen or in the web panel; that switch is remembered.
+school_mode = false
+# Strict default. Only "true" lets Dexa make sound at school.
+allow_sound_at_school = false
+# Optional weekday schedule (Monday-Friday), for example "08:00" and "15:30". Both empty = no schedule.
+mon_fri_start = ""
+mon_fri_end = ""
+# While a class records: one knob click wakes the screen for this long, at this brightness
+recording_screen_secs = 15
+recording_brightness_pct = 30
+
+# Optional weekly timetable (finds the subject by the clock): key = day, entry = "HH:MM-HH:MM Subject"
+[school.timetable]
+# mon = ["08:00-08:45 Math", "08:55-09:40 Physics"]
+# tue = ["09:00-09:45 German"]
+
+[lectures]
+# Class lecture recorder. Audio is never kept: every chunk is deleted as soon as its text is saved.
+# Length of one audio chunk sent to Deepgram, seconds (45-60)
+chunk_seconds = 50
+# Newest transcript chunks a typed question sees during class
+transcript_window = 6
+# Seconds around a "Confused Here" marker sent to the model
+confused_radius_s = 90
+# How often the calendar is read for exams, minutes
+calendar_poll_minutes = 15
+
+[carry]
+# School Carry Mode (silent bag standby) and Carry Mode (travel). Both are one-tap tiles in the Tools tab.
+# School carry: keep low-power Wi-Fi instead of blocking every radio (typed questions and Matrix still arrive)
+keep_wifi_powersave = false
+# School carry: take CPU cores 2-3 offline (back in under 50 ms on wake)
+offline_cores = false
+# School carry: power off after this many hours (0 = never)
+carry_auto_off_hours = 4
+# School carry: leave the mode when 12 V wall power is back
+school_auto_exit_on_wall_power = true
+# One knob click wakes the screen at this brightness, for this long (15-20 s)
+wake_brightness_pct = 30
+wake_idle_secs = 18
+# Side buttons need this long a hold while the screen is off
+button_hold_ms = 1500
+# Enclosed-bag / hot-car guard: warn, then sync && poweroff
+thermal_warn_c = 62.0
+thermal_off_c = 68.0
+# Phone charging from the USB-A ports stops at this battery level
+usb_cut_percent = 20.0
+# Battery health limit at home; "Pre-Trip 100 % Charge" lifts it until you are back
+charge_limit_pct = 80
+# Sunlight Car Boost brightness (90-100)
+sun_boost_pct = 95
+# "Welcome Home": Carry Mode ends when one of these is seen again (or 12 V wall power)
+# (a list of Wi-Fi names, for example "MyHomeWifi")
+home_ssids = []
+# Default gateway of the home router on Ethernet ("" = Ethernet never means home)
+home_gateway = ""
+# Hotel Ethernet -> private Wi-Fi: also route through the Tailscale exit node
+hotel_exit_node = false
+
+[carry.trip]
+# Offline trip & emergency card (shown with no network at all)
+hotel_name = ""
+hotel_address = ""
+# One line per booking, for example "FR1234 PRG -> AGP 14 Dec 06:40, seat 12A"
+bookings = []
+# Extra numbers, "Label: number" (112 and the ES / DE / CZ numbers are built in)
+emergency = []
+
+[leds]
+# ReSpeaker 2-Mic HAT status LEDs (3x APA102 on SPI). Enable SPI with raspi-config.
+enabled = true
+spi_path = "/dev/spidev0.0"
+# 1-31
+brightness = 8
+
+[offline_voice]
+# Local speech when the internet is down: Vosk (speech-to-text) and Piper (text-to-speech).
+enabled = true
+vosk_model = "/opt/homepot/models/vosk-model-small-en-us-0.15"
+piper_bin = "piper"
+piper_model = "/opt/homepot/models/en_US-lessac-medium.onnx"
+# python = "python3"
+# Empty = look for listener/offline_stt.py in the usual places
+# stt_script = ""
+
+# --- Optional sections (commented defaults; uncomment to change) -------------
+
+# [knob]
+# # EC11 rotary encoder with push switch
+# enabled = true
+# clk_gpio = 23
+# dt_gpio = 24
+# sw_gpio = 25
+# # Volume change per detent, in percent
+# step_pct = 4
+# invert = false
+# long_press_ms = 700
+
+# [radar]
+# # HLK-LD2410C presence radar: OUT pin plus UART
+# enabled = true
+# out_gpio = 16
+# uart_device = "/dev/ttyAMA0"
+# uart_baud = 256000
+# max_distance_cm = 300
+# # Range gates (distance / 75 cm) to ignore, e.g. a fan or a curtain
+# ignored_gates = []
+# hold_away_secs = 45
+# verify_with_camera = true
+# # One switch per automation (the web panel can flip them; the panel's choice is kept in the data dir and wins)
+# camera_gate = true
+# dark_wake = true
+# # Sleep the screen (not the saved display mode) when the desk has been empty for two minutes
+# desk_sleep = true
+# distance_ui = true
+# follow_me_music = true
+# meeting_auto_stop = true
+# hold_notifications = true
+# sleep_sound_auto_off = true
+# bed_check = true
+# break_nudger = true
+# adaptive_volume = false
+# pet_log = true
+
+# [matrix]
+# homeserver = "https://matrix.example.org"
+# user_id = "@dexa:example.org"
+# # Who may give commands (full user id) and where
+# owner = ""
+# allowed_senders = []
+# allowed_rooms = []
+# # Room that receives notifications ("" = a direct message to the owner)
+# notify_room = ""
+# listen_passphrase = "listen mode"
+# command_session_minutes = 10
+# # MATRIX_ACCESS_TOKEN, MATRIX_CMD_PASSWORD_HASH go in secrets.toml
+# # --- Voice calls (only in a build with `--features calls`; otherwise every call is politely rejected) ---
+# # Legacy 1:1 Matrix calls from the owner, in UNENCRYPTED rooms only (Element Web/Desktop, classic Element iOS/Android).
+# # Element X / Element Call (MatrixRTC group calls) are not supported.
+# calls_enabled = true
+# # Ask the homeserver for its TURN/STUN servers (/voip/turnServer); their address is used for STUN only
+# turn = true
+# # STUN servers used when the homeserver gives none, e.g. ["stun:stun.example.org:3478"]
+# stun_fallback = []
+# call_answer_timeout_secs = 15
+# # After answering, the audio must connect within this time
+# call_connect_timeout_secs = 30
+# # No audio from the caller for this long ends the call
+# call_no_media_secs = 30
+# call_max_minutes = 60
+# # Alarms and timers still ring in the room during a call (safety); true silences them too
+# call_mute_alarms = false
+# # Saying listen_passphrase in a call streams the room microphone to the caller (LED steady white + screen badge)
+# listen_in_enabled = true
+# listen_max_minutes = 30
+
+# [web]
+# # The web panel answers only this machine and Tailscale (100.64.0.0/10, fd7a:115c:a1e0::/48). Add other networks here,
+# # in CIDR form, for example the Ethernet subnet of your home. Empty = Tailscale only.
+# allowed_networks = []
+# [backup]
+# # Nightly backup of the data folder (secrets are never included)
+# enabled = false
+# # Time of the nightly run, "HH:MM"
+# time = "03:30"
+# # "git" | "tailscale_rsync" | "local" (compressed archives on this device only)
+# mode = "git"
+# # git: "git@github.com:you/homepot-backup.git"; tailscale_rsync: "you@your-pc:/home/you/homepot-backup/"
+# remote = ""
+# # Written by the app after each run (RFC 3339; "" = never run); leave them as they are
+# last_run = ""
+# last_status = "Never run"
+# last_ok = false
+# # Space on this device: compressed copies, same data = no new copy, oldest removed first (never the newest)
+# keep_local = true
+# max_mb = 256
+# keep_daily = 7
+# keep_weekly = 4
+# [ntfy]
+# server = "https://ntfy.sh"
+# topic = ""
+# # NTFY_TOKEN goes in secrets.toml
+
+# [watchdog]
+# enabled = true
+# interval_secs = 60
+# failures_to_down = 2
+# timeout_secs = 8
+# kinds: http | tcp | tls | ping. target: URL, host:port, host:port, or host/IP.
+# Built-in list when no [[watchdog.servers]] is given: only Internet (ping 1.1.1.1) and Gateway (ping). No server of
+# yours is watched until you add it here or in the web panel.
+# [[watchdog.servers]]
+# name = "Calendar"
+# kind = "http"
+# target = "https://cloud.example.com"
+# enabled = true
+#
+# [[watchdog.servers]]
+# name = "Internet"
+# kind = "ping"
+# target = "1.1.1.1"
+#
+# [[watchdog.servers]]
+# name = "Gateway"
+# kind = "ping"
+# target = "192.168.1.1"   # your router
+#
+# [[watchdog.servers]]
+# name = "My server A"     # placeholder
+# kind = "tcp"
+# target = "server-a.example.org:22"
+#
+# [[watchdog.servers]]
+# name = "My server B"     # placeholder
+# kind = "tls"
+# target = "server-b.example.org:443"
+
+# [offline_ai]
+# # Local language model for when the internet is down: "off", "2b" or "3b" (needs llama.cpp's llama-server)
+# mode = "off"
+# idle_unload_secs = 300
+# # "" = <data dir>/models
+# models_dir = ""
+# llama_server = "llama-server"
+# port = 18090
+# ctx = 2048
+# threads = 4
+# # "qwen" (Qwen2.5-1.5B) | "gemma" (Gemma-2-2B-it)
+# model_2b = "qwen"
+# # "qwen" (Qwen2.5-3B) | "llama" (Llama-3.2-3B)
+# model_3b = "qwen"
+
+# [movies]
+# movies_dir = "/var/lib/homepot/Movies"
+# series_dir = "/var/lib/homepot/Series"
+# # mpv video output: "" = mpv's default, "drm" (straight to the screen), "gpu", ...
+# vo = ""
+# # Which screen mpv fills: "auto" | "hdmi" | "dsi"
+# output = "auto"
+# # Overrides the connector name chosen by `output` (e.g. "HDMI-A-1")
+# output_name = ""
+# audio_device = ""
+# # Preferred subtitle and audio language codes ("" = the file's default)
+# slang = ""
+# alang = ""
+# autonext = true
+# handover_wait_ms = 1500
+# # Device only, with the speaker UI on screen: the longest one movie may play in the Desktop Mode hand-over before the
+# # speaker UI is brought back by force (minutes, 1 to 1440)
+# handover_max_minutes = 480
+# # Argument lists run before / after playback (no shell), for the display hand-over
+# pre_play = []
+# post_play = []
+
+# [desktop]
+# # Desktop Mode (MangoWC) and game streaming (Moonlight + Sunshine)
+# pc_mac = ""            # gaming PC MAC for Wake-on-LAN, e.g. "aa:bb:cc:dd:ee:ff"
+# wol_broadcast = "255.255.255.255"   # a directed broadcast like "192.168.1.255" also works
+# wol_port = 9
+# sunshine_host = ""     # gaming PC IP or host name running Sunshine (read by desktop/game-stream.sh)
+
+# [link]
+# # PC link: Wake-on-LAN for `/pc-on` (the pairing token is DEXA_LINK_TOKEN in secrets.toml)
+# pc_mac = ""
+# # Where the magic packet goes; "" = 255.255.255.255:9
+# wol_broadcast = ""
+
+# [fan_guard]
+# enabled = true
+# # The fan always runs on its own at and above this temperature
+# max_temp_c = 75.0
+
+# [usb_guard]
+# enabled = true
+# # "cut" switches the USB-A ports off; "warn" only raises an alert
+# mode = "cut"
+# # Cut or warn at this charge or lower, on battery only
+# percent = 20.0
+# # uhubctl -l (hub location) and -p (ports); empty = uhubctl's default / all ports
+# location = ""
+# ports = ""
+
+# [travel_mode]
+# governor = "powersave"
+# # CPU frequency cap in kHz
+# max_khz = 1000000
+# # Screen brightness while on (0.05..=1.0)
+# brightness = 0.15
+
+# [markets]
+# # FX pairs BASE/QUOTE (ECB reference rates)
+# fx = ["EUR/USD", "EUR/CZK"]
+# # Minutes between refreshes while the slide is being looked at
+# refresh_minutes = 5
+
+# [hotspot]
+# # Wi-Fi hotspot name and password (8-63 characters) used by the on-device switch; /etc/homepot/hotspot.env
+# # is read by `homepod-hotspot` itself
+# ssid = ""
+# password = ""
+
+# [codes]
+# # Login code card: codes found in new emails
+# enabled = true
+# poll_secs = 30
+# show_secs = 60
+
+# [guest_wifi]
+# ssid = ""
+# password = ""
+# # "WPA" | "WEP" | "nopass" (open network)
+# security = "WPA"
+
+# [pricewatch]
+# enabled = true
+# # Hour of the day (0-23) of the daily check
+# check_hour = 9
+
+# [receipts]
+# # Warranty alert this many days before the end
+# alert_days = 14
+# default_warranty_months = 24
+
+# [call_sign]
+# # A forgotten "on a call" sign switches itself off after this many minutes
+# max_minutes = 240
+# # Follow the PC companion's "microphone in use"
+# pc_mic = true
+
+# [news]
+# topics = ["AI", "Computer Science", "Engineering", "Spain local news", "EU news"]
+# cache_minutes = 30
+# words = 150
+# [news.feeds]
+# "AI" = ["https://www.artificialintelligence-news.com/feed/", "https://news.mit.edu/rss/topic/artificial-intelligence2"]
+# "Computer Science" = ["https://www.sciencedaily.com/rss/computers_math/computer_science.xml", "https://news.ycombinator.com/rss"]
+# "Engineering" = ["https://spectrum.ieee.org/feeds/feed.rss", "https://www.sciencedaily.com/rss/matter_energy/engineering.xml"]
+# "Spain local news" = ["https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada", "https://www.theolivepress.es/feed/"]
+# "EU news" = ["https://www.euronews.com/rss?level=theme&name=news", "https://www.politico.eu/feed/"]
+
+# [voice_night]
+# # Softer, slower voice at night
+# enabled = true
+# start_hour = 22
+# end_hour = 7
+# # Gain multiplier at night (0.3..=1.0) and speaking speed (0.7..=1.0)
+# gain = 0.7
+# speed = 0.9
+# # Also go soft when the radar's camera says the room is dark
+# when_dark = true
+
+# [voice_notes]
+# # Keep each dictated note as a trimmed WAV (long pauses cut short) in <data dir>/notes/audio/
+# keep_audio = true
+
+# [terminal]
+# # On-device terminal (locked by the privacy lock's "terminal" area)
+# enabled = true
+# # "" = the login shell of the service user
+# shell = ""
+# idle_timeout_s = 900
+
+# [tunnels]
+# # SSH tunnels: trust a host on first contact (StrictHostKeyChecking=accept-new). Off: the host must be in known_hosts.
+# accept_new_host_keys = false
+
+# [qrscan]
+# # How long the camera looks for a code, in seconds
+# timeout_s = 15
+
+# [wiki]
+# # Offline wiki packs and man pages. "" = <data dir>/wiki
+# dir = ""
+
+# [nettest]
+# speed_url = "https://speed.cloudflare.com"
+# down_bytes = 25000000
+# up_bytes = 8000000
+# max_seconds = 15
+# eth_iface = "eth0"
+# ping_sweep = true
+
+# [dbmeter]
+# # Set by the on-device calibration ("the room is really N dB(A) now"); leave it out until then
+# calibration_db = 0.0
+
+# [mixer]
+# # Names of the PC monitors the mixer page controls through the PC link (as the companion knows them)
+# pc_outputs = []
+
+# [audio]
+# # Music to the Bluetooth headphone, alerts and alarms on the speaker
+# split_routing = false
+# # Part of the sink's name or description ("" = the first non-Bluetooth sink)
+# speaker_sink = ""
+# headphone_sink = ""
+# # Part of our program name in PipeWire
+# app_name = "homepot"
+
+# [music]
+# # Offline music library. "" = <data dir>/music
+# library_dir = ""
+# # Size budget in GB for songs that are not pinned (0 = no limit)
+# library_budget_gb = 20.0
+# # Save every played song
+# auto_cache = true
+
+# [music_server]
+# # Your own music server. "" (off) | "subsonic" | "webdav" | "rsync". The password is MUSIC_SERVER_PASSWORD in secrets.toml.
+# kind = ""
+# # subsonic/webdav: base URL. rsync: user@host:/path/to/music/
+# url = ""
+# user = ""
+# # Keep synced songs pinned (never evicted)
+# pin_synced = true
+# # Sync by itself every N hours (0 = only when asked)
+# sync_hours = 0
+
+# [lock]
+# # Privacy lock (Face ID or a 4-digit PIN; the PIN is set on the device or from the panel at 127.0.0.1)
+# # Lock after this many idle minutes (0 = never)
+# auto_lock_minutes = 10
+# lock_on_unknown_face = true
+# face_unlock = true
+# # Face ID names allowed to unlock; empty = every enrolled face
+# face_names = []
+
+# Face recognition models (optional): put face_detection_yunet_2023mar.onnx and
+# face_recognition_sface_2021dec.onnx into <data dir>/models/. Without them faces are
+# detected but not recognized.
+
+# ---------------------------------------------------------------------------
+# Template for secrets.toml (save next to config.toml with chmod 0600). Names only; the values are yours:
+#
+# ANTHROPIC_API_KEY = ""
+# ELEVENLABS_API_KEY = ""
+# ELEVENLABS_VOICE_ID = ""
+# DEEPGRAM_API_KEY = ""        # meeting recorder transcripts (nova-3)
+# TELEGRAM_BOT_TOKEN = ""
+# IMAP_PASSWORD = ""
+# SMTP_PASSWORD = ""           # email replies
+# CALENDAR_PASSWORD = ""
+# DEXA_LINK_TOKEN = ""         # pairing token of the PC link (the same text goes into the PC companion's config)
+# MATRIX_ACCESS_TOKEN = ""
+# MATRIX_USER_ID = ""
+# MATRIX_HOMESERVER = ""
+# NTFY_TOKEN = ""
+# NTFY_TOPIC = ""
+# MATRIX_CMD_PASSWORD_HASH = ""
+# MUSIC_SERVER_PASSWORD = ""   # [music_server]
+# DHL_API_KEY = ""             # package tracking
+# AVIATIONSTACK_API_KEY = ""   # flight tracking
+# ---------------------------------------------------------------------------

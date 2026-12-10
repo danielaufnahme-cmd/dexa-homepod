@@ -1,0 +1,140 @@
+// Privacy lock: the PIN pad overlay (digits are never kept in a property, only the dot count) and the status badge.
+
+import { Theme } from "theme.slint";
+import { VecIcon, IconPaths } from "icons.slint";
+import { Tools } from "toolstate.slint";
+
+component PadKey inherits Rectangle {
+    in property <string> label;
+    in property <string> icon: "";
+    in property <bool> quiet: false;
+    callback clicked();
+    height: 38px;
+    border-radius: Theme.radius-sm;
+    background: ta.pressed ? Theme.accent.with-alpha(0.45) : root.quiet ? transparent : Theme.lamp-hi.with-alpha(0.85);
+    border-width: root.quiet ? 0px : 1px;
+    border-color: Theme.card-border;
+    ta := TouchArea { clicked => { root.clicked(); } }
+    if root.icon == "": Text {
+        text: root.label;
+        font-family: Theme.font-display;
+        font-size: root.quiet ? Theme.text-md : 20px;
+        font-weight: 700;
+        color: root.quiet ? Theme.fg-muted : Theme.fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.icon != "": VecIcon {
+        icon-size: 20px;
+        path-data: root.icon;
+        even-odd: true;
+        icon-color: Theme.fg-muted;
+    }
+}
+
+export component PinPad inherits Rectangle {
+    background: #000000d0;
+    TouchArea { }
+    property <length> shake-off: 0px;
+    shake := Timer {
+        interval: 45ms;
+        running: false;
+        property <int> n: 0;
+        triggered => {
+            self.n += 1;
+            root.shake-off = mod(self.n, 2) == 0 ? 9px : -9px;
+            if self.n >= 7 {
+                self.running = false;
+                root.shake-off = 0px;
+            }
+        }
+    }
+    changed shake-count => {
+        if Theme.animations-enabled && Tools.pin-shake > 0 {
+            shake.n = 0;
+            shake.running = true;
+        }
+    }
+    property <int> shake-count: Tools.pin-shake;
+
+    card := Rectangle {
+        x: (parent.width - self.width) / 2 + root.shake-off;
+        y: (parent.height - self.height) / 2;
+        width: 224px;
+        height: 296px;
+        border-radius: Theme.radius;
+        background: Theme.card-bg-solid;
+        border-width: 1px;
+        border-color: Tools.pin-info != "" ? #ff8a8099 : Theme.card-border;
+        VerticalLayout {
+            padding: 10px;
+            padding-top: 12px;
+            spacing: 6px;
+            Text {
+                text: Tools.pin-area != "" ? "Unlock " + Tools.pin-area : "Enter your PIN";
+                font-family: Theme.font-display;
+                font-size: Theme.text-lg;
+                font-weight: 800;
+                color: Theme.fg;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 12px;
+                height: 20px;
+                for i in [0, 1, 2, 3]: Rectangle {
+                    y: 3px;
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 7px;
+                    background: i < Tools.pin-len ? Theme.accent : transparent;
+                    border-width: 2px;
+                    border-color: Tools.pin-info != "" ? #ff8a80 : Theme.accent;
+                }
+            }
+            Text {
+                height: 28px;
+                text: Tools.pin-info != "" ? Tools.pin-info : "4 digits";
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 600;
+                color: Tools.pin-info != "" ? #ff8a80 : Theme.fg-faint;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+            for r in [[1, 2, 3], [4, 5, 6], [7, 8, 9]]: HorizontalLayout {
+                spacing: 6px;
+                for d in r: PadKey {
+                    label: d;
+                    horizontal-stretch: 1;
+                    clicked => { Tools.pin-digit(d); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                PadKey { label: "Cancel"; quiet: true; horizontal-stretch: 1; clicked => { Tools.pin-cancel(); } }
+                PadKey { label: "0"; horizontal-stretch: 1; clicked => { Tools.pin-digit(0); } }
+                PadKey { label: ""; icon: IconPaths.backspace; quiet: true; horizontal-stretch: 1; clicked => { Tools.pin-back(); } }
+            }
+        }
+    }
+}
+
+// Small lock icon for the home status row; tap = unlock.
+export component LockPill inherits Rectangle {
+    height: 22px;
+    width: 26px;
+    border-radius: Theme.radius-xs;
+    background: Theme.night-mode ? #381010eb : Theme.card-bg;
+    border-width: 1px;
+    border-color: Theme.accent.with-alpha(0.5);
+    TouchArea { clicked => { Tools.guard(""); } }
+    VecIcon {
+        icon-size: 13px;
+        path-data: IconPaths.lock;
+        even-odd: true;
+        icon-color: Theme.night-mode ? Theme.night-accent : Theme.accent;
+    }
+}

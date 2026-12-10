@@ -1,0 +1,352 @@
+// Terminal and SSH tunnels (Tools area).
+
+import { Theme } from "theme.slint";
+import { VecIcon, IconPaths } from "icons.slint";
+import { PillButton, Card, CardHeading, EmptyState, IconButton } from "slides.slint";
+import { Tools, TIcons, TunnelRowUi } from "toolstate.slint";
+import { ToolHeader, TBack, Chip, KeyBtn, MiniKeyboard, KnobFlick, FieldBox } from "toolbase.slint";
+
+export component TerminalView inherits Rectangle {
+    property <length> cw: 6.6px;      // Liberation Mono at 11 px: 0.6 em per cell
+    property <length> ch: 13px;
+    property <length> top: 40px;
+    property <length> keyrow-h: 24px;
+    property <length> kb-h: Tools.term-kb ? 5 * 22px + 4 * 3px + 4px : 0px;
+    property <length> grid-h: root.height - root.top - root.keyrow-h - root.kb-h - 6px;
+    property <int> cols: max(20, floor((root.width - 12px) / root.cw));
+    property <int> rows: max(5, floor(root.grid-h / root.ch));
+    init => { Tools.term-resize(root.cols, root.rows); }
+    changed cols => { Tools.term-resize(root.cols, root.rows); }
+    changed rows => { Tools.term-resize(root.cols, root.rows); }
+
+    ToolHeader {
+        x: 14px;
+        y: 3px;
+        width: root.width - 28px;
+        icon: IconPaths.terminal;
+        title: "Terminal";
+        note: Tools.term-title;
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    TBack {
+        x: root.width - 14px - self.width;
+        y: 4px;
+        icon: TIcons.kbd;
+        clicked => { Tools.term-kb = !Tools.term-kb; }
+    }
+
+    // The character grid
+    grid := Rectangle {
+        x: 6px;
+        y: root.top;
+        width: root.width - 12px;
+        height: root.grid-h;
+        background: #060906d8;
+        border-radius: Theme.radius-xs;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        clip: true;
+        for line[r] in Tools.term-lines: Rectangle {
+            y: 2px + r * root.ch;
+            x: 2px;
+            height: root.ch;
+            width: parent.width;
+            for run in line.runs: Rectangle {
+                x: run.col * root.cw;
+                width: run.text.character-count * root.cw;
+                height: root.ch;
+                background: run.has-bg ? run.bg : transparent;
+                Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: run.text;
+                    font-family: Theme.font-mono;
+                    font-size: 11px;
+                    font-weight: run.bold ? 700 : 400;
+                    color: run.fg;
+                    vertical-alignment: center;
+                    overflow: clip;
+                }
+                if run.underline: Rectangle {
+                    y: parent.height - 2px;
+                    height: 1px;
+                    background: run.fg;
+                }
+            }
+        }
+        if Tools.term-open && Tools.term-cursor-visible && Tools.term-scroll-offset == 0: Rectangle {
+            x: 2px + Tools.term-cursor-col * root.cw;
+            y: 2px + Tools.term-cursor-row * root.ch;
+            width: root.cw;
+            height: root.ch;
+            background: Theme.accent.with-alpha(0.65);
+        }
+        if Tools.term-lines.length == 0: Text {
+            width: parent.width;
+            height: parent.height;
+            text: Tools.term-note != "" ? Tools.term-note : "Starting the shell...";
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 600;
+            color: Theme.fg-muted;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        // Drag down = older lines, the knob scrolls too (rust: TermScroll)
+        drag := TouchArea {
+            property <length> consumed: 0px;
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.down { self.consumed = 0px; }
+            }
+            moved => {
+                let steps = round((self.mouse-y - self.pressed-y - self.consumed) / root.ch);
+                if steps != 0 {
+                    Tools.term-scroll(steps);
+                    self.consumed += steps * root.ch;
+                }
+            }
+        }
+        if Tools.term-scroll-offset > 0: Rectangle {
+            x: parent.width - self.width - 6px;
+            y: 6px;
+            width: 128px;
+            height: 22px;
+            border-radius: 11px;
+            background: Theme.accent;
+            Text {
+                text: "Back " + Tools.term-scroll-offset + " / " + Tools.term-scrollback + "  ·  live";
+                font-family: Theme.font-body;
+                font-size: Theme.text-xs + 0.5px;
+                font-weight: 700;
+                color: #1b1309;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            TouchArea { clicked => { Tools.term-scroll(-Tools.term-scroll-offset); } }
+        }
+    }
+
+    // Key row: Esc Tab Ctrl arrows | / - ~
+    property <[string]> soft-keys: ["Esc", "Tab", "Ctrl", "left", "down", "up", "right", "|", "/", "-", "~"];
+    property <length> kw: (root.width - 12px - 10 * 3px) / 11;
+    for k[i] in root.soft-keys: KeyBtn {
+        x: 6px + i * (root.kw + 3px);
+        y: root.top + root.grid-h + 3px;
+        width: root.kw;
+        height: root.keyrow-h - 3px;
+        label: k == "left" || k == "down" || k == "up" || k == "right" ? "" : k;
+        key: k == "Esc" ? "esc" : k == "Tab" ? "tab" : k == "Ctrl" ? "ctrl" : k;
+        icon: k == "left" ? IconPaths.chevron-left : k == "right" ? IconPaths.chevron-right : k == "up" ? IconPaths.chevron-up : k == "down" ? IconPaths.chevron-down : "";
+        on: k == "Ctrl" && Tools.term-ctrl;
+        pressed-key(c) => { Tools.term-soft(c); }
+    }
+
+    if Tools.term-kb: MiniKeyboard {
+        x: 6px;
+        y: root.height - root.kb-h + 2px;
+        width: root.width - 12px;
+        key(c) => { Tools.term-soft(c); }
+    }
+}
+
+component TunnelRow inherits Rectangle {
+    in property <TunnelRowUi> t;
+    height: 50px;
+    border-radius: Theme.radius-sm;
+    background: Theme.card-bg;
+    border-width: 1px;
+    border-color: root.t.error != "" ? #ff8a8066 : Theme.card-border;
+    Rectangle {
+        x: 11px;
+        y: (parent.height - self.height) / 2;
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        background: root.t.running ? #8fd493 : Theme.fg-faint.with-alpha(0.6);
+    }
+    if Tools.tn-confirm != root.t.id: VerticalLayout {
+        x: 30px;
+        y: 0px;
+        width: parent.width - 30px - 150px;
+        height: parent.height;
+        alignment: center;
+        spacing: 1px;
+        Text {
+            text: root.t.name + (root.t.running ? "  ·  running" : "");
+            font-family: Theme.font-display;
+            font-size: Theme.text-md + 0.5px;
+            font-weight: 700;
+            color: Theme.fg;
+            overflow: elide;
+        }
+        Text {
+            text: root.t.route + (root.t.fwd != "" ? "   " + root.t.fwd : "");
+            font-family: Theme.font-mono;
+            font-size: Theme.text-xs + 0.5px;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+        if root.t.error != "": Text {
+            text: root.t.error;
+            font-family: Theme.font-body;
+            font-size: Theme.text-xs + 0.5px;
+            font-weight: 600;
+            color: #ff8a80;
+            overflow: elide;
+        }
+    }
+    if Tools.tn-confirm == root.t.id: Text {
+        x: 30px;
+        width: parent.width - 30px - 150px;
+        height: parent.height;
+        text: "Delete \"" + root.t.name + "\"?";
+        font-family: Theme.font-display;
+        font-size: Theme.text-md + 0.5px;
+        font-weight: 700;
+        color: #ff8a80;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    HorizontalLayout {
+        x: parent.width - self.preferred-width - 8px;
+        y: (parent.height - 30px) / 2;
+        height: 30px;
+        spacing: 6px;
+        if Tools.tn-confirm != root.t.id: PillButton {
+            text: root.t.running ? "Stop" : "Start";
+            primary: !root.t.running;
+            clicked => { Tools.tn-toggle(root.t.id); }
+        }
+        if Tools.tn-confirm != root.t.id: IconButton {
+            icon: IconPaths.settings;
+            clicked => { Tools.tn-edit(root.t.id); }
+        }
+        if Tools.tn-confirm != root.t.id: IconButton {
+            icon: IconPaths.trash;
+            clicked => { Tools.tn-delete(root.t.id); }
+        }
+        if Tools.tn-confirm == root.t.id: PillButton {
+            text: "Delete";
+            danger: true;
+            clicked => { Tools.tn-delete(root.t.id); }
+        }
+        if Tools.tn-confirm == root.t.id: PillButton {
+            text: "Keep";
+            clicked => { Tools.tn-delete(""); }
+        }
+    }
+}
+
+export component TunnelsView inherits Rectangle {
+    // ---- list ----
+    if !Tools.tn-form: Rectangle {
+        ToolHeader {
+            x: 14px;
+            y: Theme.header-y;
+            width: root.width - 28px;
+            icon: TIcons.tunnel;
+            title: "SSH Tunnels";
+            note: Tools.tunnels.length == 0 ? "" : Tools.tunnels.length + " saved";
+            right-w: 92px;
+            back => { Tools.back(); }
+        }
+        PillButton {
+            x: root.width - 14px - self.width;
+            y: Theme.header-y + 2px;
+            icon: IconPaths.plus;
+            text: "New";
+            primary: true;
+            clicked => { Tools.tn-new(); }
+        }
+        KnobFlick {
+            x: 14px;
+            y: Theme.content-y;
+            width: root.width - 28px;
+            height: root.height - Theme.content-y - 10px;
+            step: 56px;
+            content-height: Tools.tunnels.length * 56px;
+            for t[i] in Tools.tunnels: TunnelRow {
+                y: i * 56px;
+                width: parent.width;
+                t: t;
+            }
+        }
+        if Tools.tunnels.length == 0: EmptyState {
+            x: 30px;
+            y: Theme.content-y;
+            width: root.width - 60px;
+            height: root.height - Theme.content-y - 20px;
+            icon: TIcons.tunnel;
+            title: "No tunnels yet";
+            hint: "Tap New to save an SSH connection with one port forward.";
+        }
+    }
+    // ---- add / edit form ----
+    if Tools.tn-form: Rectangle {
+        property <length> kb-h: 5 * 22px + 4 * 3px;
+        ToolHeader {
+            x: 14px;
+            y: 6px;
+            width: root.width - 28px;
+            icon: TIcons.tunnel;
+            title: "Tunnel";
+            note: Tools.tn-error;
+            right-w: 150px;
+            back => { Tools.tn-cancel(); }
+        }
+        HorizontalLayout {
+            x: root.width - 14px - self.preferred-width;
+            y: 8px;
+            height: 30px;
+            spacing: 6px;
+            PillButton { text: "Cancel"; clicked => { Tools.tn-cancel(); } }
+            PillButton { text: "Save"; primary: true; clicked => { Tools.tn-save(); } }
+        }
+        property <length> fw: (root.width - 28px - 3 * 6px) / 4;
+        FieldBox { x: 14px; y: 44px; width: parent.fw; label: "NAME"; value: Tools.tn-name; target: "tn-name"; hint: "Home server"; }
+        FieldBox { x: 14px + parent.fw + 6px; y: 44px; width: parent.fw; label: "HOST"; value: Tools.tn-host; target: "tn-host"; hint: "example.org"; }
+        FieldBox { x: 14px + 2 * (parent.fw + 6px); y: 44px; width: parent.fw; label: "USER"; value: Tools.tn-user; target: "tn-user"; hint: "optional"; }
+        FieldBox { x: 14px + 3 * (parent.fw + 6px); y: 44px; width: parent.fw; label: "PORT"; value: Tools.tn-port; target: "tn-port"; hint: "22"; }
+        Rectangle {
+            x: 14px;
+            y: 84px;
+            width: parent.fw;
+            height: 34px;
+            border-radius: Theme.radius-sm;
+            background: #00000066;
+            border-width: 1px;
+            border-color: Theme.accent.with-alpha(0.6);
+            TouchArea { clicked => { Tools.tn-cycle-kind(); } }
+            VerticalLayout {
+                padding-left: 8px;
+                alignment: center;
+                Text { text: "FORWARD (TAP)"; font-size: Theme.text-xs; font-weight: 700; color: Theme.fg-faint; }
+                Text {
+                    text: Tools.tn-kind == "local" ? "Local  -L" : Tools.tn-kind == "remote" ? "Remote  -R" : "SOCKS  -D";
+                    font-family: Theme.font-display;
+                    font-size: Theme.text-md;
+                    font-weight: 700;
+                    color: Theme.accent;
+                }
+            }
+        }
+        FieldBox { x: 14px + parent.fw + 6px; y: 84px; width: parent.fw; label: "BIND  [ADDR:]PORT"; value: Tools.tn-bind; target: "tn-bind"; hint: "8080"; }
+        FieldBox {
+            x: 14px + 2 * (parent.fw + 6px);
+            y: 84px;
+            width: 2 * parent.fw + 6px;
+            label: Tools.tn-kind == "dynamic" ? "TARGET (NOT USED)" : "TARGET  HOST:PORT";
+            value: Tools.tn-dest;
+            target: "tn-dest";
+            hint: "db.internal:5432";
+        }
+        MiniKeyboard {
+            x: 14px;
+            y: root.height - parent.kb-h - 6px;
+            width: root.width - 28px;
+            key(c) => { Tools.kb-key(c); }
+        }
+    }
+}

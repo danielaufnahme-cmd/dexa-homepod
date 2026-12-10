@@ -1,0 +1,981 @@
+<style>
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: none; cursor: pointer; font-size: 14px; transition: background var(--speed), color var(--speed), border-color var(--speed); }
+.chip:hover { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.list { display: grid; margin-top: 10px; }
+.item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
+.item .main { flex: 1; min-width: 0; }
+.item .main b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .main small { display: block; color: var(--faint); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .now { color: var(--accent); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+.actions input[type=text] { flex: 1 1 220px; min-width: 0; }
+.bar { height: 3px; background: var(--line-strong); border-radius: 2px; overflow: hidden; margin-top: 12px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 300ms var(--ease); }
+.chart { margin-top: 14px; }
+.chart h3 { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.chart canvas { display: block; width: 100%; height: 150px; }
+textarea { font: inherit; color: inherit; width: 100%; min-height: 110px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); resize: vertical; }
+:is(#tab-meetings, #tab-voice, #tab-camera, #tab-music, #tab-parcels, #tab-travel, #tab-study, #tab-backup) :is(input[type=search], input[type=text], input[type=time], input[type=number], input[type=datetime-local], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+</style>
+
+<!-- Music: offline cache, sleep sounds, remote DJ -->
+<section id="tab-music" class="stack" hidden>
+  <div class="card" id="dj_slot">
+    <h2>Remote DJ</h2>
+    <div id="dj_now"></div>
+    <input id="dj_seek" type="range" min="0" max="1" step="1" value="0" aria-label="Position in the song" style="width:100%">
+    <div class="actions">
+      <button class="btn quiet" id="dj_prev" type="button">Previous</button>
+      <button class="btn" id="dj_toggle" type="button">Play</button>
+      <button class="btn quiet" id="dj_next" type="button">Next</button>
+      <label>Volume <input id="dj_vol" type="range" min="0" max="100" step="1" aria-label="Volume"></label>
+    </div>
+    <div class="actions">
+      <input id="dj_query" type="search" placeholder="Search a song, artist or album" aria-label="Search music" style="flex:1">
+      <button class="btn" id="dj_search" type="button">Search</button>
+    </div>
+    <div class="list" id="dj_results"></div>
+    <h3>Queue</h3>
+    <div class="empty" id="dj_empty" hidden>The queue is empty.</div>
+    <div class="list" id="dj_queue"></div>
+  </div>
+  <div class="card">
+    <h2>Offline music</h2>
+    <p>Save tracks to the memory card so music keeps playing with no internet.</p>
+    <div class="tiles" id="cache_tiles"></div>
+    <div class="actions">
+      <button class="btn primary" id="cache_favs">Save favorites</button>
+      <button class="btn" id="cache_queue">Save current queue</button>
+    </div>
+    <div class="actions">
+      <input id="cache_playlist" type="text" placeholder="Playlist link (YouTube Music, Spotify, Apple Music)" autocomplete="off" spellcheck="false" aria-label="Playlist link">
+      <button class="btn" id="cache_playlist_go">Save playlist</button>
+    </div>
+    <div id="cache_job" hidden><div class="bar"><i id="cache_bar"></i></div><p class="note" id="cache_job_text"></p></div>
+    <div class="list" id="cache_list"></div>
+  </div>
+  <div class="card">
+    <h2>Sleep sounds</h2>
+    <p>Rain, noise and nature loops made on the device. They work offline.</p>
+    <div class="chips" id="sleep_chips"></div>
+    <div class="row" style="margin-top:14px">
+      <label class="label" for="sleep_minutes">Stop after<small>Fades out at the end</small></label>
+      <select id="sleep_minutes">
+        <option value="0">Keep playing</option><option value="15">15 minutes</option><option value="30">30 minutes</option>
+        <option value="60">1 hour</option><option value="120">2 hours</option><option value="480">8 hours</option>
+      </select>
+    </div>
+  </div>
+</section>
+
+<!-- Clock & Frame -->
+<section id="tab-clock" class="stack" hidden>
+  <div class="card">
+    <h2>Clock face</h2>
+    <p>The face shown on the Dexa HomePod home screen.</p>
+    <div class="chips" id="face_chips"></div>
+  </div>
+  <div class="card">
+    <h2>Photo frame</h2>
+    <div class="row">
+      <span class="label">Slideshow when idle<small>Fades through your photos with a small clock and weather badge</small></span>
+      <label class="switch"><input id="pref_slideshow" type="checkbox" aria-label="Slideshow when idle"><span></span></label>
+    </div>
+    <div class="row">
+      <label class="label" for="pref_slideshow_interval_s">Change photo every</label>
+      <select id="pref_slideshow_interval_s">
+        <option value="8">8 seconds</option><option value="12">12 seconds</option><option value="20">20 seconds</option>
+        <option value="60">1 minute</option><option value="300">5 minutes</option>
+      </select>
+    </div>
+    <label class="drop" id="frame_drop">
+      <b>Add photos</b><span>Drop pictures here or tap to choose (JPG, PNG, WebP, up to 6 MB each)</span>
+      <input id="frame_file" type="file" accept="image/*" multiple hidden>
+    </label>
+    <div class="walls" id="frame_grid"></div>
+  </div>
+  <div class="card">
+    <h2>Alarms</h2>
+    <div class="row">
+      <span class="label">Anti-oversleep for every alarm<small>The alarm stops only after you look at the camera with open eyes for 2 seconds, or solve a sum on the screen or by voice</small></span>
+      <label class="switch"><input id="pref_anti_oversleep" type="checkbox" aria-label="Anti-oversleep for every alarm"><span></span></label>
+    </div>
+    <div class="list" id="alarm_list"></div>
+  </div>
+  <div class="card">
+    <h2>Travel</h2>
+    <div class="row">
+      <span class="label">Auto location<small>On a new network, set timezone and weather from the rough location of the internet address. A city you type yourself is kept.</small></span>
+      <label class="switch"><input id="pref_auto_location" type="checkbox" aria-label="Auto location"><span></span></label>
+    </div>
+  </div>
+</section>
+
+<!-- Power -->
+<section id="tab-power" class="stack" hidden>
+  <div class="card">
+    <h2>Travel mode</h2>
+    <p>One tap for flights and long trips: camera, radar, hotspot and LEDs off, screen dimmed, processor slowed down. Turn it off to go back to normal.</p>
+    <div class="row"><span class="label">Travel / Flight battery saver</span><label class="switch"><input id="travel_on" type="checkbox" aria-label="Travel mode"><span></span></label></div>
+  </div>
+  <div class="card">
+    <h2>Battery &amp; power</h2>
+    <div class="empty" id="power_none" hidden>No battery sensor found. The INA219 is read on the device only.</div>
+    <div id="power_live">
+      <div class="tiles" id="power_tiles"></div>
+      <div class="chart"><h3>Power draw, last 24 hours (W)</h3><canvas id="chart_w"></canvas></div>
+      <div class="chart"><h3>Battery, last 24 hours (%)</h3><canvas id="chart_pct"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- Radar -->
+<section id="tab-radar" class="stack" hidden>
+  <div class="card">
+    <h2>Presence radar</h2>
+    <div class="empty" id="radar_none" hidden>No radar found. It is read on the device only.</div>
+    <svg id="radar_arc" viewBox="0 0 320 178" role="img" aria-label="Radar arc: distance of the moving and stationary target" style="width:100%;max-width:520px;display:block;margin:6px auto 0"></svg>
+    <div class="tiles" id="radar_tiles"></div>
+  </div>
+  <div class="card">
+    <h2>Automations</h2>
+    <p>Each one can be switched off on its own.</p>
+    <div id="radar_toggles"></div>
+  </div>
+  <div class="card">
+    <h2>Pet sightings</h2>
+    <div class="empty" id="pet_none" hidden>No pets seen yet.</div>
+    <div class="list" id="pet_list"></div>
+  </div>
+  <div class="card">
+    <h2>Sleep log</h2>
+    <div class="empty" id="sleep_none" hidden>No nights recorded yet. A night is logged when you lie still for 25 minutes.</div>
+    <div class="list" id="sleep_list"></div>
+  </div>
+</section>
+
+<!-- Camera -->
+<section id="tab-camera" class="stack" hidden>
+  <div class="card">
+    <h2>Smart mirror</h2>
+    <p>Live camera picture, here and full-screen on the Dexa HomePod.</p>
+    <div class="row">
+      <span class="label">Mirror on the Dexa HomePod screen</span>
+      <label class="switch"><input id="mirror_on" type="checkbox" aria-label="Mirror on the Dexa HomePod screen"><span></span></label>
+    </div>
+    <div class="actions"><button class="btn" id="stream_btn" type="button">Show live picture here</button></div>
+    <img id="cam_stream" alt="Live camera picture" hidden style="width:100%;max-width:640px;border-radius:12px;margin-top:12px">
+    <div class="empty" id="cam_none" hidden>No camera picture. The camera is read on the device only.</div>
+  </div>
+  <div class="card">
+    <h2>Scans</h2>
+    <p>Say "scan this" or press the button with a receipt, letter or note in front of the camera.</p>
+    <div class="actions">
+      <button class="btn" id="scan_btn" type="button">Scan now</button>
+      <label><input id="scan_tg" type="checkbox"> Also send to Telegram</label>
+    </div>
+    <div class="list" id="scan_list"></div>
+  </div>
+  <div class="card">
+    <h2>Presence</h2>
+    <div class="row">
+      <span class="label">Desk health coach<small>A silent banner (stretch, posture, water) after 45 minutes at the desk. <span id="sit_min"></span></small></span>
+      <label class="switch"><input id="pref_health_coach" type="checkbox" aria-label="Desk health coach"><span></span></label>
+    </div>
+    <div class="row">
+      <span class="label">First-sight morning briefing<small>The first time your face is seen in the morning: weather, first event, top tasks</small></span>
+      <label class="switch"><input id="fs_enabled" type="checkbox" aria-label="First-sight morning briefing"><span></span></label>
+    </div>
+    <div class="row">
+      <label class="label" for="fs_start">Morning window</label>
+      <span><input id="fs_start" type="time" aria-label="Window start"> to <input id="fs_end" type="time" aria-label="Window end"></span>
+    </div>
+  </div>
+</section>
+
+<!-- Voice -->
+<section id="tab-voice" class="stack" hidden>
+  <div class="card">
+    <h2>Intercom</h2>
+    <p>Say something through the Dexa HomePod speaker from wherever you are.</p>
+    <textarea id="ic_text" rows="2" maxlength="600" placeholder="Dinner is ready" aria-label="Message to speak"></textarea>
+    <div class="actions">
+      <button class="btn" id="ic_send" type="button">Speak it</button>
+      <button class="btn quiet" id="ic_rec" type="button">Hold to record</button>
+      <span id="ic_state"></span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Language tutor</h2>
+    <p>Speaking practice with gentle corrections and translations on the screen. Say "practice German" or switch it on here.</p>
+    <div class="chips" id="tutor_chips"></div>
+    <p id="tutor_state"></p>
+  </div>
+  <div class="card">
+    <h2>Notes</h2>
+    <p>Say "take a voice note" or "brainstorm mode", then "finish note".</p>
+    <div class="actions">
+      <button class="btn" id="note_start" type="button">Start dictation</button>
+      <button class="btn quiet" id="note_save" type="button">Save note</button>
+      <button class="btn quiet" id="note_cancel" type="button">Discard</button>
+    </div>
+    <p id="note_draft"></p>
+    <div class="list" id="note_list"></div>
+    <div id="note_editor" hidden>
+      <textarea id="note_text" rows="10" aria-label="Note text"></textarea>
+      <div class="actions">
+        <button class="btn" id="note_write" type="button">Save changes</button>
+        <button class="btn quiet" id="note_close" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Routine Builder</h2>
+    <p>One phrase, several actions in order. Routines run on the device, without the assistant.</p>
+    <div class="list" id="rt_list"></div>
+    <h3>New or changed routine</h3>
+    <div class="row"><label class="label" for="rt_name">Name</label><input id="rt_name" type="text" maxlength="40" placeholder="Good night"></div>
+    <div class="row"><label class="label" for="rt_phrases">Trigger phrases<small>One per line</small></label><textarea id="rt_phrases" rows="2" placeholder="good night"></textarea></div>
+    <div class="list" id="rt_actions"></div>
+    <div class="actions">
+      <select id="rt_kind" aria-label="Action to add">
+        <option value="night_mode">Night Mode</option><option value="brightness">Brightness</option><option value="volume">Volume</option>
+        <option value="sleep_sound">Sleep sound</option><option value="playlist">Playlist</option><option value="alarm">Alarm</option><option value="say">Spoken reply</option>
+      </select>
+      <button class="btn quiet" id="rt_add" type="button">Add action</button>
+      <button class="btn" id="rt_save" type="button">Save routine</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Face ID reminders</h2>
+    <div class="empty" id="rem_none" hidden>Say: remind me when I'm back to &hellip;</div>
+    <div class="list" id="rem_list"></div>
+  </div>
+</section>
+
+<!-- Alerts -->
+<section id="tab-alerts" class="stack" hidden>
+  <div class="card">
+    <h2>Away Mode alerts</h2>
+    <p>While Away Mode is on, a smoke alarm, knocking, breaking glass or a loud noise saves a camera picture here and sends it to Telegram. <b id="away_state"></b></p>
+    <div class="actions"><button class="btn quiet" id="alerts_clear" type="button">Clear the log</button></div>
+    <div class="empty" id="alerts_none" hidden>No alerts.</div>
+    <div class="list" id="alert_list"></div>
+  </div>
+</section>
+
+<!-- Hardware -->
+<section id="tab-diag" class="stack" hidden>
+  <div class="card">
+    <h2>Diagnostics</h2>
+    <div class="tiles" id="diag_tiles"></div>
+    <div class="actions">
+      <button class="btn quiet" id="diag_sweep" type="button">Speaker sweep</button>
+      <button class="btn quiet" id="diag_led" type="button">LED test</button>
+      <button class="btn quiet" id="diag_cam" type="button">Camera frame test</button>
+      <button class="btn quiet" id="diag_touch" type="button">Touch test</button>
+    </div>
+    <p id="diag_result"></p>
+    <h3>Microphone</h3>
+    <div class="bar"><i id="diag_mic"></i></div>
+    <h3>Buttons</h3>
+    <div class="list" id="diag_buttons"></div>
+    <h3>Touch test</h3>
+    <p id="diag_touch_state">Start the test, then tap the targets on the Dexa HomePod screen.</p>
+  </div>
+  <div class="card">
+    <h2>Status LEDs</h2>
+    <p>Colours of the three LEDs on the microphone board. Muted is always solid red, low battery a slow red pulse.</p>
+    <div class="row"><label class="label" for="led_listening">Listening</label><input id="led_listening" type="color"></div>
+    <div class="row"><label class="label" for="led_thinking">Thinking</label><input id="led_thinking" type="color"></div>
+    <div class="row"><label class="label" for="led_speaking">Speaking</label><input id="led_speaking" type="color"></div>
+    <div class="row"><label class="label" for="led_music">Music</label><input id="led_music" type="color"></div>
+    <div class="row">
+      <span class="label">Glow with the music</span>
+      <label class="switch"><input id="led_music_glow" type="checkbox" aria-label="Glow with the music"><span></span></label>
+    </div>
+  </div>
+</section>
+
+<!-- Summarized: meeting recorder -->
+<section id="tab-meetings" class="stack" hidden>
+  <div class="card">
+    <h2>Meeting recorder</h2>
+    <p>Hold the OK sign (or three fingers) in front of the camera for a moment to start or stop, tap the REC pill on the screen, or use this button. Recording is silent.</p>
+    <div class="actions">
+      <button class="btn" id="mt_toggle" type="button">Start recording</button>
+      <b id="mt_state"></b>
+    </div>
+    <div class="row">
+      <span class="label">Remove the audio after the summary<small>Keeps only the transcript and the summary</small></span>
+      <label class="switch"><input id="mt_delete_audio" type="checkbox" aria-label="Remove the audio after the summary"><span></span></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Summarized</h2>
+    <input id="mt_search" type="search" placeholder="Search summaries and transcripts" aria-label="Search meetings" style="width:100%">
+    <div class="empty" id="mt_none" hidden>No summaries yet.</div>
+    <div class="list" id="mt_list"></div>
+  </div>
+  <div class="card" id="mt_detail" hidden>
+    <h2 id="mt_title"></h2>
+    <p id="mt_meta"></p>
+    <div id="mt_body"></div>
+    <div class="actions">
+      <button class="btn" id="mt_copy" type="button">Copy Markdown</button>
+      <button class="btn quiet" id="mt_show_tr" type="button">Show transcript</button>
+      <button class="btn quiet" id="mt_delete" type="button">Delete</button>
+      <button class="btn quiet" id="mt_close" type="button">Close</button>
+    </div>
+    <div class="row">
+      <label class="label" for="mt_from">Rename a speaker</label>
+      <span><select id="mt_from" aria-label="Speaker to rename"></select> to <input id="mt_to" type="text" maxlength="40" placeholder="Dad" aria-label="New name"> <button class="btn quiet" id="mt_rename" type="button">Rename</button></span>
+    </div>
+    <pre id="mt_transcript" hidden style="white-space:pre-wrap;max-height:50vh;overflow:auto"></pre>
+  </div>
+</section>
+
+<!-- Deliveries -->
+<section id="tab-parcels" class="stack" hidden>
+  <div class="card">
+    <h2>Deliveries</h2>
+    <p id="pk_headline"></p>
+    <div class="empty" id="pk_none" hidden>No parcels yet. Parcels from shipping emails show up here by themselves.</div>
+    <div class="list" id="pk_list"></div>
+  </div>
+  <div class="card">
+    <h2>Add a parcel</h2>
+    <div class="row"><label class="label" for="pk_tracking">Tracking number</label><input id="pk_tracking" type="text" maxlength="60" autocomplete="off"></div>
+    <div class="row"><label class="label" for="pk_carrier">Carrier</label><input id="pk_carrier" type="text" maxlength="24" placeholder="DHL" autocomplete="off"></div>
+    <div class="row"><label class="label" for="pk_label">What is inside</label><input id="pk_label" type="text" maxlength="60" placeholder="Raspberry Pi 5" autocomplete="off"></div>
+    <div class="actions"><button class="btn primary" id="pk_add" type="button">Add parcel</button></div>
+  </div>
+</section>
+
+<!-- Travel board -->
+<section id="tab-travel" class="stack" hidden>
+  <div class="card">
+    <h2>Travel board</h2>
+    <div class="empty" id="tr_none" hidden>No trips yet. Flights and trains in your calendar show up here by themselves.</div>
+    <div class="list" id="tr_list"></div>
+  </div>
+  <div class="card">
+    <h2>Add a trip</h2>
+    <div class="row"><label class="label" for="tr_kind">Kind</label><select id="tr_kind"><option value="flight">Flight</option><option value="train">Train</option><option value="trip">Other trip</option></select></div>
+    <div class="row"><label class="label" for="tr_code">Flight or train number</label><input id="tr_code" type="text" maxlength="20" placeholder="FR1234" autocomplete="off"></div>
+    <div class="row"><label class="label" for="tr_dest">Destination</label><input id="tr_dest" type="text" maxlength="60" autocomplete="off"></div>
+    <div class="row"><label class="label" for="tr_origin">From</label><input id="tr_origin" type="text" maxlength="60" autocomplete="off"></div>
+    <div class="row"><label class="label" for="tr_depart">Departure</label><input id="tr_depart" type="datetime-local"></div>
+    <div class="actions"><button class="btn primary" id="tr_add" type="button">Add trip</button></div>
+  </div>
+  <div class="card">
+    <h2>Travel settings</h2>
+    <div class="row"><label class="label" for="ts_flight_buffer_min">Be at the airport before a flight (min)</label><input id="ts_flight_buffer_min" type="number" min="0" max="360"></div>
+    <div class="row"><label class="label" for="ts_train_buffer_min">Be at the station before a train (min)</label><input id="ts_train_buffer_min" type="number" min="0" max="180"></div>
+    <div class="row"><label class="label" for="ts_trip_buffer_min">Buffer for other trips (min)</label><input id="ts_trip_buffer_min" type="number" min="0" max="180"></div>
+    <div class="row"><label class="label" for="ts_travel_min">Way there without traffic (min)</label><input id="ts_travel_min" type="number" min="0" max="600"></div>
+    <div class="row"><label class="label" for="ts_rush_hour_extra_pct">Extra time in rush hour (%)</label><input id="ts_rush_hour_extra_pct" type="number" min="0" max="300"></div>
+    <div class="row"><label class="label" for="ts_heads_up_min">Heads-up before leaving (min)</label><input id="ts_heads_up_min" type="number" min="1" max="120"></div>
+    <div class="row"><span class="label">Speak the alerts<small>They always show on the screen</small></span><label class="switch"><input id="ts_speak" type="checkbox" aria-label="Speak the alerts"><span></span></label></div>
+    <div class="actions"><button class="btn primary" id="ts_save" type="button">Save settings</button></div>
+  </div>
+</section>
+
+<!-- Study & Flashcards -->
+<section id="tab-study" class="stack" hidden>
+  <div class="card">
+    <h2>Study &amp; Flashcards</h2>
+    <div class="empty" id="st_none" hidden>No decks yet.</div>
+    <div class="list" id="st_list"></div>
+    <div class="actions"><button class="btn" id="st_new" type="button">New deck</button></div>
+  </div>
+  <div class="card" id="st_edit" hidden>
+    <h2 id="st_edit_title">Deck</h2>
+    <div class="row"><label class="label" for="st_title">Title</label><input id="st_title" type="text" maxlength="80" autocomplete="off"></div>
+    <div class="row"><label class="label" for="st_lang">Language</label><select id="st_lang"><option>English</option><option>German</option><option>Czech</option></select></div>
+    <div class="list" id="st_cards"></div>
+    <div class="actions">
+      <button class="btn" id="st_add_card" type="button">Add card</button>
+      <button class="btn primary" id="st_save" type="button">Save</button>
+      <button class="btn quiet" id="st_close" type="button">Close</button>
+    </div>
+  </div>
+</section>
+
+<!-- Health (services/web_health.rs) -->
+<section id="tab-health" class="stack" hidden>
+  <div class="card">
+    <h2>Health</h2>
+    <div class="row"><span class="label">Status</span><b id="hl_summary"></b></div>
+    <div id="hl_numbers" class="tiles"></div>
+  </div>
+  <div class="card">
+    <h2>What failed, when and why</h2>
+    <div id="hl_list"></div>
+    <p class="note">Only short reasons are kept. Passwords, keys and message or e-mail text are never stored here.</p>
+  </div>
+  <div class="card">
+    <h2>Self-test</h2>
+    <div class="row"><span class="label">Result</span><b id="hl_self_summary"></b></div>
+    <div id="hl_self"></div>
+    <div class="actions"><button class="btn primary" id="hl_selftest" type="button">Run self-test</button></div>
+    <p class="note">Buttons, knob, touch and the speaker tone are tested on the device: Tools, System, Self-test.</p>
+  </div>
+</section>
+
+<!-- Backup -->
+<section id="tab-backup" class="stack" hidden>
+  <div class="card">
+    <h2>Backup</h2>
+    <div class="row"><span class="label">Back up every night</span><label class="switch"><input id="bk_enabled" type="checkbox" aria-label="Back up every night"><span></span></label></div>
+    <div class="row"><label class="label" for="bk_time">Time</label><input id="bk_time" type="time"></div>
+    <div class="row"><label class="label" for="bk_mode">Where to</label><select id="bk_mode"><option value="git">Git repository</option><option value="tailscale_rsync">Tailscale PC sync</option><option value="local">This device only (compressed copies)</option></select></div>
+    <div class="row"><label class="label" for="bk_remote">Target</label><input id="bk_remote" type="text" maxlength="300" placeholder="git@github.com:you/homepot-backup.git" autocomplete="off"></div>
+    <div class="row"><span class="label">Last backup<small id="bk_last"></small></span><b id="bk_status"></b></div>
+    <div class="actions">
+      <button class="btn primary" id="bk_save" type="button">Save</button>
+      <button class="btn" id="bk_run" type="button">Backup Now</button>
+    </div>
+    <div class="row"><span class="label">Space used<small>on this device</small></span><b id="bk_usage"></b></div>
+    <p class="note">secrets.toml and API keys are never included in a backup. Local copies are compressed, only new data makes a new copy, and the oldest are removed when the size limit is reached.</p>
+  </div>
+</section>
+
+<!-- Network, watchdog, messages and PC link (services/web_net.rs) -->
+<style>
+:is(#tab-net, #tab-msg) :is(input[type=text], input[type=number], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+#wifi_qr { width: 168px; height: 168px; image-rendering: pixelated; background: #fff; border-radius: 8px; padding: 6px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: var(--faint); }
+.dot.up { background: #3fb950; } .dot.down { background: #e5534b; } .dot.degraded { background: #d4a72c; }
+</style>
+<section id="tab-net" class="stack" hidden>
+  <div class="card">
+    <h2>Network</h2>
+    <div class="tiles" id="net_tiles"></div>
+    <p class="note" id="net_note"></p>
+  </div>
+  <div class="card">
+    <h2>Hotspot</h2>
+    <p id="hs_state"></p>
+    <div class="actions">
+      <button class="btn" id="hs_off" type="button">Hotspot OFF</button>
+      <button class="btn quiet" id="hs_on" type="button">Hotspot on</button>
+    </div>
+    <div id="hs_info" hidden>
+      <div class="tiles" id="hs_tiles"></div>
+      <img id="wifi_qr" alt="Wi-Fi QR code" hidden>
+      <p class="note">Scan the QR code with a phone camera to join.</p>
+    </div>
+    <h3>Connected devices</h3>
+    <div class="empty" id="hs_none">No devices.</div>
+    <div class="list" id="hs_clients"></div>
+  </div>
+  <div class="card">
+    <h2>Ad-block and exit node</h2>
+    <p id="ad_state"></p>
+    <div class="actions">
+      <button class="btn quiet" id="ad_on" type="button">Ad-block on</button>
+      <button class="btn quiet" id="ad_off" type="button">Ad-block off</button>
+      <button class="btn quiet" id="ad_refresh" type="button">Refresh list</button>
+    </div>
+    <p id="ex_state"></p>
+    <div class="actions">
+      <button class="btn quiet" id="ex_on" type="button">Exit node on</button>
+      <button class="btn quiet" id="ex_off" type="button">Exit node off</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>USB-C link</h2>
+    <div class="tiles" id="usb_tiles"></div>
+    <div class="actions"><button class="btn quiet" id="git_sync" type="button">Sync git projects on the PC</button></div>
+  </div>
+  <div class="card">
+    <h2>Watchdog</h2>
+    <p class="note">Tells you (phone push, Matrix, screen) when a server stops answering and when it is back.</p>
+    <div class="list" id="wd_list"></div>
+    <div class="actions">
+      <input type="text" id="wd_name" placeholder="Name" maxlength="40" aria-label="Server name">
+      <select id="wd_kind" aria-label="Check type"><option>http</option><option>tcp</option><option>tls</option><option>ping</option></select>
+      <input type="text" id="wd_target" placeholder="https://example.org, host:22, host, 1.1.1.1" aria-label="Target">
+      <button class="btn" id="wd_add" type="button">Add</button>
+      <button class="btn quiet" id="wd_now" type="button">Check now</button>
+    </div>
+  </div>
+</section>
+
+<section id="tab-msg" class="stack" hidden>
+  <div class="card">
+    <h2>PC link</h2>
+    <div class="tiles" id="pc_tiles"></div>
+    <div class="actions">
+      <input type="text" id="pc_chat" placeholder="Message to the PC" aria-label="Message to the PC">
+      <button class="btn" id="pc_send" type="button">Send</button>
+    </div>
+    <div class="actions">
+      <button class="btn quiet" id="pc_shot" type="button">Screenshot</button>
+      <button class="btn quiet" id="pc_nl_on" type="button">Night light on</button>
+      <button class="btn quiet" id="pc_nl_off" type="button">Night light off</button>
+      <input type="text" id="pc_out" placeholder="Display (DP-1)" size="10" aria-label="Display output">
+      <input type="number" id="pc_pct" min="0" max="100" value="50" aria-label="Brightness percent" style="width:80px">
+      <button class="btn quiet" id="pc_bri" type="button">Set brightness</button>
+    </div>
+    <h3>Drop box</h3>
+    <div class="empty" id="drop_none">Nothing dropped yet.</div>
+    <div class="list" id="drop_list"></div>
+    <h3>PC clipboard</h3>
+    <div class="empty" id="clip_none">Clipboard history is empty.</div>
+    <div class="list" id="clip_list"></div>
+  </div>
+  <div class="card">
+    <h2>Phone and Matrix</h2>
+    <p id="ntfy_state"></p>
+    <div class="actions">
+      <button class="btn" id="find_phone" type="button">Find my phone</button>
+      <button class="btn quiet" id="ntfy_test" type="button">Send a test push</button>
+    </div>
+    <p id="mx_state"></p>
+    <p class="note" id="mx_note"></p>
+  </div>
+  <div class="card">
+    <h2>Send to desktop later</h2>
+    <p class="note">Messages you send to the Matrix bot with #later or #desktop wait here.</p>
+    <div class="empty" id="later_none">The queue is empty.</div>
+    <div class="list" id="later_list"></div>
+  </div>
+</section>
+
+<section id="tab-slides" class="stack" hidden>
+  <div class="card">
+    <h2>Notifications</h2>
+    <p class="note">The feed on the touchscreen (newest first, at most 100). Alerts, reminders, parcels, price moves and messages land here.</p>
+    <div class="actions"><button class="btn quiet" id="sl_notes_clear" type="button">Clear all</button></div>
+    <div class="empty" id="sl_notes_none">All caught up.</div>
+    <div class="list" id="sl_notes"></div>
+  </div>
+  <div class="card">
+    <h2>Cheat sheets</h2>
+    <p class="note">Markdown, text or pictures (.md .txt .png .jpg, up to 4 MB) shown on the Cheat Sheets slide.</p>
+    <label class="drop" id="sl_cs_drop">
+      <span>Drop files here or tap to choose</span>
+      <input id="sl_cs_file" type="file" accept=".md,.txt,.png,.jpg,.jpeg,text/markdown,text/plain,image/png,image/jpeg" multiple hidden>
+    </label>
+    <div class="empty" id="sl_cs_none">No cheat sheets yet.</div>
+    <div class="list" id="sl_cs_list"></div>
+  </div>
+  <div class="card">
+    <h2>Stream Deck</h2>
+    <p class="note">Tiles on the Stream Deck slide. "PC macro" runs a macro id on the PC companion; Wake PC needs [desktop] pc_mac in the config.</p>
+    <div class="list" id="sl_deck"></div>
+    <div class="actions">
+      <button class="btn quiet" id="sl_deck_add" type="button">Add tile</button>
+      <button class="btn primary" id="sl_deck_save" type="button">Save</button>
+      <button class="btn quiet" id="sl_deck_reset" type="button">Reset to defaults</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Watchlist</h2>
+    <p class="note" id="sl_mk_note"></p>
+    <div class="list" id="sl_mk_list"></div>
+    <div class="actions">
+      <input type="text" id="sl_mk_symbol" placeholder="Ticker (AAPL, BTC-USD, SAP.DE)" maxlength="12" aria-label="Ticker">
+      <button class="btn" id="sl_mk_add" type="button">Add</button>
+    </div>
+  </div>
+</section>
+
+<!-- Daily helpers: login code, QR drop, PC inbox notes, price watch, receipts, guest Wi-Fi, birthdays, call sign, where is it, quick calc, news, wake-up (services/web_daily.rs) -->
+<style>
+:is(#tab-daily) :is(input[type=text], input[type=number], input[type=date], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+#dy_guest_qr { width: 168px; height: 168px; image-rendering: pixelated; background: #fff; border-radius: 8px; padding: 6px; }
+#dy_drop_qr { width: 200px; height: 200px; image-rendering: pixelated; background: #fff; border-radius: 8px; padding: 6px; }
+#tab-daily .digest { white-space: pre-wrap; line-height: 1.5; }
+</style>
+<section id="tab-daily" class="stack" hidden>
+  <div class="card">
+    <h2>Login code</h2>
+    <p id="dy_code_state"></p>
+    <div class="actions"><button class="btn" id="dy_code_more" type="button">+30 s</button></div>
+    <p class="note">Codes from new emails show on the screen for 60 seconds. They are never saved, logged or sent anywhere, and never shown here.</p>
+  </div>
+  <div class="card">
+    <h2>Link or text as QR code</h2>
+    <div class="actions">
+      <input type="text" id="dy_drop_text" placeholder="https://… or any text" aria-label="Link or text" maxlength="1200">
+      <button class="btn" id="dy_drop_go" type="button">Show on screen</button>
+    </div>
+    <img id="dy_drop_qr" alt="QR code of the last drop" hidden>
+    <h3>Last drops</h3>
+    <div class="empty" id="dy_drop_none">Nothing yet.</div>
+    <div class="list" id="dy_drop_list"></div>
+    <h3>PC clipboard</h3>
+    <div class="empty" id="dy_clip_none">The PC clipboard history is empty.</div>
+    <div class="list" id="dy_clip_list"></div>
+  </div>
+  <div class="card">
+    <h2>Ideas and notes for the PC</h2>
+    <div class="actions">
+      <select id="dy_note_kind" aria-label="Kind"><option value="idea">Idea</option><option value="note">Note</option></select>
+      <input type="text" id="dy_note_text" placeholder="What should be saved?" aria-label="Note text" maxlength="4000">
+      <button class="btn" id="dy_note_go" type="button">Save</button>
+    </div>
+    <p id="dy_note_state" class="note"></p>
+  </div>
+  <div class="card">
+    <h2>Price watch</h2>
+    <div class="actions">
+      <input type="text" id="dy_pw_url" placeholder="Product page https://…" aria-label="Product page" maxlength="2000">
+      <input type="text" id="dy_pw_label" placeholder="Name" aria-label="Name" size="14" maxlength="80">
+      <input type="number" id="dy_pw_target" min="0" step="0.01" placeholder="Alert at or below" aria-label="Target price" style="width:130px">
+      <input type="text" id="dy_pw_cur" placeholder="EUR" aria-label="Currency" size="4" maxlength="3">
+      <button class="btn" id="dy_pw_add" type="button">Watch</button>
+      <button class="btn quiet" id="dy_pw_check" type="button">Check now</button>
+    </div>
+    <div class="empty" id="dy_pw_none">Nothing watched yet.</div>
+    <div class="list" id="dy_pw_list"></div>
+    <p class="note">Checked once a day. Only public web pages; pages on your own network are refused. Target 0 watches only for "back in stock".</p>
+  </div>
+  <div class="card">
+    <h2>Receipts and warranties</h2>
+    <div class="actions"><button class="btn" id="dy_rc_go" type="button">Scan receipt with the camera</button></div>
+    <div class="empty" id="dy_rc_none">No receipts yet.</div>
+    <div class="list" id="dy_rc_list"></div>
+    <p class="note">You get a message 14 days before a warranty ends. Receipt pictures are in the "receipts" folder of the data directory.</p>
+  </div>
+  <div class="card">
+    <h2>Guest Wi-Fi</h2>
+    <p id="dy_guest_state"></p>
+    <img id="dy_guest_qr" alt="Guest Wi-Fi QR code" hidden>
+    <div class="actions"><button class="btn" id="dy_guest_show" type="button">Show on the HomePod screen</button></div>
+  </div>
+  <div class="card">
+    <h2>Birthdays and friends</h2>
+    <div class="actions">
+      <input type="text" id="dy_bd_name" placeholder="Name" aria-label="Name" size="14" maxlength="60">
+      <input type="date" id="dy_bd_date" aria-label="Birthday">
+      <label><input type="checkbox" id="dy_bd_year"> year is right</label>
+      <input type="number" id="dy_bd_check" min="0" max="3650" placeholder="Check in after days" aria-label="Check in after days" style="width:150px">
+      <button class="btn" id="dy_bd_add" type="button">Add</button>
+    </div>
+    <div class="empty" id="dy_bd_none">Nobody yet.</div>
+    <div class="list" id="dy_bd_list"></div>
+    <p class="note">You are told 1 month, 2 weeks, 1 week, 3, 2 and 1 days before, and on the day.</p>
+  </div>
+  <div class="card">
+    <h2>On a call</h2>
+    <div class="row"><span class="label">Show the sign and hold notifications</span><label class="switch"><input id="dy_call" type="checkbox" aria-label="On a call"><span></span></label></div>
+    <div class="actions"><button class="btn quiet" id="dy_call_rec" type="button">Record in Meeting</button></div>
+    <p class="note" id="dy_call_note"></p>
+  </div>
+  <div class="card">
+    <h2>Where did I put it?</h2>
+    <div class="actions">
+      <input type="text" id="dy_wi_item" placeholder="Keys" aria-label="Item" size="14" maxlength="60">
+      <input type="text" id="dy_wi_place" placeholder="In the blue bowl" aria-label="Where" maxlength="120">
+      <label><input type="checkbox" id="dy_wi_photo"> with a camera picture</label>
+      <button class="btn" id="dy_wi_add" type="button">Remember</button>
+    </div>
+    <div class="empty" id="dy_wi_none">Nothing remembered yet.</div>
+    <div class="list" id="dy_wi_list"></div>
+  </div>
+  <div class="card">
+    <h2>Quick calculator</h2>
+    <div class="actions">
+      <input type="text" id="dy_q_text" placeholder="15% of 80, 5 miles to km, time in Tokyo" aria-label="Question" maxlength="200">
+      <button class="btn" id="dy_q_go" type="button">Answer</button>
+      <button class="btn quiet" id="dy_q_show" type="button">Show on screen</button>
+    </div>
+    <p id="dy_q_out"></p>
+  </div>
+  <div class="card">
+    <h2>News digest</h2>
+    <p id="dy_news_state" class="note"></p>
+    <p class="digest" id="dy_news_text"></p>
+    <div class="actions"><button class="btn" id="dy_news_go" type="button">Refresh now</button></div>
+    <p class="note" id="dy_news_topics"></p>
+  </div>
+  <div class="card">
+    <h2>Wake-up: sunrise and gentle alarm</h2>
+    <div class="empty" id="dy_aw_none">No alarms set.</div>
+    <div class="list" id="dy_aw_list"></div>
+    <p class="note">The screen brightens with a warm sunrise before the alarm. A gentle alarm fades the music up over 90 seconds and never gets louder than your volume.</p>
+  </div>
+  <div class="card">
+    <h2>Softer voice at night</h2>
+    <p id="dy_vn_state"></p>
+    <p class="note">Set in config.toml under [voice_night] (start_hour, end_hour, gain, speed, when_dark). Only the voice gets softer: the volume and the music are not limited.</p>
+  </div>
+</section>
+
+<!-- Library & AI: privacy lock, NVMe music library, alarm song, split audio, speed, summary language, offline AI, PC screen (services/web_media.rs) -->
+<style>
+:is(#tab-lib) :is(input[type=text], input[type=password], input[type=number], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+#tab-lib .pin { width: 6ch; letter-spacing: .3em; text-align: center; }
+#tab-lib .areas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+#tab-lib .answer { white-space: pre-wrap; line-height: 1.5; margin-top: 10px; }
+</style>
+<section id="tab-lib" class="stack" hidden>
+  <div class="card">
+    <h2>Privacy lock</h2>
+    <p id="ml_lock_state"></p>
+    <div class="actions" id="ml_lock_unlock_row">
+      <input type="password" class="pin" id="ml_pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN" aria-label="4-digit PIN">
+      <button class="btn" id="ml_unlock" type="button">Unlock</button>
+    </div>
+    <div class="actions">
+      <button class="btn quiet" id="ml_lock_now" type="button">Lock now</button>
+      <button class="btn quiet" id="ml_guest_on" type="button">Guest mode</button>
+      <button class="btn quiet" id="ml_guest_off" type="button">End guest mode</button>
+    </div>
+    <h3>PIN</h3>
+    <div class="actions">
+      <input type="password" class="pin" id="ml_old_pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Old" aria-label="Old PIN">
+      <input type="password" class="pin" id="ml_new_pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="New" aria-label="New PIN">
+      <button class="btn" id="ml_set_pin" type="button">Set or change PIN</button>
+      <button class="btn quiet" id="ml_clear_pin" type="button">Remove PIN</button>
+    </div>
+    <p class="note">The old PIN is only needed while the lock is closed. Five wrong tries block the pad for a minute, then two, four ... up to 15 minutes. The PIN is never saved, only a salted hash.</p>
+    <h3>What is locked</h3>
+    <div class="areas" id="ml_areas"></div>
+    <div class="actions">
+      <label>Lock after <input type="number" id="ml_auto" min="0" max="1440" style="width:80px"> minutes idle (0 = never)</label>
+      <label><input type="checkbox" id="ml_face"> Face ID unlocks</label>
+      <label><input type="checkbox" id="ml_unknown"> Lock when an unknown face appears</label>
+    </div>
+    <div class="actions"><input type="text" id="ml_names" placeholder="Allowed faces, comma separated (empty = every enrolled face)" aria-label="Allowed faces"><button class="btn" id="ml_save_opts" type="button">Save</button></div>
+  </div>
+  <div class="card">
+    <h2>Music library</h2>
+    <p id="ml_lib_state"></p>
+    <div class="bar"><i id="ml_lib_bar"></i></div>
+    <p class="note" id="ml_lib_dl"></p>
+    <div class="actions">
+      <input type="text" id="ml_pl_url" placeholder="Playlist link to keep offline" aria-label="Playlist link">
+      <button class="btn" id="ml_pl_pin" type="button">Keep offline</button>
+      <button class="btn quiet" id="ml_play" type="button">Play offline library</button>
+    </div>
+    <div class="actions">
+      <button class="btn quiet" id="ml_sync" type="button">Sync music server</button>
+      <button class="btn quiet" id="ml_retry" type="button">Retry failed</button>
+      <button class="btn quiet" id="ml_cancel" type="button">Clear download queue</button>
+    </div>
+    <p class="note" id="ml_server"></p>
+    <h3>Download queue</h3>
+    <div class="empty" id="ml_q_none">Nothing waiting.</div>
+    <div class="list" id="ml_q_list"></div>
+    <h3>Pinned playlists</h3>
+    <div class="list" id="ml_pls"></div>
+    <h3>Songs</h3>
+    <div class="empty" id="ml_t_none">No songs saved yet. Every song you play is saved here.</div>
+    <div class="list" id="ml_t_list"></div>
+  </div>
+  <div class="card">
+    <h2>Alarm song</h2>
+    <p class="note">A fresh song each morning: never one of the last 7. If nothing can play, the alarm tone sounds.</p>
+    <div class="empty" id="ml_al_none">No alarms yet.</div>
+    <div class="list" id="ml_al_list"></div>
+  </div>
+  <div class="card">
+    <h2>Audio</h2>
+    <label><input type="checkbox" id="ml_split"> Music on Bluetooth headphones, alarms and alerts on the speaker</label>
+    <p class="note" id="ml_route"></p>
+    <h3>Speed of speech</h3>
+    <div class="actions">
+      <input type="range" id="ml_speed" min="0.75" max="2" step="0.05" aria-label="Speed" style="flex:1">
+      <b id="ml_speed_val"></b>
+    </div>
+    <p class="note">For meeting playback (pitch kept). Songs from the music player always play at normal speed.</p>
+    <div class="actions" id="ml_play_meet"></div>
+  </div>
+  <div class="card">
+    <h2>Meeting summary language</h2>
+    <div class="actions">
+      <select id="ml_lang" aria-label="Summary language"><option value="EN">English</option><option value="DE">Deutsch</option><option value="CS">Cesky</option><option value="ES">Espanol</option></select>
+    </div>
+    <p class="note">Summaries are written in this language, whatever language was spoken. One meeting can differ: set it in the summary of that meeting.</p>
+  </div>
+  <div class="card">
+    <h2>Offline AI</h2>
+    <p class="note">A small model on the device answers when the internet is down (no tools). It loads when needed and leaves memory after 5 idle minutes.</p>
+    <div class="actions">
+      <label><input type="radio" name="ml_ai" value="off"> Off</label>
+      <label><input type="radio" name="ml_ai" value="2b"> 2B Fast</label>
+      <label><input type="radio" name="ml_ai" value="3b"> 3B Smarter</label>
+    </div>
+    <p id="ml_ai_state"></p>
+    <div class="bar"><i id="ml_ai_bar"></i></div>
+    <div class="actions">
+      <button class="btn" id="ml_ai_dl" type="button">Download</button>
+      <button class="btn quiet" id="ml_ai_cancel" type="button">Cancel</button>
+      <button class="btn quiet" id="ml_ai_del" type="button">Delete model</button>
+    </div>
+    <p class="note" id="ml_ai_note"></p>
+  </div>
+  <div class="card">
+    <h2>Look at my PC screen</h2>
+    <p class="note">Takes a picture of the active window on the paired PC and explains it. The picture is only advice material: nothing in it is ever run. Needs the unlocked privacy lock.</p>
+    <div class="actions"><input type="text" id="ml_pc_q" placeholder="What should I look at? (e.g. why does the build fail)" aria-label="Question"><button class="btn" id="ml_pc_go" type="button">Look</button></div>
+    <div class="answer" id="ml_pc_a"></div>
+  </div>
+</section>
+
+<!-- Tools tab (services/web_tools.rs). The terminal is on the device screen only. -->
+<style>
+:is(#tab-tools) :is(input[type=text], input[type=number], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+#tab-tools .out { white-space: pre-wrap; line-height: 1.45; margin-top: 8px; overflow-wrap: anywhere; }
+#tab-tools input[type=range] { flex: 1 1 160px; }
+</style>
+<section id="tab-tools" class="stack" hidden>
+  <div class="card">
+    <h2>SSH tunnels</h2>
+    <div class="empty" id="tl_tun_none">No tunnels saved.</div>
+    <div class="list" id="tl_tun_list"></div>
+    <div class="actions"><input type="text" id="tl_tun_name" placeholder="Name"><input type="text" id="tl_tun_host" placeholder="Host"><input type="text" id="tl_tun_user" placeholder="User"><input type="number" id="tl_tun_port" placeholder="Port" value="22" style="width:80px"></div>
+    <div class="actions"><select id="tl_tun_kind"><option value="local">Local (-L)</option><option value="remote">Remote (-R)</option><option value="dynamic">SOCKS (-D)</option></select><input type="text" id="tl_tun_bind" placeholder="Listen: 8080 or 127.0.0.1:8080"><input type="text" id="tl_tun_target" placeholder="Target host:port"></div>
+    <div class="actions"><input type="text" id="tl_tun_key" placeholder="Key file, full path inside ~/.ssh (optional)"><label><input type="checkbox" id="tl_tun_expose"> Allow listening on all interfaces</label><button class="btn" id="tl_tun_add" type="button">Save tunnel</button></div>
+    <p class="note">Uses key files or the ssh agent, never passwords. The host must already be in known_hosts unless [tunnels] accept_new_host_keys is on.</p>
+  </div>
+  <div class="card">
+    <h2>QR / bar code scanner</h2>
+    <div class="actions"><button class="btn" id="tl_qr_go" type="button">Scan with the camera</button><button class="btn quiet" id="tl_qr_stop" type="button">Stop</button></div>
+    <div class="out" id="tl_qr_text"></div>
+    <div class="actions" id="tl_qr_actions"></div>
+    <p class="note">The camera stays off until you scan. Scanned text is shown as plain text only and is never opened or run by itself.</p>
+  </div>
+  <div class="card">
+    <h2>Movies and series</h2>
+    <p id="tl_cin_state"></p>
+    <div class="actions"><button class="btn quiet" id="tl_cin_scan" type="button">Rescan folders</button><button class="btn quiet" id="tl_cin_pause" type="button">Pause / play</button><button class="btn quiet" id="tl_cin_back" type="button">-30 s</button><button class="btn quiet" id="tl_cin_fwd" type="button">+30 s</button><button class="btn quiet" id="tl_cin_next" type="button">Next episode</button><button class="btn quiet" id="tl_cin_stop" type="button">Stop</button></div>
+    <div class="list" id="tl_cin_list"></div>
+  </div>
+  <div class="card">
+    <h2>Offline wiki</h2>
+    <div class="list" id="tl_wiki_list"></div>
+    <div class="actions"><select id="tl_wiki_pack"></select><input type="text" id="tl_wiki_q" placeholder="Search titles"><button class="btn" id="tl_wiki_go" type="button">Search</button></div>
+    <div class="list" id="tl_wiki_hits"></div>
+    <div class="out" id="tl_wiki_text"></div>
+    <p class="note">Sizes marked "about" are estimates; "Check size" asks the server for the exact size. Downloads can be cancelled and resume later.</p>
+  </div>
+  <div class="card">
+    <h2>Special characters</h2>
+    <div id="tl_chars"></div>
+    <div class="actions"><b id="tl_chars_buf" style="min-width:120px"></b><button class="btn quiet" id="tl_chars_copy" type="button">Copy</button><button class="btn quiet" id="tl_chars_pc" type="button">Send to PC</button><button class="btn quiet" id="tl_chars_back" type="button">Backspace</button><button class="btn quiet" id="tl_chars_clear" type="button">Clear</button></div>
+  </div>
+  <div class="card">
+    <h2>USB drives</h2>
+    <div class="empty" id="tl_usb_none">No USB drive is mounted.</div>
+    <div class="list" id="tl_usb_list"></div>
+    <p class="note">Ejects one drive at a time and powers it off when it is safe. The system disk never shows up here.</p>
+  </div>
+  <div class="card">
+    <h2>Basement hotspot</h2>
+    <p id="tl_hs_state"></p>
+    <div class="actions"><button class="btn" id="tl_hs_off" type="button">Switch hotspot off</button></div>
+  </div>
+  <div class="card">
+    <h2>Network and cable test</h2>
+    <div class="tiles" id="tl_net_tiles"></div>
+    <div class="actions"><button class="btn quiet" id="tl_net_refresh" type="button">Check link</button><button class="btn" id="tl_net_speed" type="button">Speed test</button><button class="btn quiet" id="tl_net_scan" type="button">Find devices</button></div>
+    <p id="tl_net_speedtxt"></p>
+    <div class="list" id="tl_net_devs"></div>
+    <p class="note">The speed test downloads and uploads a few MB from the configured speed server, only when you press the button.</p>
+  </div>
+  <div class="card">
+    <h2>Room noise</h2>
+    <p id="tl_db_state"></p>
+    <div class="actions"><button class="btn" id="tl_db_toggle" type="button">Start</button><input type="number" id="tl_db_ref" placeholder="Real level dB(A)" style="width:150px"><button class="btn quiet" id="tl_db_cal" type="button">Calibrate now</button></div>
+    <p class="note">An estimate until you calibrate it with a reading from a real sound level meter (a phone app will do): enter that reading while the room is steady.</p>
+  </div>
+  <div class="card">
+    <h2>Mixer and monitors</h2>
+    <div class="empty" id="tl_mx_none">No app is playing sound.</div>
+    <div class="list" id="tl_mx_list"></div>
+    <div class="actions"><span id="tl_mx_mon_lbl">HDMI monitor</span><input type="range" id="tl_mx_mon" min="0" max="100"><label><input type="checkbox" id="tl_mx_nl"> Night light</label></div>
+    <div class="list" id="tl_mx_pc"></div>
+    <div class="actions"><label><input type="checkbox" id="tl_mx_pcnl"> PC night light</label></div>
+    <p class="note" id="tl_mx_note"></p>
+  </div>
+</section>
+
+<!-- School & Learning: school mode, Carry Modes, class recorder, Study Hub -->
+<section id="tab-school" class="stack" hidden>
+  <div class="card">
+    <h2>School mode</h2>
+    <p>Dexa stays silent at school: no sound, no wake word. Notes and typed questions still work.</p>
+    <div class="row"><span class="label">School mode<small id="sc_mode_note"></small></span><label class="switch"><input id="sc_mode" type="checkbox" aria-label="School mode"><span></span></label></div>
+    <div class="row"><span class="label">Allow sound at school<small id="sc_muted"></small></span><label class="switch"><input id="sc_sound" type="checkbox" aria-label="Allow sound at school"><span></span></label></div>
+  </div>
+  <div class="card">
+    <h2>Carry modes</h2>
+    <p>School Carry Mode keeps Dexa alive in a backpack and wakes in under half a second. Carry Mode is for trips.</p>
+    <div class="row"><span class="label">School Carry Mode</span><label class="switch"><input id="sc_carry_school" type="checkbox" aria-label="School Carry Mode"><span></span></label></div>
+    <div class="row"><span class="label">Carry Mode</span><label class="switch"><input id="sc_carry_carry" type="checkbox" aria-label="Carry Mode"><span></span></label></div>
+    <div id="sc_carry_live" hidden>
+      <div class="tiles" id="sc_tiles"></div>
+      <div class="row"><span class="label">Pre-trip charge<small id="sc_pretrip_note"></small></span><label class="switch"><input id="sc_pretrip" type="checkbox" aria-label="Pre-trip charge"><span></span></label></div>
+      <div class="row"><span class="label">Power bank (USB-A)<small id="sc_usb_note"></small></span><label class="switch"><input id="sc_usb" type="checkbox" aria-label="Power bank switch"><span></span></label></div>
+      <div class="row"><span class="label">Sunlight boost</span><label class="switch"><input id="sc_sun" type="checkbox" aria-label="Sunlight boost"><span></span></label></div>
+      <div class="row"><span class="label">Offline first</span><label class="switch"><input id="sc_offline" type="checkbox" aria-label="Offline first"><span></span></label></div>
+      <div class="row"><span class="label">Audio with the screen off</span><label class="switch"><input id="sc_sao" type="checkbox" aria-label="Audio with the screen off"><span></span></label></div>
+      <div class="row"><span class="label">Hotel Wi-Fi router<small id="sc_hotel_note"></small></span><label class="switch"><input id="sc_hotel" type="checkbox" aria-label="Hotel Wi-Fi router"><span></span></label></div>
+      <div class="row"><span class="label">Privacy lock</span><label class="switch"><input id="sc_priv" type="checkbox" aria-label="Privacy lock"><span></span></label></div>
+      <div class="row"><span class="label">Keep Wi-Fi on</span><label class="switch"><input id="sc_keepwifi" type="checkbox" aria-label="Keep Wi-Fi on"><span></span></label></div>
+      <p class="note" id="sc_carry_note"></p>
+    </div>
+    <h3>Battery saver plan</h3>
+    <div class="empty" id="sc_plan_none">No plan yet.</div>
+    <p class="note" id="sc_plan"></p>
+  </div>
+  <div class="card">
+    <h2>Class recorder</h2>
+    <p>Records the lesson and writes a Cornell note afterwards. The ❓ button marks the spot you did not understand.</p>
+    <div class="actions">
+      <input id="sc_subject" type="text" maxlength="80" placeholder="Subject (empty = from the timetable)" aria-label="Subject" autocomplete="off">
+      <button class="btn primary" id="sc_rec" type="button">Start recording</button>
+      <button class="btn quiet" id="sc_confused" type="button" aria-label="Confused here">❓ Confused here</button>
+    </div>
+    <p class="note" id="sc_rec_state"></p>
+  </div>
+  <div class="card">
+    <h2>Exams &amp; notes</h2>
+    <h3>Exam bundles</h3>
+    <div class="empty" id="sc_bundles_none" hidden>No exams in the calendar.</div>
+    <div class="list" id="sc_bundles"></div>
+    <h3>Add to calendar?</h3>
+    <div class="empty" id="sc_props_none" hidden>Nothing announced in class.</div>
+    <div class="list" id="sc_props"></div>
+    <h3>Notes</h3>
+    <div class="empty" id="sc_notes_none" hidden>No class notes yet.</div>
+    <div class="list" id="sc_notes"></div>
+    <div id="sc_note_view" hidden>
+      <div class="actions"><b id="sc_note_title"></b><button class="btn quiet" id="sc_note_close" type="button">Close note</button></div>
+      <div class="out" id="sc_note_body"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Ask Dexa</h2>
+    <p>Answers appear here, never aloud at school.</p>
+    <div class="actions">
+      <input id="sc_ask" type="text" maxlength="2000" placeholder="Ask about your classes or any school question" aria-label="Ask Dexa" autocomplete="off">
+      <button class="btn primary" id="sc_ask_go" type="button">Ask</button>
+    </div>
+    <h3>Study tools</h3>
+    <div class="chips" id="sc_tiles_hub"></div>
+    <div class="out" id="sc_hub_title"></div>
+    <div class="out" id="sc_hub_blocks"></div>
+    <div class="chips" id="sc_hub_chips"></div>
+    <div class="actions" id="sc_hub_actions" hidden>
+      <input id="sc_hub_in" type="text" maxlength="2000" placeholder="Your answer" aria-label="Answer for the open tool" autocomplete="off" hidden>
+      <button class="btn" id="sc_hub_send" type="button" hidden>Send</button><button class="btn quiet" id="sc_hub_close" type="button">Close</button></div>
+  </div>
+  <div class="card">
+    <h2>Ask my classes</h2>
+    <div class="actions">
+      <input id="sc_q" type="search" maxlength="200" placeholder="Search all your notes" aria-label="Search my classes" autocomplete="off">
+      <button class="btn" id="sc_q_go" type="button">Search</button>
+    </div>
+    <div class="empty" id="sc_q_none" hidden>Nothing found.</div>
+    <div class="list" id="sc_q_hits"></div>
+  </div>
+</section>
