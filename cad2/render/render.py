@@ -24,6 +24,7 @@ SHOTS = {
     "front":  dict(ang=50,  dir=(-0.62, -0.78, 0.26), lens=85, aspect=4/3),
     "back":   dict(ang=50,  dir=(0.62, 0.78, 0.24),  lens=85, aspect=4/3),
     "closed": dict(ang=0,   dir=(-0.55, -0.62, 0.55), lens=85, aspect=4/3),
+    "screen": dict(ang=50, dir=(0, -1, 0), lens=85, aspect=16/9),
     "inside": dict(ang=180, dir=(-0.25, -0.55, 0.80), lens=70, aspect=3/2, explode=True),
 }
 S = SHOTS[shot]
@@ -145,29 +146,35 @@ def screen_quad():
     # outward = the face whose centre is closer to the front: A's outer face is away from the device centre
     dev_c = sum((mw @ v.co for o in (objs["screen_plate"],) for v in o.data.vertices), Vector()) / len(objs["screen_plate"].data.vertices)
     n_out, fc = max(cands, key=lambda c: (c[1] - dev_c).dot(c[0]))
+    # display axes from the glass itself: the blocks only rotate about X, so the glass's long edge is world X
+    right = Vector((1, 0, 0)); up = n_out.cross(right).normalized()
     cam = objs["c_camera"]; cc = sum((cam.matrix_world @ v.co for v in cam.data.vertices), Vector()) / len(cam.data.vertices)
-    up = (cc - fc); up = (up - n_out * up.dot(n_out)).normalized()
-    right = up.cross(n_out).normalized()
-    w, h = 154.56e-3, 86.94e-3
-    c = fc + n_out * 0.00006
-    verts = [c + right * sx * w / 2 + up * sy * h / 2 for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    if up.dot(cc - fc) < 0: up, right = -up, -right        # top of the UI towards the camera / mic holes
+    # visible window = narrowest part of the shell opening (measured: outer rim 156.5 x 88.9 mm minus the 1 mm chamfer
+    # = scr_win 154.56 x 86.94, centred on the glass); the quad runs 1 mm under the wall so no border can show
+    u0, u1, v0, v1 = -77.28e-3, 77.28e-3, -43.47e-3, 43.47e-3
+    c = fc + n_out * 0.00005
+    e = 1.0e-3
+    corners = [(u0 - e, v0 - e), (u1 + e, v0 - e), (u1 + e, v1 + e), (u0 - e, v1 + e)]
+    verts = [c + right * u + up * v for u, v in corners]
     mesh = bpy.data.meshes.new("ui"); mesh.from_pydata(verts, [], [(0, 1, 2, 3)])
     uv = mesh.uv_layers.new(name="UV")
-    for i, (u, v) in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[i].uv = (u, v)
+    for i, (u, v) in enumerate(corners): uv.data[i].uv = ((u - u0) / (u1 - u0), (v - v0) / (v1 - v0))
     ob = bpy.data.objects.new("ui", mesh); sc.collection.objects.link(ob)
     m = bpy.data.materials.new("ui"); m.use_nodes = True; nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
     t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(UI); t.interpolation = 'Cubic'
     t.extension = 'EXTEND'
-    nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
-    nt.links.new(t.outputs["Color"], b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value = 1.4
-    b.inputs["Roughness"].default_value = 0.12
-    b.inputs["Coat Weight"].default_value = 0.1; b.inputs["Coat Roughness"].default_value = 0.03
+    b.inputs["Base Color"].default_value = (0, 0, 0, 1)
+    gm = nt.nodes.new("ShaderNodeGamma"); gm.inputs["Gamma"].default_value = float(os.environ.get("UI_GAMMA", 1.0))   # AgX lifts darks: keep PNG contrast
+    nt.links.new(t.outputs["Color"], gm.inputs["Color"]); nt.links.new(gm.outputs["Color"], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = float(os.environ.get("UI_EMIT", 1.3))
+    b.inputs["Roughness"].default_value = 0.25; b.inputs["Specular IOR Level"].default_value = float(os.environ.get("UI_SPEC", 0.06))
+    b.inputs["Coat Weight"].default_value = 0.0; b.inputs["Coat Roughness"].default_value = 0.08
     ob.data.materials.append(m)
-    return ob, n_out, fc
-ui_ob, ui_n, ui_c = screen_quad()
-objs["ui"] = ui_ob
+    return ob, n_out, fc, right, up, (u1 - u0, v1 - v0)
+ui_ob, ui_n_, ui_c, ui_r, ui_u, ui_wh = screen_quad()
+objs["ui"] = ui_ob; ui_n = ui_n_
 
 # ---------------------------------------------------------------- exploded layout
 def explode():
@@ -218,7 +225,7 @@ cam = bpy.data.objects.new("cam", cam_d); sc.collection.objects.link(cam); sc.ca
 sc.render.resolution_x = RESX; sc.render.resolution_y = int(RESX / S["aspect"])
 cam_d.dof.use_dof = False
 
-def fit(margin=0.055):
+def fit(margin=0.035):
     look_at = ctr.copy()
     best_shift = Vector((0, 0, 0))
     d = 1.5
@@ -238,7 +245,12 @@ def fit(margin=0.055):
         span = max((x1 - x0) / (1 - 2 * margin), (y1 - y0) / (1 - 2 * margin))
         d *= span ** 0.9 if abs(span - 1) > 0.002 else 1
     return
-fit()
+if shot == "screen":   # straight-on orthographic check of the display
+    cam_d.type = 'ORTHO'; cam_d.ortho_scale = ui_wh[0] * 1.5
+    sc.render.resolution_y = int(RESX / S["aspect"])
+    cam.matrix_world = Matrix(((ui_r.x, ui_u.x, ui_n_.x, ui_c.x + ui_n_.x * 0.5), (ui_r.y, ui_u.y, ui_n_.y, ui_c.y + ui_n_.y * 0.5), (ui_r.z, ui_u.z, ui_n_.z, ui_c.z + ui_n_.z * 0.5), (0, 0, 0, 1)))
+else:
+    fit()
 
 # ---------------------------------------------------------------- render
 sc.render.engine = 'CYCLES'
@@ -257,7 +269,7 @@ for t in ("OPTIX", "CUDA"):
             cy.device = 'GPU'; dev = f"{t} {gpus[0].name}"; break
     except Exception as e:
         print("dev fail", t, e)
-sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'None'
+sc.view_settings.view_transform = os.environ.get('VT', 'AgX'); sc.view_settings.look = os.environ.get('LOOK', 'None')
 sc.view_settings.exposure = float(os.environ.get("EXPOSURE", 0.0))
 sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_depth = '8'
 sc.render.image_settings.compression = 90
