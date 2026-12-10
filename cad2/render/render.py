@@ -16,7 +16,7 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 shot = argv[0] if argv else "front"
 def opt(name, default):
     return argv[argv.index(name) + 1] if name in argv else default
-SAMPLES = int(opt("--samples", 160)); RESX = int(opt("--res", 1600))
+SAMPLES = int(opt("--samples", 320)); RESX = int(opt("--res", 1600))
 OUT = opt("--out", os.path.join(IMG, f"model_{shot}.png"))
 
 # shot: (hinge angle folder, camera direction (from target), lens, margin, exploded)
@@ -63,23 +63,23 @@ def mat(name, color, rough=0.5, metal=0.0, plastic_layers=False, coat=0.0, spec=
 
 # part name -> material. Scale: 1 BU = 1 m (STL mm * 0.001)
 def build_materials():
-    mat("shellA", "#33363b", 0.62, plastic_layers=True, spec=0.35)
-    mat("shellB", "#45494f", 0.62, plastic_layers=True, spec=0.35)
-    mat("plate", "#232529", 0.6, plastic_layers=True, spec=0.35)
+    mat("shellA", "#202226", 0.6, plastic_layers=True, spec=0.35)
+    mat("shellB", "#2c2f34", 0.6, plastic_layers=True, spec=0.35)
+    mat("plate", "#16171a", 0.6, plastic_layers=True, spec=0.35)
     mat("amber", "#d9a441", 0.45, plastic_layers=True)
     mat("steel", "#c9ccd1", 0.28, metal=1.0)
     mat("brushed", "#b9bdc4", 0.38, metal=1.0)
-    mat("glass", "#050a10", 0.04, coat=0.0, spec=0.8)
-    mat("pcb_green", "#1f6b43", 0.45, coat=0.4)
-    mat("pcb_red", "#a33a34", 0.45, coat=0.4)
-    mat("pcb_blue", "#2a5fb0", 0.45, coat=0.4)
-    mat("pcb_purple", "#6f4a9c", 0.45, coat=0.4)
-    mat("pcb_teal", "#1e9c82", 0.45, coat=0.4)
+    mat("glass", "#0e1a28", 0.04, coat=0.0, spec=0.8)
+    mat("pcb_green", "#2a6a4c", 0.45, coat=0.4)
+    mat("pcb_red", "#94403d", 0.45, coat=0.4)
+    mat("pcb_blue", "#31609c", 0.45, coat=0.4)
+    mat("pcb_purple", "#6d5a92", 0.45, coat=0.4)
+    mat("pcb_teal", "#2c8d7c", 0.45, coat=0.4)
     mat("black", "#17181a", 0.5)
     mat("ssd", "#2b2d31", 0.4)
     mat("cell", "#2f7e8a", 0.3, coat=0.5)
     mat("speaker", "#5a5d63", 0.5)
-    mat("pink", "#c76f9c", 0.55)
+    mat("pink", "#b8798f", 0.55)
 
 PART_MAT = {
  "screen_shell": "shellA", "screen_plate": "plate", "screen_clips": "amber",
@@ -136,10 +136,14 @@ def screen_quad():
     for p in me.polygons:
         n = (mw.to_3x3() @ p.normal).normalized()
         if best is None or p.area > best[0] and False: pass
-    faces = sorted(me.polygons, key=lambda p: -p.area)[:2]
-    cands = [((mw.to_3x3() @ p.normal).normalized(), mw @ p.center) for p in faces]
+    groups = {}
+    for p in me.polygons:
+        k = tuple(round(x, 2) for x in p.normal)
+        g = groups.setdefault(k, [0.0, Vector(), p.normal.copy()]); g[0] += p.area; g[1] += p.center * p.area
+    top = sorted(groups.values(), key=lambda g: -g[0])[:2]
+    cands = [((mw.to_3x3() @ g[2]).normalized(), mw @ (g[1] / g[0])) for g in top]
     # outward = the face whose centre is closer to the front: A's outer face is away from the device centre
-    dev_c = sum((mw @ v.co for o in (objs["speaker_tub"],) for v in o.data.vertices), Vector()) / len(objs["speaker_tub"].data.vertices)
+    dev_c = sum((mw @ v.co for o in (objs["screen_plate"],) for v in o.data.vertices), Vector()) / len(objs["screen_plate"].data.vertices)
     n_out, fc = max(cands, key=lambda c: (c[1] - dev_c).dot(c[0]))
     cam = objs["c_camera"]; cc = sum((cam.matrix_world @ v.co for v in cam.data.vertices), Vector()) / len(cam.data.vertices)
     up = (cc - fc); up = (up - n_out * up.dot(n_out)).normalized()
@@ -157,9 +161,9 @@ def screen_quad():
     t.extension = 'EXTEND'
     nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
     nt.links.new(t.outputs["Color"], b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value = 0.85
+    b.inputs["Emission Strength"].default_value = 1.4
     b.inputs["Roughness"].default_value = 0.12
-    b.inputs["Coat Weight"].default_value = 0.6; b.inputs["Coat Roughness"].default_value = 0.03
+    b.inputs["Coat Weight"].default_value = 0.1; b.inputs["Coat Roughness"].default_value = 0.03
     ob.data.materials.append(m)
     return ob, n_out, fc
 ui_ob, ui_n, ui_c = screen_quad()
@@ -191,7 +195,7 @@ floor.location.z = mn.z - 0.0005
 
 # world: soft light grey studio
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
-bg = w.node_tree.nodes["Background"]; bg.inputs["Color"].default_value = (0.7, 0.71, 0.73, 1); bg.inputs["Strength"].default_value = 0.55
+bg = w.node_tree.nodes["Background"]; bg.inputs["Color"].default_value = (0.7, 0.71, 0.73, 1); bg.inputs["Strength"].default_value = 0.35
 
 def area(name, loc, target, size_m, energy, color=(1, 1, 1)):
     d = bpy.data.lights.new(name, 'AREA'); d.shape = 'RECTANGLE'; d.size = size_m; d.size_y = size_m * 0.7
@@ -204,10 +208,10 @@ dv = Vector(S["dir"]).normalized()
 side = Vector((-dv.y, dv.x, 0)).normalized()          # to the camera's right
 dist_l = 1.3
 tc = ctr
-area("key", tc + (-side * 0.9 + dv * 0.6 + Vector((0, 0, 0.9))) * dist_l, tc, 1.4, 260)
-area("fill", tc + (side * 1.2 + dv * 0.8 + Vector((0, 0, 0.4))) * dist_l, tc, 1.6, 110)
-area("rim", tc + (-dv * 1.0 + side * 0.4 + Vector((0, 0, 0.8))) * dist_l, tc, 1.0, 180)
-area("top", tc + Vector((0, 0, 1.6)), tc, 1.8, 150)
+area("key", tc + (-side * 0.9 + dv * 0.6 + Vector((0, 0, 0.9))) * dist_l, tc, 1.4, 90)
+area("fill", tc + (side * 1.2 + dv * 0.8 + Vector((0, 0, 0.4))) * dist_l, tc, 1.6, 40)
+area("rim", tc + (-dv * 1.0 + side * 0.4 + Vector((0, 0, 0.8))) * dist_l, tc, 1.0, 70)
+area("top", tc + Vector((0, 0, 1.6)), tc, 1.8, 50)
 
 cam_d = bpy.data.cameras.new("cam"); cam_d.lens = S["lens"]; cam_d.sensor_width = 36
 cam = bpy.data.objects.new("cam", cam_d); sc.collection.objects.link(cam); sc.camera = cam
@@ -261,3 +265,9 @@ sc.render.filepath = OUT
 t0 = time.time()
 bpy.ops.render.render(write_still=True)
 print(f"RENDERED {shot} device={dev} time={time.time()-t0:.1f}s -> {OUT}")
+try:   # smaller file, same pixels
+    from PIL import Image
+    Image.open(OUT).convert("RGB").save(OUT, optimize=True)
+except Exception as e:
+    print("png optimize skipped:", e)
+print("size KB", os.path.getsize(OUT) // 1024)
