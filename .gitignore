@@ -41,3 +41,4 @@ delete/
 publish_to_github.sh
 update_github.sh
 do_my_part.sh
+push.sh

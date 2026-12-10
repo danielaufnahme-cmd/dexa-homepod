@@ -1,0 +1,263 @@
+# Blender (headless) renderer for the FOLD speaker pictures.
+#   blender -b -P render.py -- <shot> [--samples N] [--res W] [--out file.png]
+# shots: front back closed inside   (STLs come from export_parts.sh)
+import bpy, bmesh, sys, os, math, glob, time
+from mathutils import Vector, Matrix
+from bpy_extras.object_utils import world_to_camera_view
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STL = os.path.expanduser(os.environ.get("STL", "~/.cache/dexa_work/render/stl"))
+IMG = os.path.abspath(os.path.join(HERE, "..", "..", "docs", "images"))
+UI = os.environ.get("UI_IMAGE", "/tmp/claude-1000/s/849059581902/scratchpad/shots10/1280x720/40_slide_home.png")
+if not os.path.exists(UI):
+    UI = os.path.join(IMG, "ui", "home.png")
+
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+shot = argv[0] if argv else "front"
+def opt(name, default):
+    return argv[argv.index(name) + 1] if name in argv else default
+SAMPLES = int(opt("--samples", 160)); RESX = int(opt("--res", 1600))
+OUT = opt("--out", os.path.join(IMG, f"model_{shot}.png"))
+
+# shot: (hinge angle folder, camera direction (from target), lens, margin, exploded)
+SHOTS = {
+    "front":  dict(ang=50,  dir=(-0.62, -0.78, 0.26), lens=85, aspect=4/3),
+    "back":   dict(ang=50,  dir=(0.62, 0.78, 0.24),  lens=85, aspect=4/3),
+    "closed": dict(ang=0,   dir=(-0.55, -0.62, 0.55), lens=85, aspect=4/3),
+    "inside": dict(ang=180, dir=(-0.25, -0.55, 0.80), lens=70, aspect=3/2, explode=True),
+}
+S = SHOTS[shot]
+
+# ---------------------------------------------------------------- materials
+def hexc(h, a=1.0):
+    h = h.lstrip("#"); r, g, b = (int(h[i:i+2], 16) / 255 for i in (0, 2, 4))
+    f = lambda c: c ** 2.2
+    return (f(r), f(g), f(b), a)
+
+MATS = {}
+def mat(name, color, rough=0.5, metal=0.0, plastic_layers=False, coat=0.0, spec=0.5):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree; bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = hexc(color)
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    bsdf.inputs["Coat Weight"].default_value = coat
+    if "Specular IOR Level" in bsdf.inputs: bsdf.inputs["Specular IOR Level"].default_value = spec
+    if plastic_layers:   # subtle printed-layer relief + roughness variation
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (0.0, 0.0, 1.0)
+        nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+        wv = nt.nodes.new("ShaderNodeTexWave"); wv.wave_profile = 'SAW'
+        wv.inputs["Scale"].default_value = 1 / 0.9 * 1000 / 1000 * 1.0   # object units are mm*0.001 -> set below
+        wv.inputs["Distortion"].default_value = 0.3; wv.inputs["Detail"].default_value = 1.0
+        wv.inputs["Detail Scale"].default_value = 3.0
+        nt.links.new(mp.outputs["Vector"], wv.inputs["Vector"])
+        bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.12
+        bump.inputs["Distance"].default_value = 0.0003
+        nt.links.new(wv.outputs["Fac"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+        mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = rough - 0.06; mr.inputs["To Max"].default_value = rough + 0.06
+        nt.links.new(wv.outputs["Fac"], mr.inputs["Value"]); nt.links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
+    MATS[name] = m
+    return m
+
+# part name -> material. Scale: 1 BU = 1 m (STL mm * 0.001)
+def build_materials():
+    mat("shellA", "#33363b", 0.62, plastic_layers=True, spec=0.35)
+    mat("shellB", "#45494f", 0.62, plastic_layers=True, spec=0.35)
+    mat("plate", "#232529", 0.6, plastic_layers=True, spec=0.35)
+    mat("amber", "#d9a441", 0.45, plastic_layers=True)
+    mat("steel", "#c9ccd1", 0.28, metal=1.0)
+    mat("brushed", "#b9bdc4", 0.38, metal=1.0)
+    mat("glass", "#050a10", 0.04, coat=0.0, spec=0.8)
+    mat("pcb_green", "#1f6b43", 0.45, coat=0.4)
+    mat("pcb_red", "#a33a34", 0.45, coat=0.4)
+    mat("pcb_blue", "#2a5fb0", 0.45, coat=0.4)
+    mat("pcb_purple", "#6f4a9c", 0.45, coat=0.4)
+    mat("pcb_teal", "#1e9c82", 0.45, coat=0.4)
+    mat("black", "#17181a", 0.5)
+    mat("ssd", "#2b2d31", 0.4)
+    mat("cell", "#2f7e8a", 0.3, coat=0.5)
+    mat("speaker", "#5a5d63", 0.5)
+    mat("pink", "#c76f9c", 0.55)
+
+PART_MAT = {
+ "screen_shell": "shellA", "screen_plate": "plate", "screen_clips": "amber",
+ "speaker_tub": "shellB", "speaker_lid": "plate", "clamp_ring": "brushed", "knob": "amber",
+ "rod": "steel", "washer": "amber",
+ "c_screen": "glass", "c_pi": "pcb_green", "c_nvme": "ssd", "c_cooler": "brushed", "c_header": "black",
+ "c_hat": "pcb_red", "c_ports": "steel", "c_camera": "black", "c_radar": "pcb_teal", "c_buck": "pcb_purple",
+ "c_amp": "pcb_blue", "c_jack": "steel", "c_buttons": "steel", "c_encoder": "black", "c_pigtails": "black",
+ "c_mic_tubes": "pink", "c_driver": "speaker", "c_cells": "cell", "c_ip2326": "pcb_blue", "c_bms": "pcb_blue",
+ "c_rocker": "black",
+}
+
+# ---------------------------------------------------------------- scene
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+build_materials()
+
+def load(name, ang):
+    f = os.path.join(STL, str(ang), name + ".stl")
+    bpy.ops.wm.stl_import(filepath=f)
+    o = bpy.context.object; o.name = name
+    o.scale = (0.001,) * 3
+    bpy.ops.object.transform_apply(scale=True)
+    me = o.data
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.00001 * 1.0)
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    o.data.materials.append(MATS[PART_MAT[name]])
+    return o
+
+objs = {}
+ang = S["ang"]
+for n in PART_MAT:
+    if os.path.exists(os.path.join(STL, str(ang), n + ".stl")):
+        objs[n] = load(n, ang)
+for o in objs.values():
+    bpy.context.view_layer.objects.active = o; o.select_set(True)
+bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38))
+bpy.ops.object.select_all(action='DESELECT')
+
+def bbox(ob_list):
+    pts = [o.matrix_world @ Vector(c) for o in ob_list for c in o.bound_box]
+    return Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))), \
+           Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+
+# ---------------------------------------------------------------- UI on the screen
+def screen_quad():
+    g = objs["c_screen"]; me = g.data
+    mw = g.matrix_world
+    ctr = sum((mw @ v.co for v in me.vertices), Vector()) / len(me.vertices)
+    # front glass face = largest face whose normal points towards the viewer side (-y / up for closed)
+    best = None
+    for p in me.polygons:
+        n = (mw.to_3x3() @ p.normal).normalized()
+        if best is None or p.area > best[0] and False: pass
+    faces = sorted(me.polygons, key=lambda p: -p.area)[:2]
+    cands = [((mw.to_3x3() @ p.normal).normalized(), mw @ p.center) for p in faces]
+    # outward = the face whose centre is closer to the front: A's outer face is away from the device centre
+    dev_c = sum((mw @ v.co for o in (objs["speaker_tub"],) for v in o.data.vertices), Vector()) / len(objs["speaker_tub"].data.vertices)
+    n_out, fc = max(cands, key=lambda c: (c[1] - dev_c).dot(c[0]))
+    cam = objs["c_camera"]; cc = sum((cam.matrix_world @ v.co for v in cam.data.vertices), Vector()) / len(cam.data.vertices)
+    up = (cc - fc); up = (up - n_out * up.dot(n_out)).normalized()
+    right = up.cross(n_out).normalized()
+    w, h = 154.56e-3, 86.94e-3
+    c = fc + n_out * 0.00006
+    verts = [c + right * sx * w / 2 + up * sy * h / 2 for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    mesh = bpy.data.meshes.new("ui"); mesh.from_pydata(verts, [], [(0, 1, 2, 3)])
+    uv = mesh.uv_layers.new(name="UV")
+    for i, (u, v) in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[i].uv = (u, v)
+    ob = bpy.data.objects.new("ui", mesh); sc.collection.objects.link(ob)
+    m = bpy.data.materials.new("ui"); m.use_nodes = True; nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(UI); t.interpolation = 'Cubic'
+    t.extension = 'EXTEND'
+    nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
+    nt.links.new(t.outputs["Color"], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = 0.85
+    b.inputs["Roughness"].default_value = 0.12
+    b.inputs["Coat Weight"].default_value = 0.6; b.inputs["Coat Roughness"].default_value = 0.03
+    ob.data.materials.append(m)
+    return ob, n_out, fc
+ui_ob, ui_n, ui_c = screen_quad()
+objs["ui"] = ui_ob
+
+# ---------------------------------------------------------------- exploded layout
+def explode():
+    # flat book pose: everything lies on the table, inner sides up. Lift layers in z.
+    z = lambda n, dz: objs[n].location.__iadd__(Vector((0, 0, dz * 0.001))) if n in objs else None
+    for n in ("screen_plate", "speaker_lid"): z(n, 0)
+EXPLODE = S.get("explode")
+if EXPLODE:
+    exec(open(os.path.join(HERE, "explode.py")).read())
+
+# ---------------------------------------------------------------- floor, lights, camera
+vis = list(objs.values())
+mn, mx = bbox(vis)
+ctr = (mn + mx) / 2
+size = max((mx - mn).length, 0.1)
+
+fl = bpy.data.meshes.new("floor"); 
+R = 6.0
+fl.from_pydata([(-R, -R, 0), (R, -R, 0), (R, R, 0), (-R, R, 0)], [], [(0, 1, 2, 3)])
+floor = bpy.data.objects.new("floor", fl); sc.collection.objects.link(floor)
+fm = bpy.data.materials.new("floor"); fm.use_nodes = True
+fb = fm.node_tree.nodes["Principled BSDF"]; fb.inputs["Base Color"].default_value = (0.62, 0.63, 0.65, 1); fb.inputs["Roughness"].default_value = 0.85
+floor.data.materials.append(fm)
+floor.location.z = mn.z - 0.0005
+
+# world: soft light grey studio
+w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
+bg = w.node_tree.nodes["Background"]; bg.inputs["Color"].default_value = (0.7, 0.71, 0.73, 1); bg.inputs["Strength"].default_value = 0.55
+
+def area(name, loc, target, size_m, energy, color=(1, 1, 1)):
+    d = bpy.data.lights.new(name, 'AREA'); d.shape = 'RECTANGLE'; d.size = size_m; d.size_y = size_m * 0.7
+    d.energy = energy; d.color = color
+    o = bpy.data.objects.new(name, d); sc.collection.objects.link(o)
+    o.location = loc
+    o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    return o
+dv = Vector(S["dir"]).normalized()
+side = Vector((-dv.y, dv.x, 0)).normalized()          # to the camera's right
+dist_l = 1.3
+tc = ctr
+area("key", tc + (-side * 0.9 + dv * 0.6 + Vector((0, 0, 0.9))) * dist_l, tc, 1.4, 260)
+area("fill", tc + (side * 1.2 + dv * 0.8 + Vector((0, 0, 0.4))) * dist_l, tc, 1.6, 110)
+area("rim", tc + (-dv * 1.0 + side * 0.4 + Vector((0, 0, 0.8))) * dist_l, tc, 1.0, 180)
+area("top", tc + Vector((0, 0, 1.6)), tc, 1.8, 150)
+
+cam_d = bpy.data.cameras.new("cam"); cam_d.lens = S["lens"]; cam_d.sensor_width = 36
+cam = bpy.data.objects.new("cam", cam_d); sc.collection.objects.link(cam); sc.camera = cam
+sc.render.resolution_x = RESX; sc.render.resolution_y = int(RESX / S["aspect"])
+cam_d.dof.use_dof = False
+
+def fit(margin=0.055):
+    look_at = ctr.copy()
+    best_shift = Vector((0, 0, 0))
+    d = 1.5
+    pts = [o.matrix_world @ Vector(c) for o in vis if o.name != "floor" for c in o.bound_box]
+    for it in range(40):
+        cam.location = look_at + dv * d
+        cam.rotation_euler = (look_at - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        bpy.context.view_layer.update()
+        co = [world_to_camera_view(sc, cam, p) for p in pts]
+        x0, x1 = min(c.x for c in co), max(c.x for c in co)
+        y0, y1 = min(c.y for c in co), max(c.y for c in co)
+        # re-centre via look_at shift in camera plane
+        cx, cy = (x0 + x1) / 2 - 0.5, (y0 + y1) / 2 - 0.5
+        mat3 = cam.matrix_world.to_3x3()
+        wm = d * cam_d.sensor_width / cam_d.lens; hm = wm * sc.render.resolution_y / sc.render.resolution_x
+        look_at += mat3 @ Vector((cx * wm, cy * hm, 0))
+        span = max((x1 - x0) / (1 - 2 * margin), (y1 - y0) / (1 - 2 * margin))
+        d *= span ** 0.9 if abs(span - 1) > 0.002 else 1
+    return
+fit()
+
+# ---------------------------------------------------------------- render
+sc.render.engine = 'CYCLES'
+cy = sc.cycles
+cy.samples = SAMPLES; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'
+cy.max_bounces = 6; cy.glossy_bounces = 4; cy.diffuse_bounces = 3; cy.transmission_bounces = 2
+cy.sample_clamp_indirect = 8
+prefs = bpy.context.preferences.addons['cycles'].preferences
+dev = "CPU"
+for t in ("OPTIX", "CUDA"):
+    try:
+        prefs.compute_device_type = t; prefs.refresh_devices()
+        gpus = [d for d in prefs.get_devices_for_type(t) if d.type != 'CPU']
+        if gpus:
+            for d in prefs.devices: d.use = (d.type != 'CPU')
+            cy.device = 'GPU'; dev = f"{t} {gpus[0].name}"; break
+    except Exception as e:
+        print("dev fail", t, e)
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'None'
+sc.view_settings.exposure = float(os.environ.get("EXPOSURE", 0.0))
+sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_depth = '8'
+sc.render.image_settings.compression = 90
+sc.render.filepath = OUT
+t0 = time.time()
+bpy.ops.render.render(write_still=True)
+print(f"RENDERED {shot} device={dev} time={time.time()-t0:.1f}s -> {OUT}")
