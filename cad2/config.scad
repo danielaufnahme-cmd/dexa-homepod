@@ -25,7 +25,7 @@ tol    = 0.25;
 // top border (hinge edge) that holds the camera, the radar and the mic holes.
 scr_pcb    = [189.32, 120.24];  // Touch Display 2 (7") outer glass
 scr_margin = 7.0;                // side + foot border (v3: 5 -> 7, room for the soft edge round the glass)
-top_margin = 28.0;               // set by the 24 mm camera board above the glass (can't shrink)
+top_margin = 28.0;               // set by the 24 mm camera board above the glass (can't shrink): glass top + 0.25 tol + 0.5 + 24 board + 0.2..0.7 to the round-over hinge wall
 W      = scr_pcb[0] + 2 * scr_margin;                 // 203.32  (must stay <= 204)
 L      = scr_margin + scr_pcb[1] + top_margin;        // 155.24
 T      = 62;       // block thickness (both blocks identical)
@@ -38,7 +38,7 @@ body_rc = 10;
 face_a  = 7;
 face_b  = 14;
 inner_r = 1.5;
-face_split = 3.2;      // colour split: dark face / fabric below, sand body above (16 layers of 0.2)
+face_split = 3.2;      // outer 3.2 mm of block B = grille panel; the screen shell is still split here for the renders (one filament, no colour change)
 
 // ---------------- Hinge ----------------
 rk        = 9;      // knuckle radius
@@ -73,8 +73,12 @@ bezel_t  = 1.2;
 scr_t    = 15.0;                 // glass + LCD + driver board, rear face flat - MEASURE
 scr_win  = [154.56, 86.94];      // active area (official drawing)
 scr_win_off = [0, 0];            // active area offset from glass centre [x, v] - MEASURE
-scr_lip  = 2.0;                  // v3: the frame only covers 2 mm of the glass edge (glass border is black)
-scr_win_r = 2.0;                 // window corner radius
+// Window: the frame covers the black glass border up to scr_win_m beyond the active area on
+// each side (2026-12-11, was a 2 mm lip over the glass edge = 15.4 / 14.7 mm of black glass showing).
+// 2 mm keeps the pixels clear of the 1.2 mm bezel edge up to ~35 deg off-axis (pixels ~3 mm behind
+// the bezel front) and leaves room for a small active-area offset; re-check after measuring scr_win_off.
+scr_win_m = 2.0;
+scr_win_r = 3.0;                 // window corner radius: the arc stays 1.6 mm clear of the active corners
 scr_v0   = scr_margin;
 // 4 printed clips hold the screen from behind (no screen hole pattern needed)
 clip_v = [42, 100];

@@ -5,8 +5,7 @@
 //         clamp_ring, washer, knob, rod_cap, hero_knob, screen_clip (print 4)
 //  Block B = sealed speaker chamber (x > div_x) + battery bay (x < div_x).
 //  Shells print outer face down; plates/lid print outside face down.
-//  Colours: shells sand; the first face_split mm of the screen shell dark
-//  (filament change at that height); plate, lid, grille panel dark; hero knob amber.
+//  Colour: every printed part black (one filament, no colour change).
 // ============================================================================
 include <config.scad>
 include <hinge.scad>
@@ -70,9 +69,9 @@ module screen_clip() difference() {          // part frame: screw at the origin,
 module screen_clips() for (p = clip_pts)
     translate([p[0], p[1], scr_back_z]) rotate([0, 0, p[0] < W / 2 ? 0 : 180]) screen_clip();
 
-// v3: plain window, 2 mm lip over the glass edge (the glass border is black), no chamfer
-module screen_window() translate([scr_cx, scr_cv, -1]) linear_extrude(bezel_t + 2)
-    offset(r = scr_win_r) square([scr_pcb[0] - 2 * scr_lip - 2 * scr_win_r, scr_pcb[1] - 2 * scr_lip - 2 * scr_win_r], center = true);
+// plain window round the active area + scr_win_m per side (hides most of the black glass border), no chamfer
+module screen_window() translate([scr_cx + scr_win_off[0], scr_cv + scr_win_off[1], -1]) linear_extrude(bezel_t + 2)
+    offset(r = scr_win_r) square([scr_win[0] + 2 * scr_win_m - 2 * scr_win_r, scr_win[1] + 2 * scr_win_m - 2 * scr_win_r], center = true);
 
 // HLK-LD2410C: pocket open to the inside, only radar_face of plain plastic in front
 module radar_box(grow) {

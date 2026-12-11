@@ -88,14 +88,14 @@ def fabric_mat(name, color):
     MATS[name] = m
 
 def build_materials():
-    mat("sand", "#d8ccb4", 0.55, plastic_layers=True, spec=0.35)     # warm off-white PLA
-    mat("face", "#232427", 0.5, plastic_layers=True, spec=0.4)       # charcoal PLA (screen face, grille frame)
-    mat("plate", "#2c2e32", 0.6, plastic_layers=True, spec=0.35)
+    mat("sand", os.environ.get("C_BODY", "#1c1d1f"), 0.55, plastic_layers=True, spec=0.35)     # black PLA (body; name kept)
+    mat("face", os.environ.get("C_FACE", "#121314"), 0.5, plastic_layers=True, spec=0.4)       # black PLA (screen face, grille panel)
+    mat("plate", os.environ.get("C_PLATE", "#18191b"), 0.6, plastic_layers=True, spec=0.35)
     fabric_mat("fabric", "#2a2b2e")
-    mat("caps", "#ebe5d8", 0.45, spec=0.4)
+    mat("caps", "#17181a", 0.45, spec=0.4)            # black PBS-33B caps
     mat("felt", "#3c3d41", 0.95, spec=0.1)
     mat("rubber", "#141414", 0.7, spec=0.2)
-    mat("amber", "#d99b5e", 0.42, plastic_layers=True)
+    mat("amber", os.environ.get("C_KNOB", "#1c1d1f"), 0.42, plastic_layers=True)   # hero knob, black now (name kept)
     mat("steel", "#c9ccd1", 0.28, metal=1.0)
     mat("brushed", "#b9bdc4", 0.38, metal=1.0)
     mat("glass", "#060708", 0.12, coat=0.0, spec=0.35)   # the real glass border is black; soft reflection
@@ -113,7 +113,7 @@ def build_materials():
 PART_MAT = {
  "screen_shell_face": "face", "screen_shell_body": "sand", "screen_plate": "plate", "screen_clips": "plate",
  "speaker_tub": "sand", "speaker_lid": "plate", "grille_panel": "face",
- "clamp_ring": "brushed", "knob": "sand", "rod_cap": "sand", "hero_knob": "amber",
+ "clamp_ring": "plate", "knob": "sand", "rod_cap": "sand", "hero_knob": "amber",
  "rod": "steel", "washer": "sand", "dotsA": "felt", "dotsB": "felt", "feet": "rubber",
  "c_screen": "glass", "c_pi": "pcb_green", "c_nvme": "ssd", "c_cooler": "brushed", "c_header": "black",
  "c_hat": "pcb_red", "c_ports": "steel", "c_camera": "black", "c_radar": "pcb_teal", "c_buck": "pcb_purple",
@@ -179,11 +179,11 @@ def screen_quad():
     right = Vector((1, 0, 0)); up = n_out.cross(right).normalized()
     cam = objs["c_camera"]; cc = sum((cam.matrix_world @ v.co for v in cam.data.vertices), Vector()) / len(cam.data.vertices)
     if up.dot(cc - fc) < 0: up, right = -up, -right        # top of the UI towards the camera / mic holes
-    # visible window = narrowest part of the shell opening (measured: outer rim 156.5 x 88.9 mm minus the 1 mm chamfer
-    # = scr_win 154.56 x 86.94, centred on the glass); the quad runs 1 mm under the wall so no border can show
+    # picture = the active area scr_win 154.56 x 86.94, centred on the glass (scr_win_off = 0); the window
+    # is 2 mm larger per side (scr_win_m), so a 2 mm band of the black glass shows round it, as on the real unit
     u0, u1, v0, v1 = -77.28e-3, 77.28e-3, -43.47e-3, 43.47e-3
     c = fc + n_out * 0.00005
-    e = 1.0e-3
+    e = 0.0
     corners = [(u0 - e, v0 - e), (u1 + e, v0 - e), (u1 + e, v1 + e), (u0 - e, v1 + e)]
     verts = [c + right * u + up * v for u, v in corners]
     mesh = bpy.data.meshes.new("ui"); mesh.from_pydata(verts, [], [(0, 1, 2, 3)])

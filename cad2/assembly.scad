@@ -15,8 +15,8 @@ components = true;
 only       = "";      // export one part in its assembled position (see freecad_assembly.py)
 module show(n) if (only == "" || only == n) children();
 
-// v3 print colours: sand body, charcoal faces / plates / grille panel, amber hero knob
-c_A = "#d9cdb6"; c_B = "#d9cdb6"; c_face = "#2b2c2f"; c_plate = "#34363a"; c_metal = "#c9ccd1"; c_acc = "#d99b5e";
+// print colour (2026-12-11): every printed part black, one filament
+c_A = "#1c1d1f"; c_B = "#1c1d1f"; c_face = "#121314"; c_plate = "#18191b"; c_metal = "#c9ccd1"; c_acc = "#1c1d1f";
 c_fab = "#3a3b3f";
 
 // block A in block-B coordinates when closed: turned over (180° about Y) onto B
@@ -35,7 +35,7 @@ module electronicsA() {
     color("#7a3fa0") c_buck();
     color("#1f4e9c") c_amp();
     color(c_metal) c_jack();
-    color("#ece6da") c_buttons();
+    color("#17181a") c_buttons();
     color("#333") c_encoder();
     color("#333") c_pigtails();
     color("#e8c") c_mic_tubes();
@@ -50,7 +50,7 @@ module electronicsB() {
 
 module blockA() {
     show("screen_shell") color(c_A) screen_shell();
-    // the same shell split at the colour change, for the renders
+    // the same shell split at face_split, for the renders (same colour now)
     if (only == "screen_shell_face") intersection() { screen_shell(); boxp([-50, -50, -50], [W + 50, L + 50, face_split]); }
     if (only == "screen_shell_body") difference() { screen_shell(); boxp([-50, -50, -50], [W + 50, L + 50, face_split]); }
     show("hero_knob") color(c_acc) hero_knob();
@@ -66,7 +66,7 @@ module blockB() {
     show("rod_cap") color(c_B) rod_cap();
     show("feet") color("#151515") for (p = foot_pts) zcyl(p, dot_depth - dot_h, dot_depth, dot_d);   // rubber bumper dots
     show("dotsB") color("#404246") for (p = pillarsB) zcyl(p, T - screw_cap[1] + 0.05, T - 0.05, screw_cap[0] - 0.4);
-    show("clamp_ring") color("#888") clamp_ring();
+    show("clamp_ring") color(c_plate) clamp_ring();
     show("knob") color(c_B) knob();
     show("rod") color(c_metal) xcyl([L, T], rod_x[0], rod_x[1], 4);   // M4 rod
     if (components && only == "") electronicsB();
