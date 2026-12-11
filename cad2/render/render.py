@@ -98,7 +98,7 @@ def build_materials():
     mat("amber", "#d99b5e", 0.42, plastic_layers=True)
     mat("steel", "#c9ccd1", 0.28, metal=1.0)
     mat("brushed", "#b9bdc4", 0.38, metal=1.0)
-    mat("glass", "#0e1a28", 0.04, coat=0.0, spec=0.8)
+    mat("glass", "#060708", 0.12, coat=0.0, spec=0.35)   # the real glass border is black; soft reflection
     mat("pcb_green", "#2a6a4c", 0.45, coat=0.4)
     mat("pcb_red", "#94403d", 0.45, coat=0.4)
     mat("pcb_blue", "#31609c", 0.45, coat=0.4)
