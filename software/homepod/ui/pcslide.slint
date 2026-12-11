@@ -76,7 +76,7 @@ component RingGauge inherits Card {
         text: root.sub;
         font-family: Theme.font-body;
         font-size: Theme.text-sm;
-        font-weight: 600;
+        font-weight: 500;
         color: Theme.fg-faint;
         horizontal-alignment: center;
         overflow: elide;
@@ -125,7 +125,7 @@ component JobRowView inherits Rectangle {
             text: root.job.duration;
             font-family: Theme.font-body;
             font-size: Theme.text-md;
-            font-weight: 600;
+            font-weight: 500;
             color: Theme.fg-muted;
             vertical-alignment: center;
         }
@@ -186,7 +186,7 @@ export component PcSlide inherits Rectangle {
         y: Theme.header-y + 2px;
         height: 30px;
         width: st-row.preferred-width;
-        border-radius: 15px;
+        border-radius: Theme.radius;
         background: Theme.card-bg;
         border-width: 1px;
         border-color: root.online ? #7bc47f66 : Theme.card-border;
@@ -316,7 +316,7 @@ export component PcSlide inherits Rectangle {
                 text: "+" + (Pack.pc-jobs.length - root.job-rows) + " older";
                 font-family: Theme.font-body;
                 font-size: Theme.text-sm;
-                font-weight: 600;
+                font-weight: 500;
                 color: Theme.fg-faint;
                 vertical-alignment: center;
             }

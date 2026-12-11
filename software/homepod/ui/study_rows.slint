@@ -18,7 +18,7 @@ export component SectionTitle inherits Text {
 
 component RowCard inherits Rectangle {
     in property <bool> pressed: false;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: root.pressed ? Theme.accent.with-alpha(0.24) : Theme.card-bg;
     transform-scale: root.pressed ? Theme.press-scale : 1.0;
     animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
@@ -52,7 +52,7 @@ export component BundleRow inherits RowCard {
             Text {
                 text: root.b.label;
                 font-family: Theme.font-body;
-                font-size: Theme.text-md - 2px;
+                font-size: Theme.text-md;
                 font-weight: 700;
                 color: Theme.fg;
                 overflow: elide;
@@ -61,7 +61,7 @@ export component BundleRow inherits RowCard {
                 text: root.b.sub;
                 font-family: Theme.font-body;
                 font-size: Theme.text-xs;
-                font-weight: 600;
+                font-weight: 500;
                 color: Theme.fg-faint;
                 overflow: elide;
             }
@@ -109,7 +109,7 @@ export component NoteRowView inherits RowCard {
             Text {
                 text: root.n.title;
                 font-family: Theme.font-body;
-                font-size: Theme.text-md - 2px;
+                font-size: Theme.text-md;
                 font-weight: 700;
                 color: Theme.fg;
                 overflow: elide;
@@ -118,7 +118,7 @@ export component NoteRowView inherits RowCard {
                 text: root.n.sub;
                 font-family: Theme.font-body;
                 font-size: Theme.text-xs;
-                font-weight: 600;
+                font-weight: 500;
                 color: Theme.fg-faint;
                 overflow: elide;
             }
@@ -146,7 +146,7 @@ export component NoteRowView inherits RowCard {
 export component ProposalRowView inherits Rectangle {
     in property <ProposalUi> p;
     height: 40px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: Theme.accent.with-alpha(0.12);
     border-width: 1px;
     border-color: Theme.accent.with-alpha(0.5);
@@ -169,7 +169,7 @@ export component ProposalRowView inherits Rectangle {
             Text {
                 text: root.p.title;
                 font-family: Theme.font-body;
-                font-size: Theme.text-md - 2px;
+                font-size: Theme.text-md;
                 font-weight: 700;
                 color: Theme.fg;
                 overflow: elide;
@@ -178,7 +178,7 @@ export component ProposalRowView inherits Rectangle {
                 text: root.p.sub;
                 font-family: Theme.font-body;
                 font-size: Theme.text-xs;
-                font-weight: 600;
+                font-weight: 500;
                 color: Theme.fg-muted;
                 overflow: elide;
             }
@@ -217,7 +217,7 @@ export component HubTileBtn inherits RowCard {
         Text {
             text: root.t.label;
             font-family: Theme.font-body;
-            font-size: Theme.text-sm + 2px;
+            font-size: Theme.text-md;
             font-weight: 700;
             color: Theme.fg;
             overflow: elide;
@@ -225,8 +225,8 @@ export component HubTileBtn inherits RowCard {
         Text {
             text: root.t.hint;
             font-family: Theme.font-body;
-            font-size: Theme.text-xs - 2px;
-            font-weight: 600;
+            font-size: Theme.text-xs;
+            font-weight: 500;
             color: Theme.fg-faint;
             overflow: elide;
         }

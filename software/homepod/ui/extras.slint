@@ -43,8 +43,8 @@ export component WifiSetupCard inherits Rectangle {
                     width: parent.width - 24px;
                     text: "Join the network by name";
                     font-family: Theme.font-body;
-                    font-size: 14.5px;
-                    font-weight: 600;
+                    font-size: Theme.text-base;
+                    font-weight: 500;
                     color: #3a4636;
                     horizontal-alignment: center;
                     vertical-alignment: center;
@@ -62,7 +62,7 @@ export component WifiSetupCard inherits Rectangle {
             Text {
                 text: "Wi-Fi setup";
                 font-family: Theme.font-display;
-                font-size: 22px;
+                font-size: Theme.text-xl;
                 font-weight: 800;
                 letter-spacing: -0.3px;
                 color: Theme.fg;
@@ -72,7 +72,7 @@ export component WifiSetupCard inherits Rectangle {
             Text {
                 text: Pack.wifi-ssid;
                 font-family: Theme.font-display;
-                font-size: 17px;
+                font-size: Theme.text-lg;
                 font-weight: 700;
                 color: Theme.fg;
                 overflow: elide;
@@ -82,7 +82,7 @@ export component WifiSetupCard inherits Rectangle {
             Text {
                 text: Pack.wifi-password != "" ? Pack.wifi-password : "No password";
                 font-family: Theme.font-display;
-                font-size: 17px;
+                font-size: Theme.text-lg;
                 font-weight: 700;
                 color: Theme.night-mode ? Theme.night-accent : Theme.accent;
                 overflow: elide;
@@ -105,7 +105,7 @@ export component WifiSetupCard inherits Rectangle {
                         Text {
                             text: i + 1;
                             font-family: Theme.font-display;
-                            font-size: 12px;
+                            font-size: Theme.text-sm;
                             font-weight: 700;
                             color: Theme.fg;
                             horizontal-alignment: center;
@@ -118,8 +118,8 @@ export component WifiSetupCard inherits Rectangle {
                     min-width: 0px;
                     text: step;
                     font-family: Theme.font-body;
-                    font-size: 14.5px;
-                    font-weight: 600;
+                    font-size: Theme.text-base;
+                    font-weight: 500;
                     color: Theme.fg-muted;
                     vertical-alignment: center;
                     overflow: elide;
@@ -189,8 +189,8 @@ export component SlideshowView inherits Rectangle {
         Text {
             text: root.clock-date;
             font-family: Theme.font-body;
-            font-size: 14px;
-            font-weight: 600;
+            font-size: Theme.text-md;
+            font-weight: 500;
             color: Theme.fg-muted;
         }
     }
@@ -200,7 +200,7 @@ export component SlideshowView inherits Rectangle {
         y: parent.height - 46px;
         width: badge.preferred-width;
         height: 28px;
-        border-radius: Theme.radius-sm;
+        border-radius: Theme.radius;
         background: #0b0e0ab8;
         border-width: 1px;
         border-color: Theme.card-border;
@@ -215,7 +215,7 @@ export component SlideshowView inherits Rectangle {
             Text {
                 text: root.weather-temp;
                 font-family: Theme.font-display;
-                font-size: 15.5px;
+                font-size: Theme.text-base;
                 font-weight: 700;
                 color: Theme.fg;
                 vertical-alignment: center;
@@ -246,8 +246,8 @@ export component MirrorView inherits Rectangle {
     if !Pack.mirror-has-frame: Text {
         text: "Starting camera…";
         font-family: Theme.font-body;
-        font-size: 15.5px;
-        font-weight: 600;
+        font-size: Theme.text-base;
+        font-weight: 500;
         color: Theme.fg-muted;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -291,7 +291,7 @@ export component TouchTestOverlay inherits Rectangle {
         width: parent.width;
         text: "Touch test";
         font-family: Theme.font-display;
-        font-size: 19px;
+        font-size: Theme.text-title;
         font-weight: 800;
         color: #f2f4ee;
         horizontal-alignment: center;
@@ -302,8 +302,8 @@ export component TouchTestOverlay inherits Rectangle {
         width: parent.width;
         text: Pack.touch-step >= 5 ? "All 5 targets hit" : "Tap target " + (Pack.touch-step + 1) + " of 5";
         font-family: Theme.font-body;
-        font-size: 14.5px;
-        font-weight: 600;
+        font-size: Theme.text-base;
+        font-weight: 500;
         color: #c4ccc0;
         horizontal-alignment: center;
     }
@@ -313,8 +313,8 @@ export component TouchTestOverlay inherits Rectangle {
         width: parent.width;
         text: Pack.touch-last;
         font-family: Theme.font-body;
-        font-size: 13.5px;
-        font-weight: 600;
+        font-size: Theme.text-md;
+        font-weight: 500;
         color: #9eb097;
         horizontal-alignment: center;
     }

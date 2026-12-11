@@ -24,7 +24,7 @@ export component PackButton inherits Rectangle {
     Text {
         text: root.label;
         font-family: Theme.font-body;
-        font-size: 15px;
+        font-size: Theme.text-base;
         font-weight: 700;
         color: primary ? #14100a : Theme.fg;
         horizontal-alignment: center;
@@ -34,7 +34,7 @@ export component PackButton inherits Rectangle {
 
 export component FieldLabel inherits Text {
     font-family: Theme.font-body;
-    font-size: 10.5px;
+    font-size: Theme.text-xs;
     font-weight: 700;
     letter-spacing: 1.1px;
     color: Theme.fg-faint;

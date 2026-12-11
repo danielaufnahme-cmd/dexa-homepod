@@ -11,7 +11,7 @@ component QuickRow inherits Rectangle {
     in property <QuickCmdUi> c;
     property <bool> sel: Tools.qc-sel == root.c.id;
     height: 44px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: root.sel ? Theme.accent.with-alpha(0.14) : Theme.card-bg;
     border-width: 1px;
     border-color: root.sel ? Theme.accent.with-alpha(0.7) : Theme.card-border;
@@ -31,7 +31,7 @@ component QuickRow inherits Rectangle {
         Text {
             text: root.c.name;
             font-family: Theme.font-display;
-            font-size: Theme.text-md + 0.5px;
+            font-size: Theme.text-md;
             font-weight: 700;
             color: Theme.fg;
             overflow: elide;
@@ -49,7 +49,7 @@ component QuickRow inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: 32px;
         height: 32px;
-        border-radius: Theme.radius-xs;
+        border-radius: Theme.radius;
         background: edit-ta.pressed ? Theme.press-tint : transparent;
         edit-ta := TouchArea { clicked => { Tools.qc-edit-cmd(root.c.id); } }
         VecIcon { icon-size: 15px; path-data: IconPaths.settings; icon-color: Theme.fg-muted; }
@@ -64,7 +64,7 @@ export component QuickView inherits Rectangle {
         x: 14px;
         y: Theme.header-y;
         width: root.width - 28px;
-        icon: IconPaths.bolt;
+        icon: IconPaths.cmd;
         title: Tools.qc-title;
         note: Tools.qc-route;
         right-w: 128px;
@@ -94,7 +94,7 @@ export component QuickView inherits Rectangle {
             y: Tools.qc-cmds.length * 48px;
             width: parent.width;
             height: 40px;
-            border-radius: Theme.radius-sm;
+            border-radius: Theme.radius;
             border-width: 1px;
             border-color: Theme.accent.with-alpha(0.45);
             background: add-ta.pressed ? Theme.accent.with-alpha(0.18) : transparent;
@@ -122,7 +122,7 @@ export component QuickView inherits Rectangle {
         width: root.width - self.x - 14px;
         height: root.body-h;
         background: #060906d8;
-        border-radius: Theme.radius-sm;
+        border-radius: Theme.radius;
         border-width: 1px;
         border-color: Theme.card-border;
         clip: true;
@@ -140,7 +140,7 @@ export component QuickView inherits Rectangle {
                 Text {
                     text: Tools.qc-result-title;
                     font-family: Theme.font-display;
-                    font-size: Theme.text-md + 1px;
+                    font-size: Theme.text-base;
                     font-weight: 700;
                     color: Theme.fg;
                     overflow: elide;
@@ -183,7 +183,7 @@ export component QuickView inherits Rectangle {
                 y: 2px;
                 text: Tools.qc-out != "" ? Tools.qc-out : "(no output)";
                 font-family: Theme.font-mono;
-                font-size: 12.5px;
+                font-size: Theme.text-sm;
                 color: Tools.qc-out != "" ? #e6ece2 : Theme.fg-faint;
             }
         }
@@ -209,7 +209,7 @@ export component QuickView inherits Rectangle {
             x: 20px;
             width: parent.width - 40px;
             height: parent.height;
-            icon: IconPaths.bolt;
+            icon: IconPaths.cmd;
             title: "Tap a command";
             hint: "It runs once on " + Tools.qc-title + " with your SSH key. The output, exit code and time show here.";
         }
@@ -223,7 +223,7 @@ export component QuickForm inherits Rectangle {
         x: 14px;
         y: 6px;
         width: root.width - 28px;
-        icon: IconPaths.bolt;
+        icon: IconPaths.cmd;
         title: Tools.qc-edit == "" ? "New command" : "Edit command";
         note: Tools.qc-error;
         right-w: Tools.qc-edit == "" ? 150px : 236px;
@@ -259,8 +259,8 @@ export component QuickForm inherits Rectangle {
         width: root.width - 28px;
         text: "One line. It runs in your login shell on the server, without a terminal, for at most 20 seconds.";
         font-family: Theme.font-body;
-        font-size: Theme.text-xs + 1px;
-        font-weight: 600;
+        font-size: Theme.text-sm;
+        font-weight: 500;
         color: Theme.fg-faint;
         overflow: elide;
     }

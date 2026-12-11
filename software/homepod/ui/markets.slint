@@ -13,7 +13,7 @@ component ChangePill inherits Rectangle {
         : root.q.up ? #8fd493 : #ff8a80;
     height: 26px;
     width: max(66px, ct.preferred-width + 16px);
-    border-radius: 13px;
+    border-radius: Theme.radius;
     background: root.tint.with-alpha(0.16);
     ct := Text {
         text: root.q.has-data ? root.q.change : "--";
@@ -42,7 +42,7 @@ component FxCard inherits Card {
         width: parent.width * 0.6;
         text: root.q.has-data ? root.q.price : "--";
         font-family: Theme.font-display;
-        font-size: Theme.text-xl + 4px;
+        font-size: Theme.text-xl;
         font-weight: 800;
         color: Theme.fg;
         overflow: elide;
@@ -68,7 +68,7 @@ component KeyCap inherits Rectangle {
     in property <string> key: root.label;
     in property <bool> wide-key: false;
     callback pressed-key(string);
-    border-radius: Theme.radius-xs;
+    border-radius: Theme.radius;
     background: ta.pressed ? Theme.accent.with-alpha(0.45) : Theme.lamp-hi.with-alpha(0.85);
     transform-scale: ta.pressed ? Theme.press-scale : 1.0;
     animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
@@ -208,7 +208,7 @@ export component MarketsSlide inherits Rectangle {
                         Text {
                             text: sq.has-data ? sq.name : "Waiting for a quote";
                             font-family: Theme.font-body;
-                            font-size: Theme.text-sm + 0.5px;
+                            font-size: Theme.text-sm;
                             font-weight: 500;
                             color: Theme.fg-faint;
                             overflow: elide;
@@ -246,7 +246,7 @@ export component MarketsSlide inherits Rectangle {
                         horizontal-stretch: 1;
                         text: "Remove " + sq.symbol + "?";
                         font-family: Theme.font-display;
-                        font-size: Theme.text-md + 0.5px;
+                        font-size: Theme.text-md;
                         font-weight: 700;
                         color: Theme.fg;
                         vertical-alignment: center;
@@ -300,7 +300,7 @@ export component MarketsSlide inherits Rectangle {
             spacing: Theme.gap;
             Rectangle {
                 horizontal-stretch: 1;
-                border-radius: Theme.radius-sm;
+                border-radius: Theme.radius;
                 background: #00000066;
                 border-width: 1px;
                 border-color: Theme.accent.with-alpha(0.6);
@@ -309,7 +309,7 @@ export component MarketsSlide inherits Rectangle {
                     width: parent.width - 24px;
                     text: Pack.ticker-draft != "" ? Pack.ticker-draft : "Ticker, e.g. TSLA or BTC-USD";
                     font-family: Pack.ticker-draft != "" ? Theme.font-display : Theme.font-body;
-                    font-size: Pack.ticker-draft != "" ? Theme.text-lg + 2px : Theme.text-md;
+                    font-size: Pack.ticker-draft != "" ? Theme.text-title : Theme.text-md;
                     font-weight: 700;
                     letter-spacing: Pack.ticker-draft != "" ? 1px : 0px;
                     color: Pack.ticker-draft != "" ? Theme.fg : Theme.fg-faint;

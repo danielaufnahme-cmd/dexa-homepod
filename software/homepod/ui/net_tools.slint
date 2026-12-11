@@ -38,7 +38,7 @@ export component UsbView inherits Rectangle {
             y: i * 62px;
             height: 56px;
             width: parent.width;
-            border-radius: Theme.radius-sm;
+            border-radius: Theme.radius;
             background: Theme.card-bg;
             border-width: 1px;
             border-color: Theme.card-border;
@@ -58,7 +58,7 @@ export component UsbView inherits Rectangle {
                 Text {
                     text: d.label;
                     font-family: Theme.font-display;
-                    font-size: Theme.text-md + 1px;
+                    font-size: Theme.text-base;
                     font-weight: 700;
                     color: Theme.fg;
                     overflow: elide;
@@ -66,8 +66,8 @@ export component UsbView inherits Rectangle {
                 Text {
                     text: d.detail;
                     font-family: Theme.font-body;
-                    font-size: Theme.text-xs + 0.5px;
-                    font-weight: 600;
+                    font-size: Theme.text-xs;
+                    font-weight: 500;
                     color: Theme.fg-muted;
                     overflow: elide;
                 }
@@ -156,7 +156,7 @@ export component HotspotView inherits Rectangle {
                 Text {
                     text: "HOTSPOT ON";
                     font-family: Theme.font-body;
-                    font-size: Theme.text-xs + 0.5px;
+                    font-size: Theme.text-xs;
                     font-weight: 700;
                     letter-spacing: 1.1px;
                     color: #8fd493;
@@ -173,7 +173,7 @@ export component HotspotView inherits Rectangle {
                     text: Tools.hs-clients == 1 ? "1 device connected" : Tools.hs-clients + " devices connected";
                     font-family: Theme.font-body;
                     font-size: Theme.text-lg;
-                    font-weight: 600;
+                    font-weight: 500;
                     color: Theme.fg-soft;
                 }
                 for c[i] in Tools.hs-client-list: Text {
@@ -207,7 +207,7 @@ export component HotspotView inherits Rectangle {
                     text: Tools.hs-error;
                     font-family: Theme.font-body;
                     font-size: Theme.text-sm;
-                    font-weight: 600;
+                    font-weight: 500;
                     color: #ff8a80;
                     wrap: word-wrap;
                 }
@@ -232,7 +232,7 @@ export component HotspotView inherits Rectangle {
                         Text {
                             text: "OFF";
                             font-family: Theme.font-display;
-                            font-size: 24px;
+                            font-size: Theme.text-xl;
                             font-weight: 800;
                             color: #ff8a80;
                             horizontal-alignment: center;

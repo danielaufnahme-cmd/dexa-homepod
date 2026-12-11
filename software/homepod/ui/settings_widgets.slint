@@ -15,7 +15,7 @@ export component SetRow inherits Rectangle {
     callback tapped();
     // Compact enough that the six General rows fit without scrolling (the sheet is 400 px tall logically).
     height: 42px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: Theme.card-bg-solid;
     border-width: 1px;
     border-color: Theme.card-border;
@@ -43,7 +43,7 @@ export component SetRow inherits Rectangle {
             Text {
                 text: root.label;
                 font-family: Theme.font-display;
-                font-size: 15px;
+                font-size: Theme.text-base;
                 font-weight: 700;
                 color: Theme.fg;
                 overflow: elide;
@@ -52,7 +52,7 @@ export component SetRow inherits Rectangle {
                 text: root.hint;
                 font-family: Theme.font-body;
                 font-size: Theme.text-sm;
-                font-weight: 600;
+                font-weight: 500;
                 color: Theme.fg-faint;
                 overflow: elide;
             }
@@ -99,7 +99,7 @@ export component Segment inherits Rectangle {
     callback clicked();
     horizontal-stretch: 1;
     preferred-width: 0px;
-    border-radius: Theme.radius-sm - 2px;
+    border-radius: Theme.radius - 3px;
     background: root.selected ? Theme.accent : ta.pressed ? Theme.press-tint : transparent;
     animate background { duration: Theme.dur-fast; }
     transform-scale: ta.pressed ? Theme.press-scale : 1.0;
@@ -109,7 +109,7 @@ export component Segment inherits Rectangle {
         width: parent.width - 6px;
         text: root.label;
         font-family: Theme.font-body;
-        font-size: 13.5px;
+        font-size: Theme.text-md;
         font-weight: 700;
         color: root.selected ? #1b1309 : Theme.fg-muted;
         horizontal-alignment: center;
@@ -121,7 +121,7 @@ export component Segment inherits Rectangle {
 // The track of a segmented picker (the segments are its children).
 export component SegTrack inherits Rectangle {
     height: 34px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: #00000040;
     border-width: 1px;
     border-color: Theme.card-border;
@@ -137,7 +137,7 @@ export component CycleValue inherits Rectangle {
     in property <string> value;
     callback clicked();
     height: 34px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: ta.pressed ? Theme.press-tint : #00000040;
     border-width: 1px;
     border-color: Theme.card-border;
@@ -152,7 +152,7 @@ export component CycleValue inherits Rectangle {
             horizontal-stretch: 1;
             text: root.value;
             font-family: Theme.font-body;
-            font-size: 13.5px;
+            font-size: Theme.text-md;
             font-weight: 700;
             color: Theme.fg;
             vertical-alignment: center;
@@ -170,7 +170,7 @@ export component RowButton inherits Rectangle {
     in property <string> text;
     callback clicked();
     height: 34px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: Theme.accent.with-alpha(ta.pressed ? 0.3 : 0.16);
     border-width: 1px;
     border-color: Theme.accent.with-alpha(0.5);
@@ -181,7 +181,7 @@ export component RowButton inherits Rectangle {
     Text {
         text: root.text;
         font-family: Theme.font-body;
-        font-size: 13.5px;
+        font-size: Theme.text-md;
         font-weight: 700;
         color: Theme.accent;
         horizontal-alignment: center;
@@ -193,7 +193,7 @@ export component SectionLabel inherits Text {
     height: 16px;
     vertical-alignment: center;
     font-family: Theme.font-body;
-    font-size: Theme.text-xs + 0.5px;
+    font-size: Theme.text-xs;
     font-weight: 700;
     letter-spacing: 1.1px;
     color: Theme.fg-faint;
@@ -205,7 +205,7 @@ export component DemoPill inherits Rectangle {
     height: 42px;
     horizontal-stretch: 1;
     preferred-width: 0px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: Theme.accent.with-alpha(ta.pressed ? 0.28 : 0.14);
     border-width: 1px;
     border-color: Theme.accent.with-alpha(0.42);
@@ -217,7 +217,7 @@ export component DemoPill inherits Rectangle {
         text: root.label;
         font-family: Theme.font-body;
         width: parent.width - 6px;
-        font-size: 15px;
+        font-size: Theme.text-base;
         font-weight: 700;
         color: Theme.fg;
         horizontal-alignment: center;
@@ -234,7 +234,7 @@ export component SettingsTab inherits Rectangle {
     height: 38px;
     preferred-width: 0px;
     horizontal-stretch: 1;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: root.selected ? Theme.accent : ta.pressed ? Theme.press-tint : Theme.card-bg-solid;
     border-width: 1px;
     border-color: root.selected ? transparent : Theme.card-border;
@@ -246,7 +246,7 @@ export component SettingsTab inherits Rectangle {
         width: parent.width - 6px;
         text: root.label;
         font-family: Theme.font-display;
-        font-size: 15px;
+        font-size: Theme.text-base;
         font-weight: 700;
         color: root.selected ? #1b1309 : Theme.fg-muted;
         overflow: elide;

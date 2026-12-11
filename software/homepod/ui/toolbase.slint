@@ -68,7 +68,7 @@ export component Chip inherits Rectangle {
     t := Text {
         text: root.text;
         font-family: Theme.font-body;
-        font-size: Theme.text-xs + 0.5px;
+        font-size: Theme.text-xs;
         font-weight: 700;
         color: root.tint;
         horizontal-alignment: center;
@@ -179,7 +179,7 @@ export component KeyBtn inherits Rectangle {
     in property <bool> on: false;
     in property <string> font: Theme.font-display;
     callback pressed-key(string);
-    border-radius: Theme.radius-xs;
+    border-radius: Theme.radius;
     background: ta.pressed ? Theme.accent.with-alpha(0.45) : root.on ? Theme.accent.with-alpha(0.32) : Theme.lamp-hi.with-alpha(0.85);
     transform-scale: ta.pressed ? Theme.press-scale : 1.0;
     animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
@@ -189,7 +189,7 @@ export component KeyBtn inherits Rectangle {
     if root.icon == "": Text {
         text: root.label;
         font-family: root.font;
-        font-size: Theme.text-md + 1px;
+        font-size: Theme.text-base;
         font-weight: 700;
         color: Theme.fg;
         horizontal-alignment: center;
@@ -387,7 +387,7 @@ export component FieldBox inherits Rectangle {
     in property <string> hint: "";
     callback tapped();
     height: 34px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: #00000066;
     border-width: Tools.kb-target == root.target ? 2px : 1px;
     border-color: Tools.kb-target == root.target ? Theme.accent : Theme.card-border;

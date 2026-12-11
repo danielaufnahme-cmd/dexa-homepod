@@ -44,7 +44,7 @@ export component DailyButton inherits Rectangle {
         txt := Text {
             text: root.label;
             font-family: Theme.font-body;
-            font-size: 15px;
+            font-size: Theme.text-base;
             font-weight: 700;
             color: on-red ? (primary ? #8f1d1d : #ffffff) : (primary ? #14100a : Theme.fg);
             vertical-alignment: center;
@@ -58,7 +58,7 @@ export component CloseButton inherits Rectangle {
     callback clicked();
     width: 36px;
     height: 36px;
-    border-radius: 9px;
+    border-radius: Theme.radius;
     background: on-red ? #ffffff22 : (Theme.night-mode ? Theme.night-surface-hi : Theme.lamp-hi);
     opacity: ta.pressed ? 0.7 : 1.0;
     transform-scale: ta.pressed ? Theme.press-scale : 1.0;
@@ -92,7 +92,7 @@ export component QrOverlay inherits Rectangle {
         y: (root.height - self.height) / 2;
         width: root.side;
         height: root.side;
-        border-radius: 10px;
+        border-radius: Theme.radius-sm;
         background: #ffffff;
         if Pack.qr-has-image: Image {
             x: root.quiet;
@@ -108,7 +108,7 @@ export component QrOverlay inherits Rectangle {
             x: 14px;
             text: Pack.qr-loading ? "Preparing code…" : (Pack.qr-wifi ? "Join by network name" : "No code available");
             font-family: Theme.font-body;
-            font-size: 15px;
+            font-size: Theme.text-base;
             font-weight: 700;
             color: #3a4636;
             horizontal-alignment: center;
@@ -132,7 +132,7 @@ export component QrOverlay inherits Rectangle {
                 min-width: 0px;
                 text: Pack.qr-wifi ? "SCAN TO JOIN" : "SCAN TO OPEN";
                 font-family: Theme.font-body;
-                font-size: 13.5px;
+                font-size: Theme.text-md;
                 font-weight: 700;
                 letter-spacing: 1px;
                 color: root.accent;
@@ -149,7 +149,7 @@ export component QrOverlay inherits Rectangle {
             Text {
                 text: "Guest Wi-Fi";
                 font-family: Theme.font-display;
-                font-size: 22px;
+                font-size: Theme.text-xl;
                 font-weight: 800;
                 color: Theme.fg;
             }
@@ -157,7 +157,7 @@ export component QrOverlay inherits Rectangle {
             Text {
                 text: "NETWORK";
                 font-family: Theme.font-body;
-                font-size: 12px;
+                font-size: Theme.text-sm;
                 font-weight: 700;
                 letter-spacing: 1.1px;
                 color: Theme.fg-faint;
@@ -165,7 +165,7 @@ export component QrOverlay inherits Rectangle {
             Text {
                 text: Pack.qr-ssid;
                 font-family: Theme.font-display;
-                font-size: 24px;
+                font-size: Theme.text-xl;
                 font-weight: 700;
                 color: Theme.fg;
                 wrap: word-wrap;
@@ -176,7 +176,7 @@ export component QrOverlay inherits Rectangle {
             Text {
                 text: "PASSWORD";
                 font-family: Theme.font-body;
-                font-size: 12px;
+                font-size: Theme.text-sm;
                 font-weight: 700;
                 letter-spacing: 1.1px;
                 color: Theme.fg-faint;
@@ -184,7 +184,7 @@ export component QrOverlay inherits Rectangle {
             Text {
                 text: Pack.qr-password != "" ? Pack.qr-password : "No password";
                 font-family: Theme.font-display;
-                font-size: 24px;
+                font-size: Theme.text-xl;
                 font-weight: 700;
                 color: root.accent;
                 wrap: word-wrap;
@@ -196,7 +196,7 @@ export component QrOverlay inherits Rectangle {
             vertical-stretch: 1;
             text: Pack.qr-text;
             font-family: Theme.font-display;
-            font-size: 18px;
+            font-size: Theme.text-lg;
             font-weight: 700;
             color: Theme.fg;
             wrap: word-wrap;
@@ -235,7 +235,7 @@ export component ClipboardView inherits Rectangle {
             horizontal-stretch: 1;
             text: "PC clipboard";
             font-family: Theme.font-display;
-            font-size: 18px;
+            font-size: Theme.text-lg;
             font-weight: 700;
             color: Theme.fg;
             vertical-alignment: center;
@@ -244,7 +244,7 @@ export component ClipboardView inherits Rectangle {
             text: Pack.clip-items.length == 0 ? "" : Pack.clip-items.length + (Pack.clip-items.length == 1 ? " entry" : " entries");
             font-family: Theme.font-body;
             font-size: Theme.text-sm;
-            font-weight: 600;
+            font-weight: 500;
             color: Theme.fg-muted;
             vertical-alignment: center;
         }
@@ -269,7 +269,7 @@ export component ClipboardView inherits Rectangle {
             y: floor(i / 2) * (root.tile-h + 8px);
             width: root.tile-w;
             height: root.tile-h;
-            border-radius: Theme.radius-sm;
+            border-radius: Theme.radius;
             background: tile-ta.pressed ? Theme.lamp-hi : Theme.card-bg-solid;
             transform-scale: tile-ta.pressed ? Theme.press-scale : 1.0;
             animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
@@ -285,7 +285,7 @@ export component ClipboardView inherits Rectangle {
                     Text {
                         text: i + 1;
                         font-family: Theme.font-body;
-                        font-size: 12.5px;
+                        font-size: Theme.text-sm;
                         font-weight: 700;
                         color: root.accent;
                     }
@@ -295,8 +295,8 @@ export component ClipboardView inherits Rectangle {
                     min-width: 0px;
                     text: entry;
                     font-family: Theme.font-body;
-                    font-size: 14px;
-                    font-weight: 600;
+                    font-size: Theme.text-md;
+                    font-weight: 500;
                     color: Theme.fg;
                     wrap: word-wrap;
                     overflow: elide;
@@ -312,8 +312,8 @@ export component ClipboardView inherits Rectangle {
         width: root.width - 60px;
         text: "Nothing copied on the PC yet.\nWhat you copy there shows up here.";
         font-family: Theme.font-body;
-        font-size: 15.5px;
-        font-weight: 600;
+        font-size: Theme.text-base;
+        font-weight: 500;
         color: Theme.fg-muted;
         horizontal-alignment: center;
         wrap: word-wrap;
@@ -340,8 +340,8 @@ export component ClipboardView inherits Rectangle {
                     vertical-stretch: 1;
                     text: Pack.clip-items[root.selected];
                     font-family: Theme.font-body;
-                    font-size: 15.5px;
-                    font-weight: 600;
+                    font-size: Theme.text-base;
+                    font-weight: 500;
                     color: Theme.fg;
                     wrap: word-wrap;
                     overflow: elide;
@@ -366,7 +366,7 @@ export component ClipboardView inherits Rectangle {
                     height: 16px;
                     text: "Tap outside to cancel";
                     font-family: Theme.font-body;
-                    font-size: 12.5px;
+                    font-size: Theme.text-sm;
                     color: Theme.fg-faint;
                     horizontal-alignment: center;
                 }

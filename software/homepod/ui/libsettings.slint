@@ -8,8 +8,8 @@ import { Bar, TSwitch, KnobFlick, Chip } from "toolbase.slint";
 
 component Line inherits Text {
     font-family: Theme.font-body;
-    font-size: Theme.text-sm + 0.5px;
-    font-weight: 600;
+    font-size: Theme.text-sm;
+    font-weight: 500;
     color: Theme.fg-muted;
     wrap: word-wrap;
 }
@@ -25,7 +25,7 @@ export component LibraryCard inherits Card {
         Text {
             text: Tools.lib-known ? Tools.lib-line : "The library is not set up (no music server in the config).";
             font-family: Theme.font-display;
-            font-size: Theme.text-md + 0.5px;
+            font-size: Theme.text-md;
             font-weight: 700;
             color: Theme.fg;
             wrap: word-wrap;
@@ -134,7 +134,7 @@ export component AiLockSettings inherits KnobFlick {
                         horizontal-stretch: 1;
                         alignment: center;
                         Text { text: "Guest mode"; font-family: Theme.font-display; font-size: Theme.text-md; font-weight: 700; color: Theme.fg; }
-                        Text { text: "Locks now and stops Face ID from unlocking"; font-family: Theme.font-body; font-size: Theme.text-xs + 0.5px; color: Theme.fg-faint; overflow: elide; }
+                        Text { text: "Locks now and stops Face ID from unlocking"; font-family: Theme.font-body; font-size: Theme.text-xs; color: Theme.fg-faint; overflow: elide; }
                     }
                     VerticalLayout { alignment: center; TSwitch { on: Tools.guest-mode; toggled(v) => { Tools.set-guest(v); } } }
                 }

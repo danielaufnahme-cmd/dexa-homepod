@@ -20,7 +20,7 @@ export component SlideTitle inherits HorizontalLayout {
     Text {
         text: root.title;
         font-family: Theme.font-display;
-        font-size: Theme.text-lg + 3px;
+        font-size: Theme.text-title;
         font-weight: 700;
         color: Theme.fg;
         vertical-alignment: center;
@@ -29,8 +29,8 @@ export component SlideTitle inherits HorizontalLayout {
         horizontal-stretch: 1;
         text: root.note;
         font-family: Theme.font-body;
-        font-size: Theme.text-sm + 1px;
-        font-weight: 600;
+        font-size: Theme.text-md;
+        font-weight: 500;
         color: Theme.fg-faint;
         vertical-alignment: center;
         overflow: elide;
@@ -67,7 +67,7 @@ export component PillButton inherits Rectangle {
     callback clicked();
     height: 34px;
     width: row.preferred-width;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: root.primary
         ? (Theme.night-mode ? Theme.night-accent : Theme.accent)
         : root.danger ? (Theme.night-mode ? #d9534f40 : #ff6b5e2e) : Theme.card-bg;
@@ -104,7 +104,7 @@ export component PillButton inherits Rectangle {
         if root.text != "": Text {
             text: root.text;
             font-family: Theme.font-body;
-            font-size: Theme.text-md - 0.5px;
+            font-size: Theme.text-md;
             font-weight: 700;
             color: root.primary ? #14100a : root.danger ? (Theme.night-mode ? Theme.night-crimson : #ff9b90) : Theme.fg;
             vertical-alignment: center;
@@ -121,7 +121,7 @@ export component Card inherits Rectangle {
 
 export component CardHeading inherits Text {
     font-family: Theme.font-body;
-    font-size: Theme.text-xs + 1.5px;
+    font-size: Theme.text-sm;
     font-weight: 700;
     letter-spacing: 1.1px;
     color: Theme.accent;
@@ -146,7 +146,7 @@ export component EmptyState inherits VerticalLayout {
     Text {
         text: root.title;
         font-family: Theme.font-display;
-        font-size: Theme.text-lg + 2px;
+        font-size: Theme.text-title;
         font-weight: 700;
         color: Theme.fg;
         horizontal-alignment: center;
@@ -199,7 +199,7 @@ export component IconButton inherits Rectangle {
     callback clicked();
     width: 36px;
     height: 36px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: root.on ? Theme.accent.with-alpha(0.25) : Theme.card-bg;
     border-width: 1px;
     border-color: root.on ? Theme.accent.with-alpha(0.6) : Theme.card-border;

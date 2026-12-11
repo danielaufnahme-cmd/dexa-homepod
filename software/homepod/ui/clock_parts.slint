@@ -40,7 +40,7 @@ export component MiniPlayerBar inherits Rectangle {
         Rectangle {
             width: 44px;
             height: 44px;
-            border-radius: Theme.radius-sm;
+            border-radius: Theme.radius;
             background: Theme.night-mode ? Theme.night-surface-hi : Theme.lamp;
             clip: true;
 
@@ -66,7 +66,7 @@ export component MiniPlayerBar inherits Rectangle {
             Text {
                 text: root.title != "" ? root.title : "Music";
                 font-family: Theme.font-display;
-                font-size: 14px;
+                font-size: Theme.text-md;
                 font-weight: 700;
                 color: Theme.fg;
                 overflow: elide;
@@ -74,7 +74,7 @@ export component MiniPlayerBar inherits Rectangle {
             Text {
                 text: root.artist;
                 font-family: Theme.font-body;
-                font-size: 12px;
+                font-size: Theme.text-sm;
                 font-weight: 500;
                 color: Theme.fg-muted;
                 overflow: elide;
@@ -145,7 +145,7 @@ export component GlanceChip inherits Rectangle {
     preferred-width: chip-row.preferred-width;
     max-width: chip-row.preferred-width;
     min-width: min(chip-row.preferred-width, 120px);
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: Theme.card-bg;
     border-width: 1px;
     border-color: Theme.card-border;
@@ -173,7 +173,7 @@ export component GlanceChip inherits Rectangle {
         if root.lead != "": Text {
             text: root.lead;
             font-family: Theme.font-display;
-            font-size: 14px;
+            font-size: Theme.text-md;
             font-weight: 700;
             color: root.lead-color;
             vertical-alignment: center;
@@ -183,8 +183,8 @@ export component GlanceChip inherits Rectangle {
             horizontal-stretch: 1;
             text: root.text;
             font-family: Theme.font-body;
-            font-size: 14px;
-            font-weight: 600;
+            font-size: Theme.text-md;
+            font-weight: 500;
             color: Theme.fg;
             vertical-alignment: center;
             overflow: elide;
@@ -196,7 +196,7 @@ export component GlanceChip inherits Rectangle {
 export component StatusPill inherits Rectangle {
     in property <color> edge: Theme.card-border;
     height: 26px;
-    border-radius: Theme.radius-xs;
+    border-radius: Theme.radius;
     background: Theme.night-mode ? #381010eb : Theme.card-bg;
     border-width: 1px;
     border-color: root.edge;

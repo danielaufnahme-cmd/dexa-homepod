@@ -13,7 +13,7 @@ component MdBlockView inherits VerticalLayout {
     if root.b.kind == 1: Text {
         text: root.b.text;
         font-family: Theme.font-display;
-        font-size: root.b.level == 1 ? Theme.text-xl - 3px : root.b.level == 2 ? Theme.text-lg : Theme.text-md + 1px;
+        font-size: root.b.level == 1 ? Theme.text-title : root.b.level == 2 ? Theme.text-lg : Theme.text-base;
         font-weight: 700;
         color: root.b.level == 1 ? Theme.fg : Theme.accent;
         wrap: word-wrap;
@@ -61,7 +61,7 @@ component MdBlockView inherits VerticalLayout {
             text: root.b.text;
             font-family: Theme.font-mono;
             // A wide table shrinks (down to 7px) so its last column is not cut off; the mono advance is 0.6 em.
-            font-size: min(Theme.text-sm - 0.5px, max(7px, (parent.width - 18px) / max(1, root.b.cols) / 0.605));
+            font-size: min(Theme.text-sm, max(7px, (parent.width - 18px) / max(1, root.b.cols) / 0.605));
             color: root.b.kind == 4 ? #d9e4d2 : Theme.fg-soft;
             wrap: no-wrap;
         }
@@ -179,7 +179,7 @@ export component CheatSlide inherits Rectangle {
                 spacing: 6px;
                 for s in Pack.sheets: Rectangle {
                     height: 48px;
-                    border-radius: Theme.radius-sm;
+                    border-radius: Theme.radius;
                     background: s.name == Pack.sheet-name ? Theme.accent.with-alpha(0.22) : row-ta.pressed ? Theme.fg.with-alpha(0.08) : Theme.card-bg;
                     border-width: 1px;
                     border-color: s.name == Pack.sheet-name ? Theme.accent.with-alpha(0.55) : Theme.card-border;

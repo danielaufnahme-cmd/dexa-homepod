@@ -88,8 +88,8 @@ export component LaneBanner inherits Rectangle {
             if root.text != "": Text {
                 text: root.text;
                 font-family: Theme.font-body;
-                font-size: 14px;
-                font-weight: 600;
+                font-size: Theme.text-md;
+                font-weight: 500;
                 color: Theme.fg;
                 wrap: word-wrap;
                 overflow: elide;
@@ -175,7 +175,7 @@ export component CaptionsCard inherits Rectangle {
             Text {
                 text: "LIVE CAPTIONS";
                 font-family: Theme.font-body;
-                font-size: 11.5px;
+                font-size: Theme.text-xs;
                 font-weight: 700;
                 letter-spacing: 1.1px;
                 color: Theme.accent;
@@ -186,7 +186,7 @@ export component CaptionsCard inherits Rectangle {
         if root.original != "": Text {
             text: root.original;
             font-family: Theme.font-body;
-            font-size: 14.5px;
+            font-size: Theme.text-base;
             font-weight: 500;
             color: Theme.fg-muted;
             wrap: word-wrap;
@@ -202,7 +202,7 @@ export component CaptionsCard inherits Rectangle {
         if root.translated != "": Text {
             text: root.translated;
             font-family: Theme.font-display;
-            font-size: 16px;
+            font-size: Theme.text-base;
             font-weight: 700;
             color: Theme.fg;
             wrap: word-wrap;
@@ -223,7 +223,7 @@ export component ToastPill inherits Rectangle {
 
     width: min(root.max-w, row.preferred-width + (root.compact ? 18px : 28px));
     height: root.compact ? 24px : 36px;
-    border-radius: root.compact ? Theme.radius-sm : Theme.radius;
+    border-radius: Theme.radius;
     background: night-mode ? #2f0d0df5 : #f2f4eef5;
     border-width: 1px;
     border-color: night-mode ? #ff7b5477 : #19201729;
@@ -246,7 +246,7 @@ export component ToastPill inherits Rectangle {
         Text {
             text: root.text;
             font-family: Theme.font-body;
-            font-size: root.compact ? 12px : 14.5px;
+            font-size: root.compact ? Theme.text-sm : Theme.text-base;
             font-weight: 700;
             color: night-mode ? Theme.night-accent : Theme.navy;
             vertical-alignment: center;

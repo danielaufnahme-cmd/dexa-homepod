@@ -14,7 +14,7 @@ component CinemaRow inherits Rectangle {
     callback watched(bool);
     callback delete();
     height: 44px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: ta.pressed ? Theme.fg.with-alpha(0.08) : Theme.card-bg;
     transform-scale: ta.pressed ? Theme.press-scale : 1.0;
     animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
@@ -29,7 +29,7 @@ component CinemaRow inherits Rectangle {
         Text {
             text: root.r.title;
             font-family: Theme.font-display;
-            font-size: Theme.text-md + 0.5px;
+            font-size: Theme.text-md;
             font-weight: 700;
             color: root.r.watched ? Theme.fg-muted : Theme.fg;
             overflow: elide;
@@ -37,7 +37,7 @@ component CinemaRow inherits Rectangle {
         Text {
             text: root.r.sub;
             font-family: Theme.font-body;
-            font-size: Theme.text-xs + 0.5px;
+            font-size: Theme.text-xs;
             color: Theme.fg-faint;
             overflow: elide;
         }
@@ -54,7 +54,7 @@ component CinemaRow inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: 34px;
         height: 30px;
-        border-radius: Theme.radius-xs;
+        border-radius: Theme.radius;
         background: root.r.watched ? #8fd49333 : Theme.fg.with-alpha(0.06);
         TouchArea { clicked => { root.watched(!root.r.watched); } }
         VecIcon {
@@ -70,7 +70,7 @@ component CinemaRow inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: 34px;
         height: 30px;
-        border-radius: Theme.radius-xs;
+        border-radius: Theme.radius;
         background: del-ta.pressed ? #ff8a8033 : Theme.fg.with-alpha(0.06);
         animate background { duration: Theme.dur-fast; }
         del-ta := TouchArea { clicked => { root.delete(); } }
@@ -117,7 +117,7 @@ export component DeleteDialog inherits Rectangle {
             Text {
                 text: "The copy on your USB drive is not affected.";
                 font-family: Theme.font-body;
-                font-size: Theme.text-sm + 0.5px;
+                font-size: Theme.text-sm;
                 font-weight: 500;
                 color: Theme.fg-muted;
                 wrap: word-wrap;
@@ -237,7 +237,7 @@ export component CinemaView inherits Rectangle {
             width: 150px;
             text: Tools.pb-error != "" ? Tools.pb-error : Tools.pb-pos-text + " / " + Tools.pb-dur-text;
             font-family: Theme.font-mono;
-            font-size: Theme.text-xs + 0.5px;
+            font-size: Theme.text-xs;
             color: Tools.pb-error != "" ? #ff8a80 : Theme.fg-muted;
             horizontal-alignment: right;
             overflow: elide;
@@ -321,7 +321,7 @@ component ImportRow inherits Rectangle {
     in property <bool> locked: false;
     callback toggled();
     height: 48px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: ta.pressed ? Theme.fg.with-alpha(0.08) : Theme.card-bg;
     transform-scale: ta.pressed ? Theme.press-scale : 1.0;
     animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
@@ -334,7 +334,7 @@ component ImportRow inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: 24px;
         height: 24px;
-        border-radius: 6px;
+        border-radius: Theme.radius-xs;
         background: root.r.checked ? Theme.accent : transparent;
         border-width: 2px;
         border-color: root.r.checked ? Theme.accent : Theme.fg-faint;
@@ -354,7 +354,7 @@ component ImportRow inherits Rectangle {
         Text {
             text: root.r.name;
             font-family: Theme.font-display;
-            font-size: Theme.text-md + 0.5px;
+            font-size: Theme.text-md;
             font-weight: 700;
             color: Theme.fg;
             overflow: elide;
@@ -362,7 +362,7 @@ component ImportRow inherits Rectangle {
         Text {
             text: root.r.sub;
             font-family: Theme.font-body;
-            font-size: Theme.text-xs + 0.5px;
+            font-size: Theme.text-xs;
             color: Theme.fg-faint;
             overflow: elide;
         }
@@ -447,8 +447,8 @@ export component ImportView inherits Rectangle {
                     : Tools.imp-result != "" ? Tools.imp-result
                     : "Copies only. The originals stay on the drive.";
                 font-family: Theme.font-body;
-                font-size: Theme.text-xs + 0.5px;
-                font-weight: 600;
+                font-size: Theme.text-xs;
+                font-weight: 500;
                 color: Tools.imp-warn != "" ? #ff8a80
                     : Tools.imp-result != "" ? (Tools.imp-result-ok ? #8fd493 : #ff8a80)
                     : Theme.fg-faint;
@@ -484,8 +484,8 @@ export component ImportView inherits Rectangle {
                 width: parent.width - 24px - stop.width - 10px;
                 text: "Total " + Tools.imp-total-text;
                 font-family: Theme.font-body;
-                font-size: Theme.text-xs + 0.5px;
-                font-weight: 600;
+                font-size: Theme.text-xs;
+                font-weight: 500;
                 color: Theme.fg-muted;
                 overflow: elide;
             }

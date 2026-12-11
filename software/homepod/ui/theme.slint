@@ -40,11 +40,23 @@ export global Theme {
     // Code blocks, tables and job command lines (Liberation Mono, SIL OFL; see assets/fonts).
     out property <string> font-mono: "Liberation Mono";
 
-    // Type scale for the top-level slides (logical px).
+    // Type scale (logical px). Every font-size in the UI uses one of these steps, never an offset:
+    //   xs 11    captions, units, badges, meta lines
+    //   sm 12    secondary labels, chips, hints
+    //   md 13.5  body text, row subtitles, small buttons
+    //   base 15  row titles, button labels, emphasised body
+    //   lg 17    card and section titles
+    //   title 20 slide and dialog titles
+    //   xl 23    big values and headlines
+    //   hero 54  hero numerals
+    // Only big clock/timer numerals and glyphs, and the fitted cheat-sheet table, use their own sizes.
+    // Weights: display font 700 (titles) / 800 (numerals, emphasis); body font 500 (text) / 700 (labels).
     out property <length> text-xs: 11px;
     out property <length> text-sm: 12px;
     out property <length> text-md: 13.5px;
+    out property <length> text-base: 15px;
     out property <length> text-lg: 17px;
+    out property <length> text-title: 20px;
     out property <length> text-xl: 23px;
     out property <length> text-hero: 54px;
     // Smallest tap target (see the top of this file).
@@ -90,6 +102,9 @@ export global Theme {
     out property <color> accent: night-mode ? night-accent : #d99b5e;
 
     // Concentric radii
+    // Corner radius: `radius` is used by every card, tile, row, button, key, field and pill, so they
+    // all round alike. `radius-sm` / `radius-xs` are only for content shapes nested inside a card
+    // (code blocks, highlights, the terminal grid) and tiny marks (checkboxes, badges under 24 px).
     out property <length> radius: 12px;
     out property <length> radius-sm: 8px;
     out property <length> radius-xs: 6px;

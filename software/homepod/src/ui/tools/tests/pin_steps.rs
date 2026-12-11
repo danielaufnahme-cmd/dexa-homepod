@@ -131,7 +131,7 @@ pub(super) fn pin_pad_and_grid(fx: &mut Fixture) {
         main,
         [
             "alarms", "meetings", "studyhub", "record", "stemref", "cheats", "markets", "cinema",
-            "mixer", "stats", "guest", "terminal", "tunnels", "system"
+            "mixer", "stats", "guest", "terminal", "tunnels", "system", "desktop"
         ]
     );
     assert_eq!(ids(t.get_system_tiles()), SYSTEM_TOOLS);

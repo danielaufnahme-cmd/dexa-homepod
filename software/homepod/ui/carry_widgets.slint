@@ -14,7 +14,7 @@ export component CarryTile inherits Rectangle {
     in property <bool> toggle: true;
     in property <bool> danger: false;
     callback tapped();
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: ta.pressed ? Theme.accent.with-alpha(0.3) : root.on ? Theme.accent.with-alpha(0.16) : Theme.card-bg;
     transform-scale: ta.pressed ? Theme.press-scale : 1.0;
     animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
@@ -39,7 +39,7 @@ export component CarryTile inherits Rectangle {
         Text {
             text: root.label;
             font-family: Theme.font-body;
-            font-size: Theme.text-sm + 2px;
+            font-size: Theme.text-md;
             font-weight: 700;
             color: root.danger ? #ff9b90 : Theme.fg;
             wrap: word-wrap;
@@ -48,7 +48,7 @@ export component CarryTile inherits Rectangle {
             text: root.state != "" ? root.state : root.toggle ? (root.on ? "On" : "Off") : "";
             font-family: Theme.font-body;
             font-size: Theme.text-xs;
-            font-weight: 600;
+            font-weight: 500;
             color: root.on ? Theme.accent : Theme.fg-faint;
             overflow: elide;
         }
@@ -104,7 +104,7 @@ component Dialog inherits Rectangle {
             Text {
                 text: root.body;
                 font-family: Theme.font-body;
-                font-size: Theme.text-sm + 2px;
+                font-size: Theme.text-md;
                 font-weight: 500;
                 color: Theme.fg-muted;
                 wrap: word-wrap;
@@ -122,7 +122,7 @@ export component ProfileSeg inherits Rectangle {
     in property <bool> active;
     in property <bool> is-default;
     callback tapped();
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: ta.pressed ? Theme.accent.with-alpha(0.3) : root.active ? Theme.accent.with-alpha(0.16) : Theme.card-bg;
     transform-scale: ta.pressed ? Theme.press-scale : 1.0;
     animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
@@ -146,7 +146,7 @@ export component ProfileSeg inherits Rectangle {
         Text {
             text: root.label;
             font-family: Theme.font-body;
-            font-size: Theme.text-sm + 2px;
+            font-size: Theme.text-md;
             font-weight: 700;
             color: Theme.fg;
             vertical-alignment: center;

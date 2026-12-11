@@ -49,7 +49,7 @@ export component RingingScreen inherits Rectangle {
                 Text {
                     text: root.kind;
                     font-family: Theme.font-body;
-                    font-size: 15px;
+                    font-size: Theme.text-base;
                     font-weight: 800;
                     letter-spacing: 2px;
                     color: night-mode ? Theme.night-accent : Theme.accent;
@@ -67,7 +67,7 @@ export component RingingScreen inherits Rectangle {
                 if root.clock-time != "" && root.label != "": Text {
                     text: root.label;
                     font-family: Theme.font-display;
-                    font-size: 26px;
+                    font-size: Theme.text-xl;
                     font-weight: 700;
                     color: Theme.fg-muted;
                     horizontal-alignment: center;
@@ -108,7 +108,7 @@ export component RingingScreen inherits Rectangle {
                     Text {
                         text: "Snooze";
                         font-family: Theme.font-body;
-                        font-size: 24px;
+                        font-size: Theme.text-xl;
                         font-weight: 800;
                         color: night-mode ? Theme.night-bg : Theme.navy;
                         vertical-alignment: center;
@@ -143,7 +143,7 @@ export component RingingScreen inherits Rectangle {
                     Text {
                         text: "Dismiss";
                         font-family: Theme.font-body;
-                        font-size: 19px;
+                        font-size: Theme.text-title;
                         font-weight: 700;
                         color: Theme.fg;
                         vertical-alignment: center;

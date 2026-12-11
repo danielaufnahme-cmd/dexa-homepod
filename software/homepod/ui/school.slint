@@ -9,8 +9,8 @@ export component HomeSchoolRow inherits HorizontalLayout {
     height: 28px;
     spacing: 8px;
     alignment: center;
-    SchoolChip { height: 28px; border-radius: 14px; }
-    AskBar { height: 28px; border-radius: 14px; width: 200px; }
+    SchoolChip { height: 28px; border-radius: Theme.radius; }
+    AskBar { height: 28px; border-radius: Theme.radius; width: 200px; }
 }
 
 // A class is being recorded (or its notes are being written): a pill that is always in sight. A tap opens the bar
@@ -18,7 +18,7 @@ export component HomeSchoolRow inherits HorizontalLayout {
 export component RecPill inherits Rectangle {
     height: 24px;
     width: row.preferred-width;
-    border-radius: 12px;
+    border-radius: Theme.radius;
     background: #1a0e0cf0;
     border-width: 1px;
     border-color: School.rec ? #ff6b5e99 : Theme.card-border;
@@ -93,7 +93,7 @@ export component CountdownOverlay inherits Rectangle {
         text: School.countdown == 0 ? "Powering off" : "Keep holding to power off · release to cancel";
         font-family: Theme.font-body;
         font-size: Theme.text-lg;
-        font-weight: 600;
+        font-weight: 500;
         color: #c9cfc6;
         horizontal-alignment: center;
     }

@@ -60,7 +60,7 @@ component NoteCard inherits Rectangle {
                     horizontal-stretch: 1;
                     text: root.note.title != "" ? root.note.title : root.note.kind;
                     font-family: Theme.font-display;
-                    font-size: Theme.text-md + 0.5px;
+                    font-size: Theme.text-md;
                     font-weight: 700;
                     color: Theme.fg;
                     overflow: elide;
@@ -69,14 +69,14 @@ component NoteCard inherits Rectangle {
                     text: root.note.time;
                     font-family: Theme.font-body;
                     font-size: Theme.text-sm;
-                    font-weight: 600;
+                    font-weight: 500;
                     color: Theme.fg-faint;
                 }
             }
             if root.note.body != "": Text {
                 text: root.note.body;
                 font-family: Theme.font-body;
-                font-size: Theme.text-md - 0.5px;
+                font-size: Theme.text-md;
                 font-weight: 500;
                 color: Theme.fg-muted;
                 wrap: word-wrap;

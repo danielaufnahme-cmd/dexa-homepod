@@ -31,7 +31,7 @@ component MarkBox inherits Rectangle {
             Text {
                 text: root.label;
                 font-family: Theme.font-body;
-                font-size: Theme.text-xs + 2px;
+                font-size: Theme.text-md;
                 font-weight: 800;
                 color: root.tint;
                 vertical-alignment: center;
@@ -41,7 +41,7 @@ component MarkBox inherits Rectangle {
             text: root.text;
             font-family: Theme.font-body;
             font-size: Theme.text-md;
-            font-weight: 600;
+            font-weight: 500;
             color: Theme.fg;
             wrap: word-wrap;
         }
@@ -76,8 +76,8 @@ component TintLine inherits Rectangle {
             horizontal-stretch: 1;
             text: root.text;
             font-family: Theme.font-body;
-            font-size: root.plain ? Theme.text-sm + 2px : Theme.text-md;
-            font-weight: 600;
+            font-size: Theme.text-md;
+            font-weight: 500;
             color: root.plain ? Theme.fg-muted : Theme.fg;
             wrap: word-wrap;
         }
@@ -100,7 +100,7 @@ export component HubBlockView inherits VerticalLayout {
     if root.b.kind == "heading": Text {
         text: root.b.text;
         font-family: Theme.font-display;
-        font-size: Theme.text-lg - 2.5px;
+        font-size: Theme.text-base;
         font-weight: 700;
         color: Theme.accent;
         wrap: word-wrap;
@@ -108,7 +108,7 @@ export component HubBlockView inherits VerticalLayout {
     if root.b.kind == "question": Text {
         text: root.b.text;
         font-family: Theme.font-display;
-        font-size: Theme.text-lg - 3px;
+        font-size: Theme.text-md;
         font-weight: 700;
         color: Theme.fg;
         wrap: word-wrap;
@@ -124,7 +124,7 @@ export component HubBlockView inherits VerticalLayout {
             Text {
                 text: root.b.text;
                 font-family: Theme.font-mono;
-                font-size: Theme.text-md + 3px;
+                font-size: Theme.text-base;
                 color: Theme.ice-light;
                 wrap: word-wrap;
             }
@@ -161,7 +161,7 @@ export component HubBlockView inherits VerticalLayout {
     }
     if root.b.kind == "option": Rectangle {
         min-height: 30px;
-        border-radius: Theme.radius-sm;
+        border-radius: Theme.radius;
         background: opt.pressed ? Theme.accent.with-alpha(0.3) : Theme.card-bg;
         border-width: 1px;
         border-color: Theme.card-border;
@@ -194,7 +194,7 @@ export component HubBlockView inherits VerticalLayout {
                 text: root.b.text;
                 font-family: Theme.font-body;
                 font-size: Theme.text-md;
-                font-weight: 600;
+                font-weight: 500;
                 color: Theme.fg;
                 vertical-alignment: center;
                 wrap: word-wrap;
@@ -213,7 +213,7 @@ export component HubBlockView inherits VerticalLayout {
                 preferred-width: 0px;
                 text: c;
                 font-family: Theme.font-mono;
-                font-size: Theme.text-sm + 2px;
+                font-size: Theme.text-md;
                 color: i == 0 ? Theme.fg : Theme.fg-muted;
                 vertical-alignment: center;
                 wrap: word-wrap;
@@ -232,7 +232,7 @@ export component HubChipBtn inherits Rectangle {
     callback tapped();
     height: 30px;
     width: t.preferred-width + 22px;
-    border-radius: 15px;
+    border-radius: Theme.radius;
     background: ta.pressed ? Theme.accent.with-alpha(0.4) : Theme.accent.with-alpha(0.14);
     border-width: 1px;
     border-color: Theme.accent.with-alpha(0.55);
@@ -241,7 +241,7 @@ export component HubChipBtn inherits Rectangle {
     t := Text {
         text: root.label;
         font-family: Theme.font-body;
-        font-size: Theme.text-sm + 2px;
+        font-size: Theme.text-md;
         font-weight: 700;
         color: Theme.fg;
         horizontal-alignment: center;

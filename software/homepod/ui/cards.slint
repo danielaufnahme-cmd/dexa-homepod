@@ -24,7 +24,7 @@ component CardFrame inherits Rectangle {
         Text {
             text: root.heading;
             font-family: Theme.font-body;
-            font-size: 12px;
+            font-size: Theme.text-sm;
             font-weight: 700;
             letter-spacing: 1.2px;
             color: Theme.accent;
@@ -34,8 +34,8 @@ component CardFrame inherits Rectangle {
         Text {
             text: root.note;
             font-family: Theme.font-body;
-            font-size: 12px;
-            font-weight: 600;
+            font-size: Theme.text-sm;
+            font-weight: 500;
             color: Theme.fg-faint;
             vertical-alignment: center;
             horizontal-alignment: right;
@@ -52,7 +52,7 @@ component EmptyNote inherits VerticalLayout {
     Text {
         text: root.title;
         font-family: Theme.font-display;
-        font-size: 18px;
+        font-size: Theme.text-lg;
         font-weight: 700;
         color: Theme.fg;
         horizontal-alignment: center;
@@ -61,7 +61,7 @@ component EmptyNote inherits VerticalLayout {
     if root.hint != "": Text {
         text: root.hint;
         font-family: Theme.font-body;
-        font-size: 14px;
+        font-size: Theme.text-md;
         font-weight: 500;
         color: Theme.fg-muted;
         horizontal-alignment: center;
@@ -167,7 +167,7 @@ export component NowPlayingCard inherits CardFrame {
             Text {
                 text: root.title != "" ? root.title : "Music";
                 font-family: Theme.font-display;
-                font-size: 26px;
+                font-size: Theme.text-xl;
                 font-weight: 800;
                 letter-spacing: -0.3px;
                 color: Theme.fg;
@@ -176,15 +176,15 @@ export component NowPlayingCard inherits CardFrame {
             Text {
                 text: root.artist;
                 font-family: Theme.font-body;
-                font-size: 17px;
-                font-weight: 600;
+                font-size: Theme.text-lg;
+                font-weight: 500;
                 color: Theme.fg-muted;
                 overflow: elide;
             }
             if root.album != "": Text {
                 text: root.album;
                 font-family: Theme.font-body;
-                font-size: 15px;
+                font-size: Theme.text-base;
                 font-weight: 500;
                 color: Theme.fg-faint;
                 overflow: elide;
@@ -244,7 +244,7 @@ component TodaySection inherits Rectangle {
         height: 20px;
         text: root.title;
         font-family: Theme.font-display;
-        font-size: 15px;
+        font-size: Theme.text-base;
         font-weight: 700;
         color: Theme.fg;
         vertical-alignment: center;
@@ -256,7 +256,7 @@ component TodaySection inherits Rectangle {
         height: root.row-h - 2px;
         text: root.empty;
         font-family: Theme.font-body;
-        font-size: 14px;
+        font-size: Theme.text-md;
         font-weight: 500;
         color: Theme.fg-muted;
         vertical-alignment: center;
@@ -301,7 +301,7 @@ export component TodayCard inherits CardFrame {
                 width: 54px;
                 text: ev.label;
                 font-family: Theme.font-display;
-                font-size: 13.5px;
+                font-size: Theme.text-md;
                 font-weight: 700;
                 color: Theme.accent;
                 vertical-alignment: center;
@@ -312,8 +312,8 @@ export component TodayCard inherits CardFrame {
                 min-width: 0px;
                 text: ev.value;
                 font-family: Theme.font-body;
-                font-size: 14px;
-                font-weight: 600;
+                font-size: Theme.text-md;
+                font-weight: 500;
                 color: Theme.fg;
                 vertical-alignment: center;
                 overflow: elide;
@@ -348,8 +348,8 @@ export component TodayCard inherits CardFrame {
                 min-width: 0px;
                 text: task;
                 font-family: Theme.font-body;
-                font-size: 14px;
-                font-weight: 600;
+                font-size: Theme.text-md;
+                font-weight: 500;
                 color: Theme.fg;
                 vertical-alignment: center;
                 overflow: elide;
@@ -374,8 +374,8 @@ export component TodayCard inherits CardFrame {
                 min-width: 0px;
                 text: p.label;
                 font-family: Theme.font-body;
-                font-size: 14px;
-                font-weight: 600;
+                font-size: Theme.text-md;
+                font-weight: 500;
                 color: p.tone == 2 ? Theme.fg-muted : Theme.fg;
                 vertical-alignment: center;
                 overflow: elide;
@@ -383,7 +383,7 @@ export component TodayCard inherits CardFrame {
             Text {
                 text: p.status;
                 font-family: Theme.font-display;
-                font-size: 13.5px;
+                font-size: Theme.text-md;
                 font-weight: 700;
                 color: p.tone == 1 ? Theme.accent : (p.tone == 3 ? root.warn : (p.tone == 2 ? Theme.fg-faint : Theme.fg-muted));
                 vertical-alignment: center;
@@ -407,7 +407,7 @@ export component TodayCard inherits CardFrame {
             Text {
                 text: t.title;
                 font-family: Theme.font-display;
-                font-size: 14px;
+                font-size: Theme.text-md;
                 font-weight: 800;
                 color: Theme.fg;
                 vertical-alignment: center;
@@ -417,8 +417,8 @@ export component TodayCard inherits CardFrame {
                 min-width: 0px;
                 text: t.route;
                 font-family: Theme.font-body;
-                font-size: 14px;
-                font-weight: 600;
+                font-size: Theme.text-md;
+                font-weight: 500;
                 color: Theme.fg-muted;
                 vertical-alignment: center;
                 overflow: elide;
@@ -427,7 +427,7 @@ export component TodayCard inherits CardFrame {
             Text {
                 text: t.late ? t.status : t.countdown != "" ? t.countdown : t.time;
                 font-family: Theme.font-display;
-                font-size: 13.5px;
+                font-size: Theme.text-md;
                 font-weight: 700;
                 color: t.late ? root.warn : Theme.accent;
                 vertical-alignment: center;
@@ -450,7 +450,7 @@ component StatColumn inherits VerticalLayout {
     Text {
         text: root.title;
         font-family: Theme.font-display;
-        font-size: 17px;
+        font-size: Theme.text-lg;
         font-weight: 700;
         color: Theme.fg;
     }
@@ -458,7 +458,7 @@ component StatColumn inherits VerticalLayout {
     if root.rows.length == 0: Text {
         text: root.empty;
         font-family: Theme.font-body;
-        font-size: 15px;
+        font-size: Theme.text-base;
         font-weight: 500;
         color: Theme.fg-muted;
         wrap: word-wrap;
@@ -469,7 +469,7 @@ component StatColumn inherits VerticalLayout {
         Text {
             text: row.label;
             font-family: Theme.font-body;
-            font-size: 15px;
+            font-size: Theme.text-base;
             font-weight: 500;
             color: Theme.fg-muted;
             vertical-alignment: center;
@@ -479,7 +479,7 @@ component StatColumn inherits VerticalLayout {
             min-width: 0px;
             text: row.value;
             font-family: Theme.font-display;
-            font-size: 15px;
+            font-size: Theme.text-base;
             font-weight: 700;
             color: Theme.fg;
             vertical-alignment: center;

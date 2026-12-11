@@ -657,7 +657,7 @@ export component MainWindow inherits Window {
         animate opacity, y { duration: Theme.dur-enter; easing: Theme.ease-out; }
     }
 
-    // Desktop Mode confirmation (asked from the System folder): above the tool screens, which show the folder.
+    // Desktop Mode confirmation (asked from the Tools grid): above the slides and the tool screens.
     if !screen-off && Tools.desktop-confirm: DesktopDialog {
         width: root.width;
         height: root.height;

@@ -101,7 +101,7 @@ pub fn area_label(area: &str) -> &'static str {
 }
 
 /// The tools of the System folder (`Tools.system-tiles`); back from one of them, opened from the folder, returns there.
-pub const SYSTEM_TOOLS: [&str; 5] = ["hotspot", "usb", "desktop", "selftest", "health"];
+pub const SYSTEM_TOOLS: [&str; 4] = ["hotspot", "usb", "selftest", "health"];
 
 fn tool_area(tool: &str) -> Option<&'static str> {
     match tool {

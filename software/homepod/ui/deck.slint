@@ -63,7 +63,7 @@ component DeckTileView inherits Rectangle {
         width: parent.width - 12px;
         text: root.tile.label;
         font-family: Theme.font-body;
-        font-size: Theme.text-md + 1.5px;
+        font-size: Theme.text-base;
         font-weight: 700;
         color: Theme.fg;
         horizontal-alignment: center;
@@ -146,7 +146,7 @@ export component DeckSlide inherits Rectangle {
                 Text {
                     text: root.confirm-label + "?";
                     font-family: Theme.font-display;
-                    font-size: Theme.text-lg + 1px;
+                    font-size: Theme.text-lg;
                     font-weight: 700;
                     color: Theme.fg;
                     horizontal-alignment: center;

@@ -15,7 +15,7 @@ export component MeetingPill inherits Rectangle {
 
     height: 26px;
     width: row.preferred-width;
-    border-radius: Theme.radius-xs;
+    border-radius: Theme.radius;
     background: Theme.night-mode ? #2a0a0af2 : #0b0e0ae6;
     border-width: 1px;
     border-color: rec ? root.red.with-alpha(0.6) : Theme.card-border;
@@ -29,7 +29,7 @@ export component MeetingPill inherits Rectangle {
         visible: false;
         text: Pack.meeting-elapsed-long ? "00:00:00" : "00:00";
         font-family: Theme.font-body;
-        font-size: 12.5px;
+        font-size: Theme.text-sm;
         font-weight: 700;
     }
 
@@ -50,7 +50,7 @@ export component MeetingPill inherits Rectangle {
         if root.rec: Text {
             text: "REC";
             font-family: Theme.font-body;
-            font-size: 12.5px;
+            font-size: Theme.text-sm;
             font-weight: 700;
             letter-spacing: 0.4px;
             color: Theme.night-mode ? Theme.night-crimson : #ff8a80;
@@ -60,7 +60,7 @@ export component MeetingPill inherits Rectangle {
             width: max(time-ref.preferred-width, self.preferred-width);
             text: Pack.meeting-elapsed;
             font-family: Theme.font-body;
-            font-size: 12.5px;
+            font-size: Theme.text-sm;
             font-weight: 700;
             color: Theme.fg;
             vertical-alignment: center;
@@ -68,8 +68,8 @@ export component MeetingPill inherits Rectangle {
         if !root.rec: Text {
             text: "Summarizing…";
             font-family: Theme.font-body;
-            font-size: 12.5px;
-            font-weight: 600;
+            font-size: Theme.text-sm;
+            font-weight: 500;
             color: Theme.fg-muted;
             vertical-alignment: center;
         }
@@ -123,7 +123,7 @@ export component MeetingBanner inherits Rectangle {
         height: parent.height;
         text: "Summary Ready: " + Pack.meeting-banner-title;
         font-family: Theme.font-display;
-        font-size: 15px;
+        font-size: Theme.text-base;
         font-weight: 700;
         color: Theme.fg;
         vertical-alignment: center;
@@ -134,8 +134,8 @@ export component MeetingBanner inherits Rectangle {
         height: parent.height;
         text: "— Tap to View";
         font-family: Theme.font-body;
-        font-size: 14px;
-        font-weight: 600;
+        font-size: Theme.text-md;
+        font-weight: 500;
         color: root.tint;
         vertical-alignment: center;
     }
@@ -179,8 +179,8 @@ export component MeetingHistory inherits VerticalLayout {
                         ? "Summarizing the last meeting…"
                         : (Pack.meetings.length == 0 ? "No meetings saved" : Pack.meetings.length + (Pack.meetings.length == 1 ? " meeting saved" : " meetings saved")));
                 font-family: Theme.font-body;
-                font-size: 14px;
-                font-weight: 600;
+                font-size: Theme.text-md;
+                font-weight: 500;
                 color: Pack.meeting-recording ? (Theme.night-mode ? Theme.night-crimson : #ff8a80) : Theme.fg-muted;
                 overflow: elide;
             }
@@ -188,7 +188,7 @@ export component MeetingHistory inherits VerticalLayout {
         Rectangle {
             width: 148px;
             height: 38px;
-            border-radius: Theme.radius-sm;
+            border-radius: Theme.radius;
             background: Pack.meeting-recording
                 ? root.red.with-alpha(0.16)
                 : (Theme.night-mode ? Theme.night-accent : Theme.accent);
@@ -216,7 +216,7 @@ export component MeetingHistory inherits VerticalLayout {
                 Text {
                     text: Pack.meeting-recording ? "Stop recording" : "Record Meeting";
                     font-family: Theme.font-body;
-                    font-size: 14.5px;
+                    font-size: Theme.text-base;
                     font-weight: 700;
                     color: Pack.meeting-recording ? Theme.fg : #14100a;
                     vertical-alignment: center;
@@ -240,7 +240,7 @@ export component MeetingHistory inherits VerticalLayout {
             height: parent.height;
             text: "No summaries yet. Hold the OK sign to start recording.";
             font-family: Theme.font-body;
-            font-size: 15px;
+            font-size: Theme.text-base;
             font-weight: 500;
             color: Theme.fg-faint;
             horizontal-alignment: center;
@@ -281,7 +281,7 @@ export component MeetingHistory inherits VerticalLayout {
                     width: parent.width - 13px - 34px;
                     text: m.title != "" ? m.title : "Untitled meeting";
                     font-family: Theme.font-display;
-                    font-size: 15px;
+                    font-size: Theme.text-base;
                     font-weight: 700;
                     color: Theme.fg;
                     overflow: elide;
@@ -292,8 +292,8 @@ export component MeetingHistory inherits VerticalLayout {
                     width: parent.width - 13px - 34px;
                     text: m.date + (m.date != "" && m.duration != "" ? "  ·  " : "") + m.duration;
                     font-family: Theme.font-body;
-                    font-size: 12.5px;
-                    font-weight: 600;
+                    font-size: Theme.text-sm;
+                    font-weight: 500;
                     color: Theme.fg-muted;
                     overflow: elide;
                 }

@@ -24,7 +24,7 @@ export component PhotoPreviewOverlay inherits Rectangle {
             Text {
                 text: "PHOTO CAPTURED — CHOOSE ACTION";
                 font-family: Theme.font-body;
-                font-size: 13.5px;
+                font-size: Theme.text-md;
                 font-weight: 700;
                 letter-spacing: 0.9px;
                 color: Theme.accent;
@@ -35,7 +35,7 @@ export component PhotoPreviewOverlay inherits Rectangle {
 
         Rectangle {
             vertical-stretch: 1;
-            border-radius: 10px;
+            border-radius: Theme.radius;
             clip: true;
             background: #141920;
             border-width: 1px;
@@ -68,7 +68,7 @@ export component PhotoPreviewOverlay inherits Rectangle {
                 { id: "close", label: "Close", primary: false },
             ]: Rectangle {
                 horizontal-stretch: 1;
-                border-radius: 8px;
+                border-radius: Theme.radius;
                 background: item.primary ? Theme.accent : (night-mode ? Theme.night-surface-hi : Theme.lamp-hi);
                 border-width: 1px;
                 border-color: Theme.ice-light.with-alpha(0.22);
@@ -85,7 +85,7 @@ export component PhotoPreviewOverlay inherits Rectangle {
                     font-family: Theme.font-body;
                     width: parent.width - 6px;
                     x: 3px;
-                    font-size: item.id == "flashcards" ? 12.5px : 14px;
+                    font-size: item.id == "flashcards" ? Theme.text-sm : Theme.text-md;
                     font-weight: 700;
                     wrap: word-wrap;
                     color: item.primary ? #0b0e12 : Theme.fg;
@@ -115,7 +115,7 @@ export component UpdateConfirmOverlay inherits Rectangle {
         y: 52px;
         width: 408px;
         height: 216px;
-        border-radius: 14px;
+        border-radius: Theme.radius;
         background: night-mode ? Theme.night-surface : Theme.navy;
         border-width: 1.5px;
         border-color: Theme.accent.with-alpha(0.65);
@@ -127,7 +127,7 @@ export component UpdateConfirmOverlay inherits Rectangle {
             Text {
                 text: "SOFTWARE UPDATE REQUESTED";
                 font-family: Theme.font-body;
-                font-size: 13.5px;
+                font-size: Theme.text-md;
                 font-weight: 800;
                 letter-spacing: 1.0px;
                 color: Theme.accent;
@@ -135,14 +135,14 @@ export component UpdateConfirmOverlay inherits Rectangle {
             Text {
                 text: "Version: " + root.version;
                 font-family: Theme.font-display;
-                font-size: 20px;
+                font-size: Theme.text-title;
                 font-weight: 700;
                 color: Theme.fg;
             }
             Text {
                 text: root.summary;
                 font-family: Theme.font-body;
-                font-size: 14.5px;
+                font-size: Theme.text-base;
                 color: Theme.fg-muted;
                 wrap: word-wrap;
                 vertical-stretch: 1;
@@ -153,7 +153,7 @@ export component UpdateConfirmOverlay inherits Rectangle {
 
                 Rectangle {
                     horizontal-stretch: 1;
-                    border-radius: 8px;
+                    border-radius: Theme.radius;
                     background: Theme.lamp-hi;
                     opacity: c-ta.pressed ? 0.75 : 1.0;
                     transform-scale: c-ta.pressed ? Theme.press-scale : 1.0;
@@ -161,7 +161,7 @@ export component UpdateConfirmOverlay inherits Rectangle {
                     c-ta := TouchArea { clicked => { root.cancel(); } }
                     Text {
                         text: "Cancel";
-                        font-size: 15.5px;
+                        font-size: Theme.text-base;
                         font-weight: 700;
                         color: Theme.fg;
                         horizontal-alignment: center;
@@ -170,7 +170,7 @@ export component UpdateConfirmOverlay inherits Rectangle {
                 }
                 Rectangle {
                     horizontal-stretch: 1;
-                    border-radius: 8px;
+                    border-radius: Theme.radius;
                     background: Theme.accent;
                     opacity: ok-ta.pressed ? 0.75 : 1.0;
                     transform-scale: ok-ta.pressed ? Theme.press-scale : 1.0;
@@ -178,7 +178,7 @@ export component UpdateConfirmOverlay inherits Rectangle {
                     ok-ta := TouchArea { clicked => { root.confirm(); } }
                     Text {
                         text: "Confirm Update";
-                        font-size: 15.5px;
+                        font-size: Theme.text-base;
                         font-weight: 800;
                         color: #0b0e12;
                         horizontal-alignment: center;
@@ -218,7 +218,7 @@ export component StudyOverlay inherits Rectangle {
                 min-width: 0px;
                 text: Pack.study-deck;
                 font-family: Theme.font-body;
-                font-size: 13.5px;
+                font-size: Theme.text-md;
                 font-weight: 700;
                 letter-spacing: 0.9px;
                 color: Theme.accent;
@@ -228,14 +228,14 @@ export component StudyOverlay inherits Rectangle {
             Text {
                 text: Pack.study-position;
                 font-family: Theme.font-display;
-                font-size: 14.5px;
+                font-size: Theme.text-base;
                 font-weight: 700;
                 color: Theme.fg-muted;
                 vertical-alignment: center;
             }
             Rectangle {
                 width: 34px;
-                border-radius: 8px;
+                border-radius: Theme.radius;
                 background: night-mode ? Theme.night-surface-hi : Theme.lamp-hi;
                 opacity: x-ta.pressed ? 0.75 : 1.0;
                 transform-scale: x-ta.pressed ? Theme.press-scale : 1.0;
@@ -243,7 +243,7 @@ export component StudyOverlay inherits Rectangle {
                 x-ta := TouchArea { clicked => { root.close(); } }
                 Text {
                     text: "✕";
-                    font-size: 15.5px;
+                    font-size: Theme.text-base;
                     font-weight: 700;
                     color: Theme.fg;
                     horizontal-alignment: center;
@@ -259,7 +259,7 @@ export component StudyOverlay inherits Rectangle {
                 vertical-stretch: 1;
                 text: Pack.study-question;
                 font-family: Theme.font-display;
-                font-size: Pack.study-revealed ? 19px : 26px;
+                font-size: Pack.study-revealed ? Theme.text-title : Theme.text-xl;
                 font-weight: 700;
                 color: Theme.fg;
                 wrap: word-wrap;
@@ -278,7 +278,7 @@ export component StudyOverlay inherits Rectangle {
                 Text {
                     text: Pack.study-answer;
                     font-family: Theme.font-display;
-                    font-size: 19px;
+                    font-size: Theme.text-title;
                     font-weight: 700;
                     color: Theme.accent;
                     wrap: word-wrap;
@@ -298,7 +298,7 @@ export component StudyOverlay inherits Rectangle {
                             chip-t := Text {
                                 text: Pack.study-grade == "correct" ? "Correct" : (Pack.study-grade == "wrong" ? "Not yet" : "Almost");
                                 font-family: Theme.font-display;
-                                font-size: 13.5px;
+                                font-size: Theme.text-md;
                                 font-weight: 800;
                                 color: root.grade-color;
                                 horizontal-alignment: center;
@@ -310,8 +310,8 @@ export component StudyOverlay inherits Rectangle {
                 if Pack.study-feedback != "": Text {
                     text: Pack.study-feedback;
                     font-family: Theme.font-body;
-                    font-size: 14.5px;
-                    font-weight: 600;
+                    font-size: Theme.text-base;
+                    font-weight: 500;
                     color: Theme.fg-muted;
                     wrap: word-wrap;
                     overflow: elide;
@@ -324,15 +324,15 @@ export component StudyOverlay inherits Rectangle {
             height: 18px;
             text: "Say your answer";
             font-family: Theme.font-body;
-            font-size: 14px;
-            font-weight: 600;
+            font-size: Theme.text-md;
+            font-weight: 500;
             color: Theme.fg-muted;
             horizontal-alignment: center;
         }
 
         Rectangle {
             height: 46px;
-            border-radius: 8px;
+            border-radius: Theme.radius;
             background: Theme.accent;
             opacity: main-ta.pressed ? 0.75 : 1.0;
             transform-scale: main-ta.pressed ? Theme.press-scale : 1.0;
@@ -343,7 +343,7 @@ export component StudyOverlay inherits Rectangle {
             Text {
                 text: Pack.study-revealed ? "Next" : "Show answer";
                 font-family: Theme.font-body;
-                font-size: 15.5px;
+                font-size: Theme.text-base;
                 font-weight: 800;
                 color: #0b0e12;
                 horizontal-alignment: center;

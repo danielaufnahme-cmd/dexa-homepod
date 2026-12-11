@@ -165,7 +165,7 @@ export component CarryPanel inherits Rectangle {
                     horizontal-stretch: 1;
                     text: School.usb-on ? School.usb-text : "Off";
                     font-family: Theme.font-display;
-                    font-size: root.narrow ? 19px : 24px;
+                    font-size: root.narrow ? Theme.text-title : Theme.text-xl;
                     font-weight: 700;
                     color: School.usb-on ? Theme.fg : Theme.fg-faint;
                     vertical-alignment: center;
@@ -183,7 +183,7 @@ export component CarryPanel inherits Rectangle {
                 text: School.usb-cut ? "Stopped at 20 % to keep the HomePod running" : School.usb-on ? "Charging a phone or earbuds" : "Stops by itself at 20 %";
                 font-family: Theme.font-body;
                 font-size: Theme.text-sm;
-                font-weight: 600;
+                font-weight: 500;
                 color: School.usb-cut ? #ff8a80 : Theme.fg-muted;
                 wrap: word-wrap;
             }
@@ -269,7 +269,7 @@ export component CarryPanel inherits Rectangle {
             y: root.rows-y + 2 * (root.th + root.gap);
             width: root.tw;
             height: root.th;
-            border-radius: Theme.radius-sm;
+            border-radius: Theme.radius;
             background: cap-ta.pressed ? Theme.accent.with-alpha(0.3) : #00000066;
             border-width: 1px;
             border-color: Theme.accent.with-alpha(0.5);
@@ -372,7 +372,7 @@ export component TripCardView inherits Rectangle {
             Text {
                 text: School.trip-hotel != "" ? School.trip-hotel : "No hotel saved";
                 font-family: Theme.font-display;
-                font-size: Theme.text-lg - 2.5px;
+                font-size: Theme.text-base;
                 font-weight: 700;
                 color: Theme.fg;
                 wrap: word-wrap;
@@ -396,8 +396,8 @@ export component TripCardView inherits Rectangle {
             for b in School.trip-bookings: Text {
                 text: b;
                 font-family: Theme.font-body;
-                font-size: Theme.text-md - 2px;
-                font-weight: 600;
+                font-size: Theme.text-xs;
+                font-weight: 500;
                 color: Theme.fg;
                 wrap: word-wrap;
             }
@@ -416,14 +416,14 @@ export component TripCardView inherits Rectangle {
                     text: e.label;
                     font-family: Theme.font-body;
                     font-size: Theme.text-md;
-                    font-weight: 600;
+                    font-weight: 500;
                     color: Theme.fg-muted;
                     overflow: elide;
                 }
                 Text {
                     text: e.value;
                     font-family: Theme.font-display;
-                    font-size: Theme.text-lg - 2.5px;
+                    font-size: Theme.text-base;
                     font-weight: 700;
                     color: Theme.fg;
                 }

@@ -10,7 +10,7 @@ import { TIcons, Tools, TunnelRowUi } from "toolstate.slint";
 component TunnelRow inherits Rectangle {
     in property <TunnelRowUi> t;
     height: 50px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: Theme.card-bg;
     border-width: 1px;
     border-color: root.t.error != "" ? #ff8a8066 : Theme.card-border;
@@ -37,7 +37,7 @@ component TunnelRow inherits Rectangle {
         Text {
             text: root.t.name + (root.t.running ? "  ·  running" : "");
             font-family: Theme.font-display;
-            font-size: Theme.text-md + 2px;
+            font-size: Theme.text-base;
             font-weight: 700;
             color: Theme.fg;
             overflow: elide;
@@ -45,15 +45,15 @@ component TunnelRow inherits Rectangle {
         Text {
             text: root.t.route + (root.t.fwd != "" ? "   " + root.t.fwd : "");
             font-family: Theme.font-mono;
-            font-size: Theme.text-xs + 2px;
+            font-size: Theme.text-md;
             color: Theme.fg-muted;
             overflow: elide;
         }
         if root.t.error != "": Text {
             text: root.t.error;
             font-family: Theme.font-body;
-            font-size: Theme.text-xs + 2px;
-            font-weight: 600;
+            font-size: Theme.text-md;
+            font-weight: 500;
             color: #ff8a80;
             overflow: elide;
         }
@@ -64,7 +64,7 @@ component TunnelRow inherits Rectangle {
         height: parent.height;
         text: "Delete \"" + root.t.name + "\"?";
         font-family: Theme.font-display;
-        font-size: Theme.text-md + 2px;
+        font-size: Theme.text-base;
         font-weight: 700;
         color: #ff8a80;
         vertical-alignment: center;
@@ -83,7 +83,7 @@ component TunnelRow inherits Rectangle {
         }
         // Quick commands: uptime, disk, memory … and the owner's own, one tap each.
         if Tools.tn-confirm != root.t.id: IconButton {
-            icon: IconPaths.bolt;
+            icon: IconPaths.cmd;
             clicked => { Tools.tn-quick(root.t.id); }
         }
         if Tools.tn-confirm != root.t.id: IconButton {
@@ -183,7 +183,7 @@ export component TunnelsView inherits Rectangle {
             y: 84px;
             width: parent.fw;
             height: 34px;
-            border-radius: Theme.radius-sm;
+            border-radius: Theme.radius;
             background: #00000066;
             border-width: 1px;
             border-color: Theme.accent.with-alpha(0.6);

@@ -74,7 +74,7 @@ component Tile inherits Rectangle {
         Text {
             text: root.label;
             font-family: Theme.font-body;
-            font-size: Theme.text-md + 0.5px;
+            font-size: Theme.text-md;
             font-weight: 700;
             color: Theme.fg;
             horizontal-alignment: center;
@@ -121,7 +121,7 @@ component Tile inherits Rectangle {
                 Text {
                     text: root.label;
                     font-family: Theme.font-body;
-                    font-size: Theme.text-md + 0.5px;
+                    font-size: Theme.text-md;
                     font-weight: 700;
                     color: Theme.fg;
                     vertical-alignment: center;
@@ -341,7 +341,7 @@ export component DesktopDialog inherits Rectangle {
             Text {
                 text: "This stops the HomePod app and gives you the normal desktop. Alarms, music and the voice assistant stop until you start it again.";
                 font-family: Theme.font-body;
-                font-size: Theme.text-sm + 0.5px;
+                font-size: Theme.text-sm;
                 font-weight: 500;
                 color: Theme.fg-muted;
                 wrap: word-wrap;
@@ -349,7 +349,7 @@ export component DesktopDialog inherits Rectangle {
             Text {
                 text: "The way back: run  homepod-start  in a terminal or over SSH. There is no button for it on this screen.";
                 font-family: Theme.font-body;
-                font-size: Theme.text-sm + 0.5px;
+                font-size: Theme.text-sm;
                 font-weight: 700;
                 color: Theme.accent;
                 wrap: word-wrap;
@@ -385,7 +385,7 @@ export component ToolsView inherits Rectangle {
             x: 14px;
             y: Theme.header-y;
             width: root.width - 28px;
-            icon: IconPaths.bolt;
+            icon: IconPaths.cpu;
             title: "System Info";
             note: stats.summary;
             back => { Tools.back(); }
@@ -433,7 +433,7 @@ export component HandoverView inherits Rectangle {
         text: "Playing on screen";
         font-family: Theme.font-body;
         font-size: Theme.text-lg;
-        font-weight: 600;
+        font-weight: 500;
         color: #777777;
         horizontal-alignment: center;
         vertical-alignment: center;

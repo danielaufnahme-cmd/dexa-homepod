@@ -42,7 +42,7 @@ export component TerminalView inherits Rectangle {
         width: root.width - 12px;
         height: root.grid-h;
         background: #060906d8;
-        border-radius: Theme.radius-xs;
+        border-radius: Theme.radius;
         border-width: 1px;
         border-color: Theme.card-border;
         clip: true;
@@ -61,7 +61,8 @@ export component TerminalView inherits Rectangle {
                     height: parent.height;
                     text: run.text;
                     font-family: Theme.font-mono;
-                    font-size: 12.5px;
+                    // Must stay 11 px: the cell size above (cw/ch) and terminal.rs CELL_W assume it.
+                    font-size: Theme.text-xs;
                     font-weight: run.bold ? 700 : 400;
                     color: run.fg;
                     vertical-alignment: center;
@@ -87,7 +88,7 @@ export component TerminalView inherits Rectangle {
             text: Tools.term-note != "" ? Tools.term-note : "Starting the shell...";
             font-family: Theme.font-body;
             font-size: Theme.text-md;
-            font-weight: 600;
+            font-weight: 500;
             color: Theme.fg-muted;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -117,7 +118,7 @@ export component TerminalView inherits Rectangle {
             Text {
                 text: "Back " + Tools.term-scroll-offset + " / " + Tools.term-scrollback + "  ·  live";
                 font-family: Theme.font-body;
-                font-size: Theme.text-xs + 2px;
+                font-size: Theme.text-md;
                 font-weight: 700;
                 color: #1b1309;
                 horizontal-alignment: center;

@@ -36,7 +36,7 @@ export component SelfTestScreen inherits Rectangle {
         y: Theme.content-y + mod(i, 8) * root.row-h;
         width: root.col-w;
         height: root.row-h - 5px;
-        border-radius: Theme.radius-sm;
+        border-radius: Theme.radius;
         background: Theme.card-bg;
         border-width: 1px;
         border-color: r.state == "failed" ? #ff8a8066 : Theme.card-border;
@@ -65,7 +65,7 @@ export component SelfTestScreen inherits Rectangle {
                 text: r.detail;
                 font-family: Theme.font-body;
                 font-size: Theme.text-sm;
-                font-weight: 600;
+                font-weight: 500;
                 color: r.state == "failed" ? #ff8a80 : Theme.fg-muted;
                 overflow: elide;
             }
@@ -81,7 +81,7 @@ export component SelfTestScreen inherits Rectangle {
             y: (parent.height - self.height) / 2;
             width: 64px;
             height: 30px;
-            border-radius: 6px;
+            border-radius: Theme.radius;
             background: ta.pressed ? Theme.accent.with-alpha(0.5) : Theme.accent.with-alpha(0.22);
             border-width: 1px;
             border-color: Theme.accent.with-alpha(0.7);
@@ -130,7 +130,7 @@ export component HealthScreen inherits Rectangle {
         y: Theme.content-y;
         width: root.stat-w;
         height: 60px;
-        border-radius: Theme.radius-sm;
+        border-radius: Theme.radius;
         background: Theme.card-bg;
         border-width: 1px;
         border-color: Theme.card-border;
@@ -143,14 +143,14 @@ export component HealthScreen inherits Rectangle {
                 text: s.title;
                 font-family: Theme.font-body;
                 font-size: Theme.text-sm;
-                font-weight: 600;
+                font-weight: 500;
                 color: Theme.fg-muted;
                 overflow: elide;
             }
             Text {
                 text: s.value;
                 font-family: Theme.font-display;
-                font-size: Theme.text-lg + 1px;
+                font-size: Theme.text-lg;
                 font-weight: 700;
                 color: Theme.fg;
                 overflow: elide;
@@ -168,7 +168,7 @@ export component HealthScreen inherits Rectangle {
             y: i * 54px;
             height: 48px;
             width: parent.width;
-            border-radius: Theme.radius-sm;
+            border-radius: Theme.radius;
             background: Theme.card-bg;
             border-width: 1px;
             border-color: Theme.card-border;
@@ -191,8 +191,8 @@ export component HealthScreen inherits Rectangle {
                 height: 21px;
                 text: p.text;
                 font-family: Theme.font-body;
-                font-size: Theme.text-md + 0.5px;
-                font-weight: 600;
+                font-size: Theme.text-md;
+                font-weight: 500;
                 color: Theme.fg;
                 overflow: elide;
             }

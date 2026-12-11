@@ -80,16 +80,16 @@ component SeekBar inherits VerticalLayout {
         Text {
             text: root.pos-text;
             font-family: Theme.font-body;
-            font-size: 13px;
-            font-weight: 600;
+            font-size: Theme.text-md;
+            font-weight: 500;
             color: pal-muted;
         }
         Rectangle { horizontal-stretch: 1; height: 1px; }
         Text {
             text: root.rem-text;
             font-family: Theme.font-body;
-            font-size: 13px;
-            font-weight: 600;
+            font-size: Theme.text-md;
+            font-weight: 500;
             color: pal-muted;
         }
     }
@@ -106,7 +106,7 @@ component TopIconButton inherits Rectangle {
 
     width: 40px;
     height: 40px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: active ? pal-accent.with-alpha(0.22) : pal-surface;
     border-width: 1px;
     border-color: active ? pal-accent.with-alpha(0.75) : pal-text.with-alpha(0.16);
@@ -313,7 +313,7 @@ export component FullPlayerView inherits Rectangle {
             Text {
                 text: root.title != "" ? root.title : "Not Playing";
                 font-family: Theme.font-display;
-                font-size: 30px;
+                font-size: Theme.text-xl;
                 font-weight: 800;
                 letter-spacing: -0.5px;
                 color: pal-text;
@@ -325,15 +325,15 @@ export component FullPlayerView inherits Rectangle {
             Text {
                 text: root.artist;
                 font-family: Theme.font-body;
-                font-size: 19px;
-                font-weight: 600;
+                font-size: Theme.text-title;
+                font-weight: 500;
                 color: pal-muted;
                 overflow: elide;
             }
             if root.album != "": Text {
                 text: root.album;
                 font-family: Theme.font-body;
-                font-size: 15px;
+                font-size: Theme.text-base;
                 font-weight: 500;
                 color: pal-muted.with-alpha(0.75);
                 overflow: elide;

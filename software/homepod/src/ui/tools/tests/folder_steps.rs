@@ -91,12 +91,11 @@ pub(super) fn folder_and_locked_tiles(fx: &mut Fixture) {
         assert!(drain(rx).is_empty());
         t.invoke_pin_cancel();
     }
-    t.invoke_open_tool("system".into());
     t.invoke_open_tool("desktop".into());
     assert!(t.get_pin_open(), "desktop asks for the PIN");
     assert!(
-        t.get_tool() == "" && !t.get_desktop_confirm() && t.get_folder() == "system",
-        "desktop: the folder stays"
+        t.get_tool() == "" && !t.get_desktop_confirm() && t.get_folder() == "",
+        "desktop: stays on the grid"
     );
     assert!(drain(rx).is_empty());
     t.invoke_pin_cancel();
@@ -137,15 +136,12 @@ pub(super) fn folder_and_locked_tiles(fx: &mut Fixture) {
     assert_eq!(drain(rx), vec![Command::TunnelsRefresh]);
     t.invoke_back();
     assert!(!t.get_open() && t.get_tool() == "" && t.get_folder() == "");
-    t.invoke_open_tool("system".into());
-    // Desktop from the folder: the dialog over the folder; cancelling it leaves the folder open.
+    // Desktop Mode from the main grid: the dialog over the grid; cancelling it leaves the grid.
     t.invoke_open_tool("desktop".into());
-    assert!(t.get_desktop_confirm() && t.get_open());
+    assert!(t.get_desktop_confirm() && !t.get_open() && t.get_folder() == "");
     t.invoke_back();
     assert!(t.get_desktop_confirm(), "back waits for the dialog");
     t.set_desktop_confirm(false);
-    assert!(t.get_open() && t.get_folder() == "system");
-    t.invoke_back();
     assert!(!t.get_open());
     drain(rx);
 }

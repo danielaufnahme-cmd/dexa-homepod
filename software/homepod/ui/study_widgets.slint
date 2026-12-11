@@ -38,7 +38,7 @@ export component BusyDots inherits HorizontalLayout {
 export component SchoolChip inherits Rectangle {
     height: 26px;
     width: row.preferred-width;
-    border-radius: 13px;
+    border-radius: Theme.radius;
     background: ta.pressed ? Theme.accent.with-alpha(0.4) : School.school-mode ? Theme.accent.with-alpha(0.2) : Theme.card-bg-solid;
     transform-scale: ta.pressed ? Theme.press-scale : 1.0;
     animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
@@ -90,7 +90,7 @@ export component SchoolChip inherits Rectangle {
 // The bar that opens the Ask Dexa modal.
 export component AskBar inherits Rectangle {
     height: 30px;
-    border-radius: 15px;
+    border-radius: Theme.radius;
     background: ta.pressed ? Theme.lamp-hi : Theme.card-bg-solid;
     transform-scale: ta.pressed ? Theme.press-scale : 1.0;
     animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
@@ -115,8 +115,8 @@ export component AskBar inherits Rectangle {
             horizontal-stretch: 1;
             text: "Ask Dexa by typing";
             font-family: Theme.font-body;
-            font-size: Theme.text-md - 2px;
-            font-weight: 600;
+            font-size: Theme.text-xs;
+            font-weight: 500;
             color: Theme.fg-faint;
             vertical-alignment: center;
             overflow: elide;
@@ -139,7 +139,7 @@ export component EntryField inherits Rectangle {
     in property <bool> active: true;
     callback tapped();
     height: 32px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: #00000066;
     border-width: root.active ? 2px : 1px;
     border-color: root.active ? Theme.accent : Theme.card-border;
@@ -166,7 +166,7 @@ export component EntryField inherits Rectangle {
             height: parent.height;
             text: School.entry-text;
             font-family: Theme.font-mono;
-            font-size: Theme.text-md + 2px;
+            font-size: Theme.text-base;
             color: Theme.fg;
             vertical-alignment: center;
         }
@@ -188,7 +188,7 @@ export component RoundBtn inherits Rectangle {
     callback clicked();
     width: 32px;
     height: 32px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: root.primary ? Theme.accent : Theme.card-bg-solid;
     border-width: 1px;
     border-color: root.primary ? transparent : Theme.card-border;
@@ -208,7 +208,7 @@ export component RoundBtn inherits Rectangle {
 // Class recording: state, the Confused Here marker and Stop. Always in plain sight while a class is recorded.
 export component RecBar inherits Rectangle {
     height: 36px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: School.rec ? Tint.rec.with-alpha(0.12) : Theme.card-bg-solid;
     border-width: 1px;
     border-color: School.rec ? Tint.rec.with-alpha(0.55) : Theme.card-border;
@@ -241,7 +241,7 @@ export component RecBar inherits Rectangle {
                 + (School.rec-markers > 0 ? "  ·  " + School.rec-markers + (School.rec-markers == 1 ? " marker" : " markers") : "");
             font-family: Theme.font-body;
             font-size: Theme.text-sm;
-            font-weight: 600;
+            font-weight: 500;
             color: Theme.fg-muted;
             vertical-alignment: center;
             overflow: elide;

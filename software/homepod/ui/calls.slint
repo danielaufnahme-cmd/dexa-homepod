@@ -30,7 +30,7 @@ export component CallSign inherits Rectangle {
             Text {
                 text: "ON A CALL";
                 font-family: Theme.font-display;
-                font-size: 52px;
+                font-size: Theme.text-hero;
                 font-weight: 800;
                 letter-spacing: 3px;
                 color: #ffffff;
@@ -39,8 +39,8 @@ export component CallSign inherits Rectangle {
             Text {
                 text: root.recording ? "Recording in Meeting" : "Please keep it quiet";
                 font-family: Theme.font-body;
-                font-size: 15.5px;
-                font-weight: 600;
+                font-size: Theme.text-base;
+                font-weight: 500;
                 color: #ffffffd9;
                 horizontal-alignment: center;
             }
@@ -72,7 +72,7 @@ export component CallSign inherits Rectangle {
 export component CallPill inherits Rectangle {
     width: row.preferred-width + 26px;
     height: 26px;
-    border-radius: 13px;
+    border-radius: Theme.radius;
     background: #a31f1f;
     border-width: 1px;
     border-color: #ffffff55;
@@ -88,7 +88,7 @@ export component CallPill inherits Rectangle {
         Text {
             text: "ON A CALL";
             font-family: Theme.font-body;
-            font-size: 13.5px;
+            font-size: Theme.text-md;
             font-weight: 800;
             letter-spacing: 0.8px;
             color: #ffffff;
@@ -110,7 +110,7 @@ export component QuickCardOverlay inherits Rectangle {
         y: (root.height - self.height) / 2;
         width: min(root.width - 40px, 440px);
         height: min(root.height - 40px, content.preferred-height + 36px);
-        border-radius: 16px;
+        border-radius: Theme.radius;
         background: Theme.night-mode ? Theme.night-surface : #1e261b;
         border-width: 1px;
         border-color: Theme.card-border;
@@ -120,7 +120,7 @@ export component QuickCardOverlay inherits Rectangle {
             Text {
                 text: Pack.qcard-title;
                 font-family: Theme.font-body;
-                font-size: 12.5px;
+                font-size: Theme.text-sm;
                 font-weight: 700;
                 letter-spacing: 1.1px;
                 color: root.accent;
@@ -129,7 +129,7 @@ export component QuickCardOverlay inherits Rectangle {
             Text {
                 text: Pack.qcard-lines.length > 0 ? Pack.qcard-lines[0] : "";
                 font-family: Theme.font-display;
-                font-size: 34px;
+                font-size: Theme.text-xl;
                 font-weight: 800;
                 color: Theme.fg;
                 wrap: word-wrap;
@@ -140,8 +140,8 @@ export component QuickCardOverlay inherits Rectangle {
                 visible: i > 0;
                 text: line;
                 font-family: Theme.font-body;
-                font-size: 15px;
-                font-weight: 600;
+                font-size: Theme.text-base;
+                font-weight: 500;
                 color: Theme.fg-muted;
                 wrap: word-wrap;
                 overflow: elide;
@@ -150,7 +150,7 @@ export component QuickCardOverlay inherits Rectangle {
             Text {
                 text: "Tap to dismiss";
                 font-family: Theme.font-body;
-                font-size: 12.5px;
+                font-size: Theme.text-sm;
                 color: Theme.fg-faint;
             }
         }
@@ -163,7 +163,7 @@ export component ListenBadge inherits Rectangle {
     // Hangs from the top edge: the top 6 px are off screen, so only the lower, rounded part shows.
     width: row.preferred-width + 8px;
     height: 26px;
-    border-radius: 13px;
+    border-radius: Theme.radius;
     // White with red type: stands out on dark screens and on the red call sign alike.
     background: #ffffff;
     border-width: 1px;
@@ -181,7 +181,7 @@ export component ListenBadge inherits Rectangle {
         Text {
             text: "Listening";
             font-family: Theme.font-body;
-            font-size: 14px;
+            font-size: Theme.text-md;
             font-weight: 800;
             letter-spacing: 0.4px;
             color: #b3261e;
@@ -212,7 +212,7 @@ export component ChatPanel inherits Rectangle {
             horizontal-stretch: 1;
             text: "PC chat";
             font-family: Theme.font-display;
-            font-size: 18px;
+            font-size: Theme.text-lg;
             font-weight: 700;
             color: Theme.fg;
             vertical-alignment: center;
@@ -243,7 +243,7 @@ export component ChatPanel inherits Rectangle {
                 alignment: m.outgoing ? end : start;
                 Rectangle {
                     max-width: flick.width * 0.8;
-                    border-radius: 12px;
+                    border-radius: Theme.radius;
                     background: m.outgoing ? root.accent : Theme.card-bg-solid;
                     border-width: m.outgoing ? 0px : 1px;
                     border-color: Theme.card-border;
@@ -255,16 +255,16 @@ export component ChatPanel inherits Rectangle {
                         Text {
                             text: m.text;
                             font-family: Theme.font-body;
-                            font-size: 15.5px;
-                            font-weight: 600;
+                            font-size: Theme.text-base;
+                            font-weight: 500;
                             color: m.outgoing ? #14100a : Theme.fg;
                             wrap: word-wrap;
                         }
                         Text {
                             text: m.time;
                             font-family: Theme.font-body;
-                            font-size: 11.5px;
-                            font-weight: 600;
+                            font-size: Theme.text-xs;
+                            font-weight: 500;
                             color: m.outgoing ? #14100a99 : Theme.fg-faint;
                             horizontal-alignment: m.outgoing ? right : left;
                         }
@@ -280,8 +280,8 @@ export component ChatPanel inherits Rectangle {
         width: root.width - 60px;
         text: "No messages yet.\nWhat you type on the PC shows up here.";
         font-family: Theme.font-body;
-        font-size: 15.5px;
-        font-weight: 600;
+        font-size: Theme.text-base;
+        font-weight: 500;
         color: Theme.fg-muted;
         horizontal-alignment: center;
         wrap: word-wrap;

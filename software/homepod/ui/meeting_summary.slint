@@ -41,7 +41,7 @@ export component MeetingSummaryView inherits Rectangle {
                 Text {
                     text: Pack.meeting-title != "" ? Pack.meeting-title : "Untitled meeting";
                     font-family: Theme.font-display;
-                    font-size: 17px;
+                    font-size: Theme.text-lg;
                     font-weight: 800;
                     color: Theme.fg;
                     wrap: word-wrap;
@@ -51,8 +51,8 @@ export component MeetingSummaryView inherits Rectangle {
                 Text {
                     text: Pack.meeting-date + (Pack.meeting-date != "" && Pack.meeting-duration != "" ? "  ·  " : "") + Pack.meeting-duration;
                     font-family: Theme.font-body;
-                    font-size: 13px;
-                    font-weight: 600;
+                    font-size: Theme.text-md;
+                    font-weight: 500;
                     color: Theme.fg-muted;
                     overflow: elide;
                 }
@@ -173,7 +173,7 @@ export component MeetingSummaryView inherits Rectangle {
                     width: tr-flick.width;
                     text: Pack.meeting-transcript != "" ? Pack.meeting-transcript : "No transcript was saved for this meeting.";
                     font-family: Theme.font-body;
-                    font-size: 15px;
+                    font-size: Theme.text-base;
                     font-weight: 500;
                     color: Pack.meeting-transcript != "" ? Theme.fg : Theme.fg-faint;
                     wrap: word-wrap;
@@ -228,7 +228,7 @@ export component MeetingSummaryView inherits Rectangle {
                 Text {
                     text: "Ask about this meeting";
                     font-family: Theme.font-display;
-                    font-size: 17px;
+                    font-size: Theme.text-lg;
                     font-weight: 700;
                     color: Theme.fg;
                     horizontal-alignment: center;
@@ -236,7 +236,7 @@ export component MeetingSummaryView inherits Rectangle {
                 Text {
                     text: "\"What did we decide about the budget?\" Type a question or tap the mic. Answers come from this meeting's summary and transcript.";
                     font-family: Theme.font-body;
-                    font-size: 14px;
+                    font-size: Theme.text-md;
                     font-weight: 500;
                     color: Theme.fg-muted;
                     horizontal-alignment: center;
@@ -253,7 +253,7 @@ export component MeetingSummaryView inherits Rectangle {
             property <bool> listening: Pack.meeting-ask-state == "listening";
             Rectangle {
                 horizontal-stretch: 1;
-                border-radius: Theme.radius-sm;
+                border-radius: Theme.radius;
                 background: Theme.card-bg-solid;
                 border-width: Pack.meeting-ask-kb ? 2px : 1px;
                 border-color: Pack.meeting-ask-kb ? ask-bar.tint : Theme.card-border;
@@ -265,7 +265,7 @@ export component MeetingSummaryView inherits Rectangle {
                     text: ask-bar.listening ? "Listening… ask your question"
                         : Pack.meeting-ask-text != "" ? Pack.meeting-ask-text : "Ask a question about this meeting";
                     font-family: Theme.font-body;
-                    font-size: 15px;
+                    font-size: Theme.text-base;
                     font-weight: Pack.meeting-ask-text != "" ? 600 : 500;
                     color: ask-bar.listening ? ask-bar.tint : Pack.meeting-ask-text != "" ? Theme.fg : Theme.fg-faint;
                     vertical-alignment: center;

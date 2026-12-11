@@ -12,7 +12,7 @@ component ScalePill inherits Rectangle {
 
     width: 46px;
     height: 34px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: active
         ? (night-mode ? Theme.night-accent : Theme.accent)
         : Theme.card-bg-solid;
@@ -30,7 +30,7 @@ component ScalePill inherits Rectangle {
     Text {
         text: root.label;
         font-family: Theme.font-body;
-        font-size: 17px;
+        font-size: Theme.text-lg;
         font-weight: 800;
         color: active ? (night-mode ? Theme.night-bg : Theme.navy-deep) : Theme.fg;
         horizontal-alignment: center;
@@ -45,7 +45,7 @@ component IngredientRow inherits Rectangle {
     in-out property <bool> checked: false;
 
     min-height: max(32px, ing-txt.preferred-height + 10px);
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: checked
         ? (night-mode ? Theme.night-surface-hi : Theme.lamp).with-alpha(0.55)
         : (night-mode ? Theme.night-surface-hi : Theme.lamp);
@@ -96,7 +96,7 @@ component IngredientRow inherits Rectangle {
             min-width: 0px;
             text: root.text;
             font-family: Theme.font-body;
-            font-size: 18px;
+            font-size: Theme.text-lg;
             font-weight: 500;
             color: root.checked ? Theme.fg-faint : Theme.fg;
             wrap: word-wrap;
@@ -143,7 +143,7 @@ export component PhotoViewer inherits Rectangle {
 
             Rectangle {
                 vertical-stretch: 1;
-                border-radius: Theme.radius-sm;
+                border-radius: Theme.radius;
                 background: #0e130c;
                 clip: true;
 
@@ -160,7 +160,7 @@ export component PhotoViewer inherits Rectangle {
                     y: 6px;
                     width: 30px;
                     height: 30px;
-                    border-radius: Theme.radius-sm;
+                    border-radius: Theme.radius;
                     background: #0c100bd9;
                     border-width: 1px;
                     border-color: Theme.card-border;
@@ -180,8 +180,8 @@ export component PhotoViewer inherits Rectangle {
             Text {
                 text: root.title + "  ·  Tap anywhere to close";
                 font-family: Theme.font-body;
-                font-size: 15.5px;
-                font-weight: 600;
+                font-size: Theme.text-base;
+                font-weight: 500;
                 color: Theme.fg-muted;
                 horizontal-alignment: center;
                 overflow: elide;
@@ -237,7 +237,7 @@ export component IngredientsDrawer inherits Rectangle {
                 Text {
                     text: "INGREDIENTS";
                     font-family: Theme.font-body;
-                    font-size: 15.5px;
+                    font-size: Theme.text-base;
                     font-weight: 700;
                     letter-spacing: 1.2px;
                     color: night-mode ? Theme.night-accent : Theme.accent;
@@ -246,8 +246,8 @@ export component IngredientsDrawer inherits Rectangle {
                 Text {
                     text: root.ingredients.length + " items";
                     font-family: Theme.font-body;
-                    font-size: 15.5px;
-                    font-weight: 600;
+                    font-size: Theme.text-base;
+                    font-weight: 500;
                     color: Theme.fg-faint;
                     vertical-alignment: center;
                 }
@@ -256,7 +256,7 @@ export component IngredientsDrawer inherits Rectangle {
                 Rectangle {
                     width: 28px;
                     height: 28px;
-                    border-radius: Theme.radius-sm;
+                    border-radius: Theme.radius;
                     background: Theme.card-bg-solid;
                     border-width: 1px;
                     border-color: Theme.card-border;
@@ -316,7 +316,7 @@ export component IngredientsDrawer inherits Rectangle {
                 Rectangle {
                     height: 28px;
                     width: save-row.preferred-width + 18px;
-                    border-radius: Theme.radius-sm;
+                    border-radius: Theme.radius;
                     background: root.saved
                         ? (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.22)
                         : Theme.card-bg-solid;
@@ -351,7 +351,7 @@ export component IngredientsDrawer inherits Rectangle {
                         Text {
                             text: root.saved ? "Saved" : "Save";
                             font-family: Theme.font-body;
-                            font-size: 16px;
+                            font-size: Theme.text-base;
                             font-weight: 700;
                             color: root.saved
                                 ? (night-mode ? Theme.night-accent : Theme.accent)
@@ -380,7 +380,7 @@ export component IngredientsDrawer inherits Rectangle {
                     if root.ingredients.length == 0: Text {
                         text: "No ingredients listed for this recipe.";
                         font-family: Theme.font-body;
-                        font-size: 18px;
+                        font-size: Theme.text-lg;
                         color: Theme.fg-muted;
                         horizontal-alignment: center;
                     }

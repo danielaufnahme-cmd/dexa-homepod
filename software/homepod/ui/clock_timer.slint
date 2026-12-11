@@ -52,7 +52,7 @@ export component TimerCountdown inherits Rectangle {
                 Text {
                     text: "TIMER";
                     font-family: Theme.font-body;
-                    font-size: 12px;
+                    font-size: Theme.text-sm;
                     font-weight: 700;
                     letter-spacing: 1.2px;
                     color: Theme.accent;
@@ -69,7 +69,7 @@ export component TimerCountdown inherits Rectangle {
                     more-txt := Text {
                         text: "+" + (root.timers-count - 1) + " more";
                         font-family: Theme.font-body;
-                        font-size: 11px;
+                        font-size: Theme.text-xs;
                         font-weight: 700;
                         color: Theme.fg;
                     }
@@ -80,8 +80,8 @@ export component TimerCountdown inherits Rectangle {
             Text {
                 text: root.timer-label != "" ? root.timer-label : "Countdown";
                 font-family: Theme.font-body;
-                font-size: 20px;
-                font-weight: 600;
+                font-size: Theme.text-title;
+                font-weight: 500;
                 color: Theme.fg-muted;
                 horizontal-alignment: center;
                 overflow: elide;
@@ -150,8 +150,8 @@ export component TimerCountdown inherits Rectangle {
             Text {
                 text: root.second-timer-label != "" ? root.second-timer-label : "Next timer";
                 font-family: Theme.font-body;
-                font-size: 15px;
-                font-weight: 600;
+                font-size: Theme.text-base;
+                font-weight: 500;
                 color: Theme.fg-muted;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
@@ -160,7 +160,7 @@ export component TimerCountdown inherits Rectangle {
             Text {
                 text: root.second-timer-remaining;
                 font-family: Theme.font-display;
-                font-size: 20px;
+                font-size: Theme.text-title;
                 font-weight: 800;
                 color: Theme.fg;
                 vertical-alignment: center;

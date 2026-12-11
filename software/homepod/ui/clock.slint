@@ -217,7 +217,7 @@ export component ClockHome inherits Rectangle {
                             Text {
                                 text: root.clock-ampm;
                                 font-family: Theme.font-body;
-                                font-size: 18px;
+                                font-size: Theme.text-lg;
                                 font-weight: 700;
                                 letter-spacing: 0.8px;
                                 color: Theme.fg-muted;
@@ -229,7 +229,7 @@ export component ClockHome inherits Rectangle {
                     Text {
                         text: root.clock-date;
                         font-family: Theme.font-body;
-                        font-size: 18px;
+                        font-size: Theme.text-lg;
                         font-weight: 500;
                         letter-spacing: 0.3px;
                         color: Theme.fg-muted;
@@ -301,7 +301,7 @@ export component ClockHome inherits Rectangle {
                     y: root.height - 62px;
                     height: 32px;
                     width: min(root.width - 60px, mb-row.preferred-width + 22px);
-                    border-radius: Theme.radius-sm;
+                    border-radius: Theme.radius;
                     background: Theme.card-bg;
                     border-width: 1px;
                     border-color: (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.38);
@@ -324,8 +324,8 @@ export component ClockHome inherits Rectangle {
                         Text {
                             text: root.morning-badge;
                             font-family: Theme.font-body;
-                            font-size: 13px;
-                            font-weight: 600;
+                            font-size: Theme.text-md;
+                            font-weight: 500;
                             color: Theme.fg-soft;
                             vertical-alignment: center;
                             overflow: elide;
@@ -410,7 +410,7 @@ export component ClockHome inherits Rectangle {
         if root.compact-clock && root.top-bar: Text {
             text: root.clock-time + (root.clock-ampm != "" ? " " + root.clock-ampm : "");
             font-family: Theme.font-display;
-            font-size: 18px;
+            font-size: Theme.text-lg;
             font-weight: 700;
             color: Theme.fg;
             vertical-alignment: center;
@@ -418,7 +418,7 @@ export component ClockHome inherits Rectangle {
         if root.compact-clock && root.top-bar && root.pill-count == 0: Text {
             text: "·  " + root.weather-temp + "  " + root.weather-city;
             font-family: Theme.font-body;
-            font-size: 14px;
+            font-size: Theme.text-md;
             font-weight: 500;
             color: Theme.fg-muted;
             vertical-alignment: center;
@@ -450,8 +450,8 @@ export component ClockHome inherits Rectangle {
                 Text {
                     text: Pack.next-alarm;
                     font-family: Theme.font-body;
-                    font-size: 12px;
-                    font-weight: 600;
+                    font-size: Theme.text-sm;
+                    font-weight: 500;
                     color: Theme.fg-muted;
                     vertical-alignment: center;
                 }

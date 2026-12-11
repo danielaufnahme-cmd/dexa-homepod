@@ -82,7 +82,7 @@ export component WeatherRow inherits HorizontalLayout {
     Text {
         text: root.temp;
         font-family: Theme.font-display;
-        font-size: 18px;
+        font-size: Theme.text-lg;
         font-weight: 700;
         color: root.text-color;
         vertical-alignment: center;
@@ -91,7 +91,7 @@ export component WeatherRow inherits HorizontalLayout {
     if root.cond != "": Text {
         text: "·  " + root.cond;
         font-family: Theme.font-body;
-        font-size: 17px;
+        font-size: Theme.text-lg;
         font-weight: 500;
         color: Theme.fg-muted;
         vertical-alignment: center;
@@ -101,7 +101,7 @@ export component WeatherRow inherits HorizontalLayout {
     if root.hilo != "": Text {
         text: "·  " + root.hilo;
         font-family: Theme.font-body;
-        font-size: 16px;
+        font-size: Theme.text-base;
         font-weight: 500;
         color: Theme.fg-muted;
         vertical-alignment: center;
@@ -110,7 +110,7 @@ export component WeatherRow inherits HorizontalLayout {
     if root.city != "": Text {
         text: "·  " + root.city;
         font-family: Theme.font-body;
-        font-size: 16px;
+        font-size: Theme.text-base;
         font-weight: 500;
         color: Theme.fg-faint;
         vertical-alignment: center;
@@ -213,7 +213,7 @@ export component AnalogFace inherits HorizontalLayout {
         Text {
             text: root.date;
             font-family: Theme.font-body;
-            font-size: 18px;
+            font-size: Theme.text-lg;
             font-weight: 500;
             color: Theme.fg-muted;
         }
@@ -228,7 +228,7 @@ export component AnalogFace inherits HorizontalLayout {
             Text {
                 text: root.weather-temp;
                 font-family: Theme.font-display;
-                font-size: 18px;
+                font-size: Theme.text-lg;
                 font-weight: 700;
                 color: Theme.fg;
                 vertical-alignment: center;
@@ -237,7 +237,7 @@ export component AnalogFace inherits HorizontalLayout {
         Text {
             text: root.weather-cond + (root.weather-city != "" ? "  ·  " + root.weather-city : "");
             font-family: Theme.font-body;
-            font-size: 16px;
+            font-size: Theme.text-base;
             font-weight: 500;
             color: Theme.fg-faint;
             overflow: elide;

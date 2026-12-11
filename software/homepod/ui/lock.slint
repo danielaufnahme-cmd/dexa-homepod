@@ -10,7 +10,7 @@ component PadKey inherits Rectangle {
     in property <bool> quiet: false;
     callback clicked();
     height: 38px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: ta.pressed ? Theme.accent.with-alpha(0.45) : root.quiet ? transparent : Theme.lamp-hi.with-alpha(0.85);
     transform-scale: ta.pressed ? Theme.press-scale : 1.0;
     animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
@@ -20,7 +20,7 @@ component PadKey inherits Rectangle {
     if root.icon == "": Text {
         text: root.label;
         font-family: Theme.font-display;
-        font-size: root.quiet ? Theme.text-md : 20px;
+        font-size: root.quiet ? Theme.text-md : Theme.text-title;
         font-weight: 700;
         color: root.quiet ? Theme.fg-muted : Theme.fg;
         horizontal-alignment: center;
@@ -100,7 +100,7 @@ export component PinPad inherits Rectangle {
                 text: Tools.pin-info != "" ? Tools.pin-info : "4 digits";
                 font-family: Theme.font-body;
                 font-size: Theme.text-sm;
-                font-weight: 600;
+                font-weight: 500;
                 color: Tools.pin-info != "" ? #ff8a80 : Theme.fg-faint;
                 horizontal-alignment: center;
                 vertical-alignment: center;

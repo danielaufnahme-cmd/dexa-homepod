@@ -12,7 +12,7 @@ component AlarmRow inherits Rectangle {
     in property <AlarmRowUi> a;
     property <bool> asking: Tools.al-confirm == root.a.id;
     height: 62px;
-    border-radius: Theme.radius-sm;
+    border-radius: Theme.radius;
     background: Theme.card-bg;
     border-width: 1px;
     border-color: root.a.enabled && !root.asking ? Theme.accent.with-alpha(0.45) : Theme.card-border;
@@ -34,7 +34,7 @@ component AlarmRow inherits Rectangle {
             Text {
                 text: root.a.time;
                 font-family: Theme.font-display;
-                font-size: Theme.text-xl + 4px;
+                font-size: Theme.text-xl;
                 font-weight: 700;
                 color: root.a.enabled ? Theme.fg : Theme.fg-faint;
                 vertical-alignment: bottom;
@@ -52,8 +52,8 @@ component AlarmRow inherits Rectangle {
         Text {
             text: root.a.sub;
             font-family: Theme.font-body;
-            font-size: Theme.text-xs + 0.5px;
-            font-weight: 600;
+            font-size: Theme.text-xs;
+            font-weight: 500;
             color: root.a.enabled ? Theme.fg-muted : Theme.fg-faint;
             overflow: elide;
         }
@@ -64,7 +64,7 @@ component AlarmRow inherits Rectangle {
         height: parent.height;
         text: "Delete the " + root.a.time + (root.a.ampm != "" ? " " + root.a.ampm : "") + " alarm?";
         font-family: Theme.font-display;
-        font-size: Theme.text-md + 0.5px;
+        font-size: Theme.text-md;
         font-weight: 700;
         color: Theme.night-mode ? Theme.night-crimson : #ff8a80;
         vertical-alignment: center;
@@ -251,7 +251,7 @@ export component AlarmsView inherits Rectangle {
             text: "Knob: turn for minutes, click to save";
             font-family: Theme.font-body;
             font-size: Theme.text-sm;
-            font-weight: 600;
+            font-weight: 500;
             color: Theme.fg-faint;
             horizontal-alignment: center;
         }
