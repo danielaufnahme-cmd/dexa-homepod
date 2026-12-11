@@ -47,8 +47,11 @@ These are rendered screenshots (1280 x 720) with demo data.
 <table>
 <tr>
 <td><img src="docs/images/model_closed.png" width="300" alt="Closed"></td>
-<td><img src="docs/images/model_inside.png" width="300" alt="Cut open"></td>
-<td><img src="docs/images/model_back.png" width="300" alt="Back"></td>
+<td><img src="docs/images/model_inside.png" width="300" alt="Inside"></td>
+</tr>
+<tr>
+<td><img src="docs/images/model_ports.png" width="300" alt="Port side"></td>
+<td><img src="docs/images/model_back.png" width="300" alt="Back with the printed speaker grille"></td>
 </tr>
 </table>
 

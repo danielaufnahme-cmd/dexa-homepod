@@ -299,8 +299,54 @@ export component MainWindow inherits Window {
     private property <length> slide-drag: carousel.swiping && root.swipe-horizontal
         ? clamp(carousel.current-position.x - carousel.pressed-position.x, -root.width, root.width)
         : 0px;
+    // Looping past an end (last slide -> Home, or Home -> last slide): the slide coming in is drawn right next
+    // to the one going out, so both move together like any other swipe. `wrap-slot` is the track position the
+    // track settles on (last + 1 = Home after the last slide, -1 = the last slide before Home); once the settle
+    // animation is over, the track snaps (without animation) to the real position, which looks the same.
+    private property <bool> wrap-settling: false;
+    private property <int> wrap-slot: 0;
+    private property <bool> wrap-snap: false;
+    private property <int> view-slot: root.wrap-settling ? root.wrap-slot : root.slide;
+    private property <bool> home-after-last: (root.wrap-settling && root.wrap-slot > root.last-slide)
+        || (!root.wrap-settling && root.slide == root.last-slide && root.slide-drag < 0px);
+    private property <bool> last-before-home: (root.wrap-settling && root.wrap-slot < 0)
+        || (!root.wrap-settling && root.slide == 0 && root.slide-drag > 0px);
+    wrap-timer := Timer {
+        interval: Theme.dur-settle;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.end-wrap();
+        }
+    }
+    snap-timer := Timer {
+        interval: 60ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.wrap-snap = false;
+        }
+    }
+    function end-wrap() {
+        if !root.wrap-settling { return; }
+        root.wrap-snap = true;
+        root.wrap-settling = false;
+        snap-timer.running = true;
+    }
     // The slides loop: after the last one comes Home again, and before Home the last one.
     function step-slide(delta: int) {
+        root.end-wrap();
+        if Pack.slide == root.last-slide && delta > 0 {
+            root.wrap-slot = root.last-slide + 1;
+            root.wrap-settling = true;
+        } else if Pack.slide == 0 && delta < 0 {
+            root.wrap-slot = -1;
+            root.wrap-settling = true;
+        }
+        if root.wrap-settling {
+            wrap-timer.running = false;
+            wrap-timer.running = true;
+        }
         Pack.slide = mod(Pack.slide + delta + root.last-slide + 1, root.last-slide + 1);
         Pack.activity();
     }
@@ -340,13 +386,13 @@ export component MainWindow inherits Window {
     }
 
     // Dimmed wallpaper behind slides 1..5 (the home slide draws its own).
-    if Pack.slide != 0 || carousel.swiping: Image {
+    if Pack.slide != 0 || carousel.swiping || root.wrap-settling: Image {
         width: 100%;
         height: 100%;
         source: root.has-custom-wallpaper ? root.custom-wallpaper : @image-url("../assets/wallpaper.jpg");
         image-fit: cover;
     }
-    if Pack.slide != 0 || carousel.swiping: Rectangle {
+    if Pack.slide != 0 || carousel.swiping || root.wrap-settling: Rectangle {
         background: night-mode ? #180707ee : #0b0f09d6;
     }
 
@@ -379,23 +425,24 @@ export component MainWindow inherits Window {
         }
 
     track := Rectangle {
-        x: -root.slide * root.width + root.slide-drag;
+        x: -root.view-slot * root.width + root.slide-drag;
         y: 0px;
         width: root.width * (root.last-slide + 1);
         height: root.height;
         // The swipe settles with an ease-out (fast start, soft landing); a finger on the screen moves it directly.
         animate x {
-            duration: carousel.swiping || abs(root.slide - root.prev-slide) > 1 ? 0ms : Theme.dur-settle;
+            duration: carousel.swiping || root.wrap-snap || (!root.wrap-settling && abs(root.slide - root.prev-slide) > 1)
+                ? 0ms : Theme.dur-settle;
             easing: Theme.ease-out;
         }
 
     // Base view: Clock Home + Timer Countdown + Full-width Mini Player Bar
     ClockHome {
-        x: 0px;
+        x: root.home-after-last ? root.width * (root.last-slide + 1) : 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        visible: !screen-off && (root.slide <= 1 || carousel.swiping);
+        visible: !screen-off && (root.slide <= 1 || carousel.swiping || root.wrap-settling);
         outer-swipe: true;
         lane-busy: root.banner-shown || root.call-pill-shown || root.hud-shown || root.toast-shown;
         card-drag: root.card-drag;
@@ -446,7 +493,8 @@ export component MainWindow inherits Window {
 
         SlideStack {
             screen-off: root.screen-off;
-            slide: root.slide;
+            slide: root.view-slot;
+            last-before-home: root.last-before-home;
             carousel-live: root.carousel-live;
             swiping: carousel.swiping;
             screen-w: root.width;

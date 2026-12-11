@@ -10,6 +10,8 @@ export component SlideStack inherits Rectangle {
     in property <int> slide;
     in property <bool> carousel-live;
     in property <bool> swiping;
+    // Looping between Home and the last slide: draw the last slide left of Home.
+    in property <bool> last-before-home;
     in property <length> screen-w;
     in property <length> screen-h;
     in property <string> weather-temp;
@@ -45,8 +47,9 @@ export component SlideStack inherits Rectangle {
         height: root.screen-h;
         active: root.carousel-live && root.slide == 4;
     }
-    if !screen-off && root.slide >= 4: ToolsSlide {
-        x: root.screen-w * 5;
+    // While looping between Home and the last slide, the last slide is drawn just left of Home.
+    if !screen-off && (root.slide >= 4 || root.last-before-home): ToolsSlide {
+        x: root.last-before-home ? -root.screen-w : root.screen-w * 5;
         width: root.screen-w;
         height: root.screen-h;
         active: root.carousel-live && root.slide == 5;
