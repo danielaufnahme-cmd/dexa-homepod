@@ -1,0 +1,376 @@
+// Daily helper views: QR drop / guest Wi-Fi and clipboard history. The call and chat helpers are in calls.slint.
+// State lives in `Pack` (see src/ui/daily.rs).
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { Pack } from "pack.slint";
+import { Theme } from "theme.slint";
+
+export component DailyButton inherits Rectangle {
+    in property <string> label;
+    in property <string> icon: "";
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    // `on-red` = drawn on the red call sign (white on red instead of the theme colours).
+    in property <bool> on-red: false;
+    callback clicked();
+    height: 46px;
+    border-radius: Theme.radius;
+    background: on-red
+        ? (primary ? #ffffff : #ffffff22)
+        : primary ? (Theme.night-mode ? Theme.night-accent : Theme.accent)
+        : (Theme.night-mode ? Theme.night-surface-hi : Theme.lamp-hi);
+    border-width: 1px;
+    border-color: on-red ? #ffffff99 : (primary ? transparent : Theme.card-border);
+    opacity: !enabled ? 0.55 : ta.pressed ? 0.76 : 1.0;
+    animate opacity { duration: Theme.dur-fast; }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        padding-left: 12px;
+        padding-right: 12px;
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            VecIcon {
+                icon-size: 18px;
+                path-data: root.icon;
+                even-odd: true;
+                icon-color: txt.color;
+            }
+        }
+        txt := Text {
+            text: root.label;
+            font-family: Theme.font-body;
+            font-size: 15px;
+            font-weight: 700;
+            color: on-red ? (primary ? #8f1d1d : #ffffff) : (primary ? #14100a : Theme.fg);
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+export component CloseButton inherits Rectangle {
+    in property <bool> on-red: false;
+    callback clicked();
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: on-red ? #ffffff22 : (Theme.night-mode ? Theme.night-surface-hi : Theme.lamp-hi);
+    opacity: ta.pressed ? 0.7 : 1.0;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    // The hit area reaches past the 36 px button to 44 px.
+    ta := TouchArea { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: max(44px, parent.width); height: max(44px, parent.height); clicked => { root.clicked(); } }
+    VecIcon {
+        width: 16px;
+        height: 16px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        icon-size: 16px;
+        path-data: IconPaths.close;
+        icon-color: on-red ? #ffffff : Theme.fg;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// QR drop (link / text from the PC) and the guest Wi-Fi card: the QR as large as the height allows.
+export component QrOverlay inherits Rectangle {
+    private property <color> accent: Theme.night-mode ? Theme.night-accent : Theme.accent;
+    private property <length> side: min(root.height - 24px, root.width - 190px);
+    // White quiet zone around the code (a QR needs it to be scanned reliably).
+    private property <length> quiet: 12px;
+
+    background: Theme.night-mode ? Theme.night-bg : @linear-gradient(180deg, #10150e 0%, #182016 100%);
+    TouchArea { }
+
+    Rectangle {
+        x: 12px;
+        y: (root.height - self.height) / 2;
+        width: root.side;
+        height: root.side;
+        border-radius: 10px;
+        background: #ffffff;
+        if Pack.qr-has-image: Image {
+            x: root.quiet;
+            y: root.quiet;
+            width: parent.width - 2 * root.quiet;
+            height: parent.height - 2 * root.quiet;
+            source: Pack.qr-image;
+            image-fit: contain;
+            image-rendering: pixelated;
+        }
+        if !Pack.qr-has-image: Text {
+            width: parent.width - 28px;
+            x: 14px;
+            text: Pack.qr-loading ? "Preparing code…" : (Pack.qr-wifi ? "Join by network name" : "No code available");
+            font-family: Theme.font-body;
+            font-size: 15px;
+            font-weight: 700;
+            color: #3a4636;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+
+    VerticalLayout {
+        x: 12px + root.side + 16px;
+        y: 12px;
+        width: root.width - self.x - 14px;
+        height: root.height - 24px;
+        spacing: 4px;
+
+        HorizontalLayout {
+            height: 36px;
+            spacing: 8px;
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: Pack.qr-wifi ? "SCAN TO JOIN" : "SCAN TO OPEN";
+                font-family: Theme.font-body;
+                font-size: 13.5px;
+                font-weight: 700;
+                letter-spacing: 1px;
+                color: root.accent;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            CloseButton { clicked => { Pack.qr-close(); } }
+        }
+
+        if Pack.qr-wifi: VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            Text {
+                text: "Guest Wi-Fi";
+                font-family: Theme.font-display;
+                font-size: 22px;
+                font-weight: 800;
+                color: Theme.fg;
+            }
+            Rectangle { height: 8px; }
+            Text {
+                text: "NETWORK";
+                font-family: Theme.font-body;
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 1.1px;
+                color: Theme.fg-faint;
+            }
+            Text {
+                text: Pack.qr-ssid;
+                font-family: Theme.font-display;
+                font-size: 24px;
+                font-weight: 700;
+                color: Theme.fg;
+                wrap: word-wrap;
+                overflow: elide;
+                max-height: 62px;
+            }
+            Rectangle { height: 6px; }
+            Text {
+                text: "PASSWORD";
+                font-family: Theme.font-body;
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 1.1px;
+                color: Theme.fg-faint;
+            }
+            Text {
+                text: Pack.qr-password != "" ? Pack.qr-password : "No password";
+                font-family: Theme.font-display;
+                font-size: 24px;
+                font-weight: 700;
+                color: root.accent;
+                wrap: word-wrap;
+                overflow: elide;
+                max-height: 62px;
+            }
+        }
+        if !Pack.qr-wifi: Text {
+            vertical-stretch: 1;
+            text: Pack.qr-text;
+            font-family: Theme.font-display;
+            font-size: 18px;
+            font-weight: 700;
+            color: Theme.fg;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Clipboard history of the PC: two columns, tap an entry for its two actions.
+export component ClipboardView inherits Rectangle {
+    private property <color> accent: Theme.night-mode ? Theme.night-accent : Theme.accent;
+    private property <int> selected: -1;
+    private property <length> tile-w: (root.width - 2 * Theme.pad - 8px) / 2;
+    private property <length> tile-h: 52px;
+    private property <int> rows: ceil(Pack.clip-items.length / 2);
+
+    background: Theme.night-mode ? Theme.night-bg : @linear-gradient(180deg, #10150e 0%, #182016 100%);
+    TouchArea { }
+
+    property <bool> open: Pack.clip-open;
+    changed open => { root.selected = -1; flick.content-y = 0px; }
+
+    HorizontalLayout {
+        x: Theme.pad;
+        y: 12px;
+        width: root.width - 2 * Theme.pad;
+        height: 36px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            VecIcon { icon-size: 18px; path-data: IconPaths.doc; even-odd: true; icon-color: root.accent; }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: "PC clipboard";
+            font-family: Theme.font-display;
+            font-size: 18px;
+            font-weight: 700;
+            color: Theme.fg;
+            vertical-alignment: center;
+        }
+        Text {
+            text: Pack.clip-items.length == 0 ? "" : Pack.clip-items.length + (Pack.clip-items.length == 1 ? " entry" : " entries");
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            font-weight: 600;
+            color: Theme.fg-muted;
+            vertical-alignment: center;
+        }
+        CloseButton { clicked => { Pack.clip-open = false; } }
+    }
+
+    flick := Flickable {
+        x: Theme.pad;
+        y: 54px;
+        width: root.width - 2 * Theme.pad;
+        height: root.height - 54px - 8px;
+        content-width: self.width;
+        content-height: max(self.height, root.rows * (root.tile-h + 8px));
+        property <int> knob-seq: Pack.knob-scroll-seq;
+        changed knob-seq => {
+            if Pack.clip-open && root.selected < 0 {
+                self.content-y = max(min(0px, self.height - self.content-height), min(0px, self.content-y - Pack.knob-scroll-delta * 40px));
+            }
+        }
+        for entry[i] in Pack.clip-items: Rectangle {
+            x: mod(i, 2) * (root.tile-w + 8px);
+            y: floor(i / 2) * (root.tile-h + 8px);
+            width: root.tile-w;
+            height: root.tile-h;
+            border-radius: Theme.radius-sm;
+            background: tile-ta.pressed ? Theme.lamp-hi : Theme.card-bg-solid;
+            transform-scale: tile-ta.pressed ? Theme.press-scale : 1.0;
+            animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+            border-width: 1px;
+            border-color: Theme.card-border;
+            tile-ta := TouchArea { clicked => { root.selected = i; } }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: i + 1;
+                        font-family: Theme.font-body;
+                        font-size: 12.5px;
+                        font-weight: 700;
+                        color: root.accent;
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    text: entry;
+                    font-family: Theme.font-body;
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+
+    if Pack.clip-items.length == 0: Text {
+        x: 30px;
+        y: 90px;
+        width: root.width - 60px;
+        text: "Nothing copied on the PC yet.\nWhat you copy there shows up here.";
+        font-family: Theme.font-body;
+        font-size: 15.5px;
+        font-weight: 600;
+        color: Theme.fg-muted;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    // Action sheet for the tapped entry
+    if root.selected >= 0 && root.selected < Pack.clip-items.length: Rectangle {
+        background: #000000b0;
+        TouchArea { clicked => { root.selected = -1; } }
+        Rectangle {
+            x: 24px;
+            y: (root.height - self.height) / 2;
+            width: root.width - 48px;
+            height: 188px;
+            border-radius: Theme.radius;
+            background: Theme.card-bg-solid;
+            border-width: 1px;
+            border-color: Theme.card-border;
+            TouchArea { }
+            VerticalLayout {
+                padding: 14px;
+                spacing: 10px;
+                Text {
+                    vertical-stretch: 1;
+                    text: Pack.clip-items[root.selected];
+                    font-family: Theme.font-body;
+                    font-size: 15.5px;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                HorizontalLayout {
+                    height: 46px;
+                    spacing: 10px;
+                    DailyButton {
+                        horizontal-stretch: 1;
+                        primary: true;
+                        label: "Show as QR";
+                        clicked => { Pack.clip-qr(root.selected); root.selected = -1; }
+                    }
+                    DailyButton {
+                        horizontal-stretch: 1;
+                        label: "Send to PC";
+                        clicked => { Pack.clip-send(root.selected); root.selected = -1; }
+                    }
+                }
+                Text {
+                    height: 16px;
+                    text: "Tap outside to cancel";
+                    font-family: Theme.font-body;
+                    font-size: 12.5px;
+                    color: Theme.fg-faint;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+}

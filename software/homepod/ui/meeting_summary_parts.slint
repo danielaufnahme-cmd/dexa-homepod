@@ -1,0 +1,228 @@
+// Small pieces of the meeting summary view: headings, bullets, action rows, tabs and the Q&A bubbles.
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { MeetingQaUi } from "pack.slint";
+import { Theme } from "theme.slint";
+
+export component SummaryHeading inherits Text {
+    height: 24px;
+    vertical-alignment: center;
+    font-family: Theme.font-body;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    color: Theme.fg-faint;
+}
+
+export component SummaryNone inherits Text {
+    height: 22px;
+    text: "None";
+    vertical-alignment: center;
+    font-family: Theme.font-body;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: Theme.fg-faint;
+}
+
+export component SummaryBullet inherits Rectangle {
+    in property <string> text;
+    height: max(22px, t.preferred-height + 6px);
+    Rectangle {
+        x: 2px;
+        y: 10px;
+        width: 5px;
+        height: 5px;
+        border-radius: 2.5px;
+        background: (Theme.night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.85);
+    }
+    t := Text {
+        x: 16px;
+        y: 3px;
+        width: parent.width - 16px;
+        text: root.text;
+        font-family: Theme.font-body;
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg;
+        wrap: word-wrap;
+    }
+}
+
+// Action item with its "+ Reminder" button ("Added" and disabled once used).
+export component SummaryAction inherits Rectangle {
+    in property <string> text;
+    in property <bool> added: false;
+    callback add();
+    private property <color> tint: Theme.night-mode ? Theme.night-accent : Theme.accent;
+    // An empty item keeps its index (the reminder command uses it) but takes no room.
+    visible: root.text != "";
+    height: root.text == "" ? 0px : max(40px, t.preferred-height + 10px);
+
+    Rectangle {
+        x: 2px;
+        y: (parent.height - 5px) / 2;
+        width: 5px;
+        height: 5px;
+        border-radius: 2.5px;
+        background: root.tint.with-alpha(0.85);
+    }
+    t := Text {
+        x: 16px;
+        y: (parent.height - self.preferred-height) / 2;
+        width: parent.width - 16px - 10px - btn.width;
+        text: root.text;
+        font-family: Theme.font-body;
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg;
+        wrap: word-wrap;
+    }
+    btn := Rectangle {
+        x: parent.width - self.width;
+        y: (parent.height - self.height) / 2;
+        width: 98px;
+        height: 36px;
+        border-radius: Theme.radius-sm;
+        background: root.added ? transparent : root.tint.with-alpha(0.16);
+        border-width: 1px;
+        border-color: root.added ? Theme.card-border : root.tint.with-alpha(0.5);
+        opacity: btn-ta.pressed ? 0.7 : 1.0;
+        transform-scale: btn-ta.pressed ? Theme.press-scale : 1.0;
+        animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+        animate background, border-color, opacity { duration: Theme.dur-fast; }
+        btn-ta := TouchArea {
+            enabled: !root.added;
+            clicked => { root.add(); }
+        }
+        Text {
+            text: root.added ? "Added" : "+ Reminder";
+            font-family: Theme.font-body;
+            font-size: 14px;
+            font-weight: 700;
+            color: root.added ? Theme.fg-faint : root.tint;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component SummaryTab inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    callback clicked();
+    height: 36px;
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius-sm;
+    background: selected ? (Theme.night-mode ? Theme.night-accent : Theme.accent) : Theme.card-bg-solid;
+    border-width: 1px;
+    border-color: selected ? transparent : Theme.card-border;
+    opacity: ta.pressed ? 0.75 : 1.0;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    animate background, opacity { duration: Theme.dur-fast; }
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    Text {
+        text: root.label;
+        font-family: Theme.font-display;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: selected ? #1b1309 : Theme.fg-muted;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// Thin position marker at the right edge of a scrolling panel (only when there is more to see).
+export component ScrollMark inherits Rectangle {
+    in property <length> panel-width;
+    in property <length> panel-height;
+    in property <length> view-height;
+    in property <length> content-height;
+    in property <length> content-y;
+    private property <length> track: root.panel-height - 12px;
+    x: root.panel-width - 6px;
+    y: 6px + (root.track - self.height) * clamp(-root.content-y / max(1px, root.content-height - root.view-height), 0.0, 1.0);
+    width: 3px;
+    height: max(18px, root.track * (root.view-height / max(1px, root.content-height)));
+    border-radius: 1.5px;
+    background: Theme.fg.with-alpha(0.22);
+    visible: root.content-height > root.view-height + 1px;
+}
+
+// One question (right, accent) and its answer (left) in the Ask tab.
+export component QaBubbles inherits VerticalLayout {
+    in property <MeetingQaUi> qa;
+    in property <length> max-w;
+    private property <color> tint: Theme.night-mode ? Theme.night-accent : Theme.accent;
+    spacing: 6px;
+    if root.qa.q != "": HorizontalLayout {
+        alignment: end;
+        Rectangle {
+            max-width: root.max-w;
+            border-radius: 12px;
+            background: root.tint.with-alpha(0.18);
+            border-width: 1px;
+            border-color: root.tint.with-alpha(0.45);
+            HorizontalLayout {
+                padding: 8px;
+                padding-left: 11px;
+                padding-right: 11px;
+                spacing: 6px;
+                if root.qa.spoken: VerticalLayout {
+                    alignment: start;
+                    padding-top: 2px;
+                    VecIcon { icon-size: 13px; path-data: IconPaths.mic; icon-color: root.tint; }
+                }
+                Text {
+                    text: root.qa.q;
+                    font-family: Theme.font-body;
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    if root.qa.pending || root.qa.a != "": HorizontalLayout {
+        alignment: start;
+        Rectangle {
+            max-width: root.max-w;
+            border-radius: 12px;
+            background: Theme.card-bg;
+            border-width: 1px;
+            border-color: root.qa.error ? #ff8a8066 : Theme.card-border;
+            HorizontalLayout {
+                padding: 8px;
+                padding-left: 11px;
+                padding-right: 11px;
+                if root.qa.pending: HorizontalLayout {
+                    spacing: 5px;
+                    height: 20px;
+                    for i in 3: VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            property <float> ph: Theme.animations-enabled ? 0.5 + 0.5 * sin(360deg * (mod(animation-tick(), 900ms) / 900ms) - i * 70deg) : 0.6;
+                            width: 7px;
+                            height: 7px;
+                            border-radius: 3.5px;
+                            background: root.tint;
+                            opacity: 0.25 + 0.75 * self.ph;
+                        }
+                    }
+                }
+                if !root.qa.pending: Text {
+                    text: root.qa.a;
+                    font-family: Theme.font-body;
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: root.qa.error ? #ff8a80 : Theme.fg;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}

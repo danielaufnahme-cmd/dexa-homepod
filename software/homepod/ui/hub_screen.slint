@@ -1,0 +1,231 @@
+// Study Hub tool screen: the one screen every study tool draws on (also Ask Dexa answers and notes).
+
+import { HubBlockView, HubChipBtn } from "hub_blocks.slint";
+import { IconPaths } from "icons.slint";
+import { SIcons, School } from "schoolstate.slint";
+import { BusyDots, EntryField, RoundBtn, Tint } from "study_widgets.slint";
+import { Theme } from "theme.slint";
+import { Bar, Chip, KnobFlick, MiniKeyboard, TBack } from "toolbase.slint";
+
+export component HubScreenView inherits Rectangle {
+    property <bool> kb: School.kb-open && School.screen-input;
+    property <length> kb-h: root.kb ? 5 * 30px + 4 * 4px + 6px : 0px;
+    property <bool> chips-row: !root.kb && (School.chips.length > 0 || (School.screen-camera && !School.screen-input));
+    property <length> foot-h: (root.chips-row ? 36px : 0px) + (School.screen-input ? 38px : 0px) + root.kb-h + 6px;
+    property <length> body-y: School.progress >= 0 ? 62px : Theme.content-y;
+    property <length> body-h: root.height - root.body-y - root.foot-h;
+    property <length> big-h: School.big-text == "" ? 0px : School.blocks.length == 0 ? root.body-h : min(110px, root.body-h * 0.5);
+    property <int> rev: School.screen-rev;
+    changed rev => { flick.content-y = 0px; }
+    property <float> shown: 0.0;
+    opacity: root.shown;
+    animate opacity { duration: Theme.dur-fast; }
+    init => { root.shown = 1.0; }
+    background: Theme.night-mode ? Theme.night-bg : @linear-gradient(180deg, #10150e 0%, #182016 100%);
+    TouchArea { }
+
+    // Header: close, title, subtitle, and on the right what the tool reports.
+    TBack {
+        x: 14px;
+        y: Theme.header-y + 1px;
+        clicked => { School.hub-close(); }
+    }
+    HorizontalLayout {
+        x: 54px;
+        y: Theme.header-y;
+        width: root.width - 68px;
+        height: Theme.header-h;
+        spacing: 7px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: School.screen-title;
+                font-family: Theme.font-display;
+                font-size: Theme.text-lg;
+                font-weight: 700;
+                color: Theme.fg;
+                overflow: elide;
+            }
+            if School.screen-subtitle != "": Text {
+                text: School.screen-subtitle;
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 600;
+                color: Theme.fg-faint;
+                overflow: elide;
+            }
+        }
+        if School.screen-busy: BusyDots { }
+        if School.rec: VerticalLayout {
+            alignment: center;
+            Chip { text: "REC " + School.rec-time; tint: Tint.rec; }
+        }
+        if School.knob != "": VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 4px;
+                TBack {
+                    width: 28px;
+                    height: 28px;
+                    icon: IconPaths.minus;
+                    clicked => { School.hub-knob(-1); }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Chip { text: School.knob == "wpm" ? "Knob: WPM" : School.knob == "pick" ? "Knob: pick" : "Knob: " + School.knob; tint: Theme.fg-muted; }
+                }
+                TBack {
+                    width: 28px;
+                    height: 28px;
+                    icon: IconPaths.plus;
+                    clicked => { School.hub-knob(1); }
+                }
+            }
+        }
+        if School.score != "": VerticalLayout {
+            alignment: center;
+            Chip { text: School.score; }
+        }
+        if School.timer-text != "": VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 22px;
+                width: tt.preferred-width + 16px;
+                border-radius: 11px;
+                background: #00000066;
+                border-width: 1px;
+                border-color: Theme.card-border;
+                tt := Text {
+                    text: School.timer-text;
+                    font-family: Theme.font-mono;
+                    font-size: Theme.text-md;
+                    color: Theme.fg;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+    if School.progress >= 0: Bar {
+        x: 14px;
+        y: Theme.header-y + Theme.header-h + 4px;
+        width: root.width - 28px;
+        height: 4px;
+        value: School.progress;
+    }
+
+    // One big line (speed reader phrase, drill question).
+    if School.big-text != "": Text {
+        x: 24px;
+        y: root.body-y;
+        width: root.width - 48px;
+        height: root.big-h;
+        text: School.big-text;
+        font-family: Theme.font-display;
+        font-size: School.blocks.length == 0 ? 40px : 30px;
+        font-weight: 700;
+        color: Theme.fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+
+    flick := KnobFlick {
+        x: 14px;
+        y: root.body-y + root.big-h;
+        width: root.width - 28px;
+        height: max(0px, root.body-h - root.big-h);
+        active: School.knob == "" && !School.ask-open;
+        content-height: col.preferred-height + 8px;
+        col := VerticalLayout {
+            width: flick.width;
+            spacing: 7px;
+            for b in School.blocks: HubBlockView { b: b; quiz: School.screen-tool == "drill" || School.screen-tool == "mock"; }
+        }
+    }
+    if School.screen-busy && School.blocks.length == 0 && School.big-text == "": VerticalLayout {
+        x: 0px;
+        y: root.body-y;
+        width: root.width;
+        height: root.body-h;
+        alignment: center;
+        spacing: 8px;
+        BusyDots { dot: 8px; }
+        Text {
+            text: "Thinking";
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 600;
+            color: Theme.fg-muted;
+            horizontal-alignment: center;
+        }
+    }
+
+    // Follow-up chips (and the camera when the tool has no text field).
+    if root.chips-row: Rectangle {
+        x: 14px;
+        y: root.height - root.foot-h + 2px;
+        width: root.width - 28px;
+        height: 32px;
+        Flickable {
+            x: 0px;
+            width: parent.width - (School.screen-camera && !School.screen-input ? 40px : 0px);
+            height: parent.height;
+            content-width: max(self.width, chip-row.preferred-width);
+            chip-row := HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                for c in School.chips: VerticalLayout {
+                    alignment: center;
+                    HubChipBtn {
+                        label: c.label;
+                        tapped => { School.hub-chip(c.id); }
+                    }
+                }
+            }
+        }
+        if School.screen-camera && !School.screen-input: RoundBtn {
+            x: parent.width - self.width;
+            y: 0px;
+            icon: IconPaths.photo;
+            primary: true;
+            clicked => { School.hub-photo(); }
+        }
+    }
+    // The text field of the tool (on-screen keyboard on tap; a USB keyboard types straight into it).
+    if School.screen-input: HorizontalLayout {
+        x: 14px;
+        y: root.height - root.kb-h - 6px - 34px;
+        width: root.width - 28px;
+        height: 32px;
+        spacing: 6px;
+        EntryField {
+            horizontal-stretch: 1;
+            hint: School.input-hint != "" ? School.input-hint : "Type here";
+            active: root.kb || School.entry-text != "";
+            tapped => { School.kb-open = true; }
+        }
+        if root.kb: RoundBtn {
+            icon: IconPaths.chevron-down;
+            clicked => { School.kb-open = false; }
+        }
+        if School.screen-camera && !root.kb: RoundBtn {
+            icon: IconPaths.photo;
+            clicked => { School.hub-photo(); }
+        }
+        RoundBtn {
+            icon: SIcons.send;
+            primary: true;
+            clicked => { School.key("enter"); }
+        }
+    }
+    if root.kb: MiniKeyboard {
+        x: 14px;
+        y: root.height - self.height - 6px;
+        width: root.width - 28px;
+        key-h: 30px;
+        extra: true;
+        key(k) => { School.key(k); }
+    }
+}

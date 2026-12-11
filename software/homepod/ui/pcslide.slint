@@ -1,0 +1,350 @@
+// PC slide: the connected PC's jobs, load gauges and history.
+
+import { Card, CardHeading, PillButton, SlideTitle } from "widgets.slint";
+import { IconPaths, VecIcon } from "icons.slint";
+import { Pack, PcJobRow } from "pack.slint";
+import { Theme } from "theme.slint";
+import { Tools } from "toolstate.slint";
+
+// 270 degree ring gauge with the value in the middle.
+component RingGauge inherits Card {
+    in property <float> value;     // 0..1
+    in property <string> text;     // "64°"
+    in property <string> label;    // "CPU"
+    in property <string> sub: "";  // "12.4 / 32 GB"
+    in property <color> tint: Theme.accent;
+    property <float> v: clamp(root.value, 0.0, 1.0);
+    property <angle> end: 135deg + 270deg * root.v;
+    property <length> d: min(self.width - 36px, self.height - (root.sub != "" ? 54px : 38px));
+
+    Path {
+        x: (parent.width - root.d) / 2;
+        y: 12px;
+        width: root.d;
+        height: root.d;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        fill: transparent;
+        stroke: Theme.fg.with-alpha(0.14);
+        stroke-width: 8px;
+        stroke-line-cap: round;
+        commands: "M 20.302 79.698 A 42 42 0 1 1 79.698 79.698";
+    }
+    if root.v > 0.005: Path {
+        x: (parent.width - root.d) / 2;
+        y: 12px;
+        width: root.d;
+        height: root.d;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        fill: transparent;
+        stroke: root.tint;
+        stroke-width: 8px;
+        stroke-line-cap: round;
+        commands: "M 20.302 79.698 A 42 42 0 " + (root.v > 0.6667 ? "1" : "0") + " 1 "
+            + (50 + 42 * cos(root.end)) + " " + (50 + 42 * sin(root.end));
+    }
+    Text {
+        x: 0px;
+        y: 12px;
+        width: parent.width;
+        height: root.d;
+        text: root.text;
+        font-family: Theme.font-display;
+        font-size: root.d * 0.27;
+        font-weight: 800;
+        color: Theme.fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    Text {
+        x: 0px;
+        y: 12px + root.d - 2px;
+        width: parent.width;
+        text: root.label;
+        font-family: Theme.font-body;
+        font-size: Theme.text-sm;
+        font-weight: 700;
+        letter-spacing: 1.1px;
+        color: Theme.fg-muted;
+        horizontal-alignment: center;
+    }
+    if root.sub != "": Text {
+        x: 4px;
+        y: 12px + root.d + 15px;
+        width: parent.width - 8px;
+        text: root.sub;
+        font-family: Theme.font-body;
+        font-size: Theme.text-sm;
+        font-weight: 600;
+        color: Theme.fg-faint;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+}
+
+component JobRowView inherits Rectangle {
+    in property <PcJobRow> job;
+    height: 30px;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                background: root.job.ok ? #7bc47f2e : #ff8a802e;
+                VecIcon {
+                    icon-size: 14px;
+                    path-data: root.job.ok ? IconPaths.check : IconPaths.close;
+                    icon-color: root.job.ok ? #8fd493 : #ff8a80;
+                }
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.job.command;
+            font-family: Theme.font-mono;
+            font-size: Theme.text-md;
+            color: Theme.fg;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if !root.job.ok: Text {
+            text: "exit " + root.job.code;
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            font-weight: 700;
+            color: #ff8a80;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.job.duration;
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 600;
+            color: Theme.fg-muted;
+            vertical-alignment: center;
+        }
+        Text {
+            min-width: 44px;
+            text: root.job.time;
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 500;
+            color: Theme.fg-faint;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+        }
+    }
+}
+
+export component PcSlide inherits Rectangle {
+    in property <bool> active;
+    property <bool> online: Pack.pc-online;
+    // As many whole job rows as the card below the gauges has room for.
+    property <int> job-rows: min(Pack.pc-jobs.length, floor((root.height - Theme.content-y - 150px - Theme.gap - Theme.dots-h - 34px) / 30px));
+
+    function temp-tint(t: float) -> color {
+        if Theme.night-mode { return Theme.night-accent; }
+        if t >= 80 { return #ff8a80; }
+        if t >= 65 { return Theme.accent; }
+        return #7bc47f;
+    }
+
+    SlideTitle {
+        x: 16px;
+        y: Theme.header-y;
+        width: root.width - 32px - status.width - 8px - chat-pill.width - 8px - clip-pill.width - 8px;
+        height: Theme.header-h;
+        icon: IconPaths.monitor;
+        title: "PC";
+    }
+    // On the 480 x 320 screen the two header buttons keep only their icons.
+    property <bool> narrow: root.width < 520px;
+    // PC clipboard history (last 20 entries)
+    clip-pill := PillButton {
+        x: chat-pill.x - 8px - self.width;
+        y: Theme.header-y + 2px;
+        icon: IconPaths.doc;
+        text: root.narrow ? "" : "Clipboard";
+        clicked => { Pack.clip-open = true; }
+    }
+    // PC chat panel (last 20 messages typed on the PC)
+    chat-pill := PillButton {
+        x: root.width - 16px - status.width - 8px - self.width;
+        y: Theme.header-y + 2px;
+        icon: IconPaths.chat;
+        text: root.narrow ? "" : "Chat";
+        clicked => { if Tools.guard("pc_screenshots") { Pack.chat-open = true; } }
+    }
+    status := Rectangle {
+        x: root.width - 16px - self.width;
+        y: Theme.header-y + 2px;
+        height: 30px;
+        width: st-row.preferred-width;
+        border-radius: 15px;
+        background: Theme.card-bg;
+        border-width: 1px;
+        border-color: root.online ? #7bc47f66 : Theme.card-border;
+        st-row := HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 11px;
+            spacing: 6px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 7px;
+                    height: 7px;
+                    border-radius: 3.5px;
+                    background: root.online ? #7bc47f : Theme.fg-faint;
+                }
+            }
+            Text {
+                text: root.online ? "Online" : (Pack.pc-seen != "" ? "Offline · " + Pack.pc-seen : "Offline");
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 700;
+                color: root.online ? Theme.fg : Theme.fg-muted;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    // Gauges
+    gauges := HorizontalLayout {
+        x: Theme.pad;
+        y: Theme.content-y;
+        width: root.width - 2 * Theme.pad;
+        height: 150px;
+        spacing: Theme.gap;
+        opacity: root.online ? 1.0 : 0.32;
+        animate opacity { duration: Theme.dur-med; }
+        RingGauge {
+            label: "CPU";
+            value: Pack.pc-cpu-temp / 100;
+            text: Pack.pc-cpu-temp < 0 ? "--" : round(Pack.pc-cpu-temp) + "°";
+            tint: root.temp-tint(Pack.pc-cpu-temp);
+        }
+        RingGauge {
+            label: "GPU";
+            value: Pack.pc-gpu-temp / 100;
+            text: Pack.pc-gpu-temp < 0 ? "--" : round(Pack.pc-gpu-temp) + "°";
+            tint: root.temp-tint(Pack.pc-gpu-temp);
+        }
+        RingGauge {
+            label: "RAM";
+            value: Pack.pc-ram-frac;
+            text: Pack.pc-ram-text == "" ? "--" : round(Pack.pc-ram-frac * 100) + "%";
+            sub: Pack.pc-ram-text;
+            tint: Theme.night-mode ? Theme.night-accent : Pack.pc-ram-frac >= 0.9 ? #ff8a80 : #8fb4e0;
+        }
+        RingGauge {
+            label: "VRAM";
+            value: Pack.pc-vram-frac;
+            text: Pack.pc-vram-text == "" ? "--" : round(Pack.pc-vram-frac * 100) + "%";
+            sub: Pack.pc-vram-text;
+            tint: Theme.night-mode ? Theme.night-accent : Pack.pc-vram-frac >= 0.9 ? #ff8a80 : #8fb4e0;
+        }
+    }
+    if !root.online: offcard := Rectangle {
+        x: gauges.x + (gauges.width - self.width) / 2;
+        y: gauges.y + (gauges.height - self.height) / 2;
+        width: min(gauges.width - 40px, 460px);
+        height: 76px;
+        border-radius: Theme.radius;
+        background: Theme.card-bg-solid;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        // Seen before and the deck has a Wake PC tile: the same action right here.
+        property <bool> can-wake: Pack.pc-seen != "" && Pack.wake-tile != "";
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: offcard.can-wake ? 12px : 14px;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+                Text {
+                    text: "PC offline";
+                    font-family: Theme.font-display;
+                    font-size: Theme.text-lg;
+                    font-weight: 700;
+                    color: Theme.fg;
+                    horizontal-alignment: offcard.can-wake ? left : center;
+                }
+                Text {
+                    text: Pack.pc-seen != "" ? Pack.pc-seen : "Start dexa-companion on the PC to see its temps here.";
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-sm;
+                    font-weight: 500;
+                    color: Theme.fg-muted;
+                    horizontal-alignment: offcard.can-wake ? left : center;
+                    overflow: elide;
+                }
+            }
+            if offcard.can-wake: VerticalLayout {
+                alignment: center;
+                PillButton {
+                    icon: IconPaths.power;
+                    text: "Wake PC";
+                    primary: true;
+                    clicked => { Pack.activity(); Pack.deck-tap(Pack.wake-tile); }
+                }
+            }
+        }
+    }
+
+    // Recent finished commands
+    Card {
+        x: Theme.pad;
+        y: gauges.y + gauges.height + Theme.gap;
+        width: root.width - 2 * Theme.pad;
+        height: root.height - self.y - Theme.dots-h;
+        clip: true;
+        HorizontalLayout {
+            x: 14px;
+            y: 9px;
+            width: parent.width - 28px;
+            height: 18px;
+            CardHeading { text: "RECENT JOBS"; }
+            Rectangle { horizontal-stretch: 1; }
+            if Pack.pc-jobs.length > root.job-rows: Text {
+                text: "+" + (Pack.pc-jobs.length - root.job-rows) + " older";
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 600;
+                color: Theme.fg-faint;
+                vertical-alignment: center;
+            }
+        }
+        for j[i] in Pack.pc-jobs: JobRowView {
+            x: 0px;
+            y: 32px + i * 30px;
+            width: parent.width;
+            visible: i < root.job-rows;
+            job: j;
+        }
+        if Pack.pc-jobs.length == 0: Text {
+            x: 12px;
+            y: 26px;
+            width: parent.width - 24px;
+            height: parent.height - 32px;
+            text: "No finished jobs yet. Wrap a long command on the PC with\n dexa-companion notify -- <command>";
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Slide 2: Notifications
+// ---------------------------------------------------------------------------------------------

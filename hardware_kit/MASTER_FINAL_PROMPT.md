@@ -8,10 +8,10 @@ Copy and paste the single prompt below directly into **Claude Code** inside `/ho
 ```text
 Work in `/home/daniel/Projects/dexa_homepot` across `software/`, `software/pc_companion/`, `software/deploy/`, and `cad2/`.
 
-First, ensure `cargo test` in `/home/daniel/Projects/dexa_homepot/software` passes with zero errors (complete any unfinished `bus::Event` match arms in `homepot/src/ui/mod.rs` if `PackagesUpdated`, `TravelUpdated`, or `StudyCard` remain from the previous prompt). Keep all Pi-specific hardware drivers cleanly behind safe runtime checks so desktop development compiles, tests, and runs smoothly without hardware attached.
+First, ensure `cargo test` in `/home/daniel/Projects/dexa_homepot/software` passes with zero errors (complete any unfinished `bus::Event` match arms in `homepod/src/ui/mod.rs` if `PackagesUpdated`, `TravelUpdated`, or `StudyCard` remain from the previous prompt). Keep all Pi-specific hardware drivers cleanly behind safe runtime checks so desktop development compiles, tests, and runs smoothly without hardware attached.
 
 Branding & Target Hardware:
-- Product name in UI & voice: **Dexa HomePod**, wake word **`Dexa`** (preserve internal `homepot` paths, binary name, and systemd unit compatibility so nothing breaks).
+- Product name in UI & voice: **Dexa HomePod**, wake word **`Dexa`** (preserve internal `homepod` paths, binary name, and systemd unit compatibility so nothing breaks).
 - Target board: **Raspberry Pi 5 (4 GB)** + **Pimoroni NVMe Base (`PIM699`)** + **512 GB M.2 2280 NVMe SSD** + **Official Pi 5 Active Cooler** + **40-pin 12 mm GPIO stacking header** + **Pi 5 RTC battery**.
 - Display: **Official 7-inch Raspberry Pi Touch Display 2** (`720×1280` native portrait rotated `90°` to **`1280×720`** landscape, 60 Hz, 500 nits, 5-finger capacitive touch, DSI ribbon, `/sys/class/backlight` dimming).
 - Audio & Camera: **ReSpeaker 2-Mic HAT (WM8960 + 3× APA102 SPI LEDs)**, **PAM8610 amp + Echo Dot 3 speaker**, **Sony IMX219 8 MP CSI camera**.
@@ -25,12 +25,12 @@ Implement the following **seven phases** completely, cleanly, and thoroughly:
 
 ## Phase 1 — Pi 5 Hardware Layer, Multi-Mode Knob, Radar + Person/Dog/Object Classifier & Power Guards
 
-1. **Linux GPIO cdev (`gpiochip`) Migration (`homepot/src/gpio.rs`):**
+1. **Linux GPIO cdev (`gpiochip`) Migration (`homepod/src/gpio.rs`):**
    - Replace legacy `/sys/class/gpio` in `buttons.rs` and `services/power.rs` with Linux GPIO character-device v2 (`/dev/gpiochip*`, preferring `pinctrl-rp1`, fallback `/dev/gpiochip4`, then `/dev/gpiochip0`; safe no-op on desktop dev).
    - Support internal pull-up / pull-down inputs, rising/falling/both edge events, polling reads, and output lines.
    - Add 4th side button `aux_mode = 6` to `ButtonsConfig` (`power = 17`, `mute = 27`, `mode = 22`, `aux_mode = 6`).
 
-2. **Multi-Mode `EC11` Rotary Knob (`homepot/src/knob.rs`):**
+2. **Multi-Mode `EC11` Rotary Knob (`homepod/src/knob.rs`):**
    - Config `[knob]` (`enabled = true`, `clk_gpio = 23`, `dt_gpio = 24`, `sw_gpio = 25`, `step_pct = 4`, `invert = false`, `long_press_ms = 700`).
    - Implement a pure-Rust `QuadratureDecoder` state machine with bounce rejection.
    - Pressing `AUX_MODE` (`GPIO 6`) cycles knob modes (with a brief HUD pill on screen):
@@ -166,8 +166,8 @@ Implement the following **seven phases** completely, cleanly, and thoroughly:
 ## Phase 4 — Ultra-Low-RAM Desktop Mode (`MangoWC` Matched to Daniel's Exact Hyprland Config) + Moonlight + 7" ThinkPad Aux Screen
 
 1. **One-Tap Desktop Mode & `homepod-start` CLI:**
-   - Tapping **Desktop Mode → Confirm** cleanly runs `systemctl stop homepot` (freeing all ~4 GB RAM) and starts **`MangoWC`** on DRM/Wayland.
-   - Install **`/usr/local/bin/homepod-start`**: cleanly exits MangoWC / kills desktop apps and runs `sudo systemctl start homepot`. **No GUI button to return** — purely triggered from any terminal, SSH, or script via `homepod-start`.
+   - Tapping **Desktop Mode → Confirm** cleanly runs `systemctl stop homepod` (freeing all ~4 GB RAM) and starts **`MangoWC`** on DRM/Wayland.
+   - Install **`/usr/local/bin/homepod-start`**: cleanly exits MangoWC / kills desktop apps and runs `sudo systemctl start homepod`. **No GUI button to return** — purely triggered from any terminal, SSH, or script via `homepod-start`.
    - Optimize for minimum RAM on Pi 5 (4 GB): configure **`4 GB zram`** + **`log2ram`**, lightweight **`foot`** terminal, **`Neovim`**, **`mpv`** (hardware video decode), **`fuzzel`**, **`cliphist`**, **`agy` CLI** (ARM64 installer helper `curl -fsSL https://antigravity.google/cli/install.sh | bash`), **`claude` CLI**, and **`moonlight-qt`** (One-Tap **Game Stream Mode**: sends Wake-on-LAN to PC, waits for Sunshine port, launches Moonlight 1080p60).
 
 2. **Exact `MangoWC` Config Translation (`PineCabin` from Daniel's `~/.config/hypr/hyprland.lua` & `extras.lua`):**
@@ -213,7 +213,7 @@ Implement the following **seven phases** completely, cleanly, and thoroughly:
 ## Phase 5 — Native Open-Source Linux Desktop Companion App (`software/pc_companion/`) + Sunshine Setup
 
 Create a **real native open-source Linux desktop application** (Rust + Slint or GTK4 workspace crate — **NOT** a browser/web app!) for Daniel's Hyprland Linux PC:
-- **Transport:** Auto-prefers zero-latency **USB-C Gadget (`10.55.0.1:8080`)**, seamlessly falling back to **LAN / Tailscale (`homepot:8080`)**.
+- **Transport:** Auto-prefers zero-latency **USB-C Gadget (`10.55.0.1:8080`)**, seamlessly falling back to **LAN / Tailscale (`homepod:8080`)**.
 - **Features:**
   - Native desktop UI + system tray icon for HomePod controls, settings, and live status.
   - **2-Way Text Chat** + file/link/QR drop straight to HomePod.
@@ -229,9 +229,9 @@ Create a **real native open-source Linux desktop application** (Rust + Slint or 
 ## Phase 6 — `software/deploy/` Sync & `cad2/` 3D Enclosure Resizing for 7" Display + NVMe Base + All Ports
 
 1. **`software/deploy/` Synchronization (Pi 5 4 GB):**
-   - Update `config.example.toml`: fix `listener_script = "/opt/homepot/listener/listener.py"`, fix `[buttons]` (`power = 17`, `mute = 27`, `mode = 22`, `aux_mode = 6`), fix `[power]` `i2c_bus = "/dev/i2c-1"` + `charge_cutoff_gpio = 26`, set `[display]` `width = 1280`, `height = 720`, `dsi_rotate = 90`, add `[knob]`, `[radar]`, `[matrix]`, `[ntfy]`, `[watchdog]`, `[offline_ai]`, `[movies]`, `[desktop]` sections, and update the `secrets.toml` template with `DEEPGRAM_API_KEY`, `MATRIX_*`, `NTFY_*`, and `MATRIX_CMD_PASSWORD_HASH`.
-   - Update `homepot.service`: `MemoryHigh=900M`, `MemoryMax=1400M`, `SupplementaryGroups=audio video input gpio bluetooth i2c spi dialout`, appropriate device `ReadWritePaths`.
-   - Update `install.sh` & `update.sh`: install `i2c-tools`, `python3-picamera2`, `mpv`, `uhubctl`, `dnsmasq`, `zram-tools`, `log2ram`, `mangowc` (or build recipe), `foot`, `fuzzel`, `cliphist`, `grim`, `slurp`, `moonlight-qt`, `samba`; set up `/opt/homepot/vision/.venv` (`--system-site-packages`, `opencv-python-headless`, `mediapipe`, `numpy`) and optional `efficientdet_lite0.tflite`; install `/usr/local/bin/homepod-hotspot` and `/usr/local/bin/homepod-start`; create `/var/lib/homepot/Movies` and `/var/lib/homepot/Series`; document Pi 5 `/boot/firmware/config.txt` lines (`dtoverlay=dwc2`, `dtoverlay=vc4-kms-dsi-ili9881-7inch,rotation=90` / Touch Display 2 auto-detect, `dtoverlay=seeed-2mic-voicecard`, `dtparam=i2c_arm=on,spi=on`, `enable_uart=1`).
+   - Update `config.example.toml`: fix `listener_script = "/opt/homepod/listener/listener.py"`, fix `[buttons]` (`power = 17`, `mute = 27`, `mode = 22`, `aux_mode = 6`), fix `[power]` `i2c_bus = "/dev/i2c-1"` + `charge_cutoff_gpio = 26`, set `[display]` `width = 1280`, `height = 720`, `dsi_rotate = 90`, add `[knob]`, `[radar]`, `[matrix]`, `[ntfy]`, `[watchdog]`, `[offline_ai]`, `[movies]`, `[desktop]` sections, and update the `secrets.toml` template with `DEEPGRAM_API_KEY`, `MATRIX_*`, `NTFY_*`, and `MATRIX_CMD_PASSWORD_HASH`.
+   - Update `homepod.service`: `MemoryHigh=900M`, `MemoryMax=1400M`, `SupplementaryGroups=audio video input gpio bluetooth i2c spi dialout`, appropriate device `ReadWritePaths`.
+   - Update `install.sh` & `update.sh`: install `i2c-tools`, `python3-picamera2`, `mpv`, `uhubctl`, `dnsmasq`, `zram-tools`, `log2ram`, `mangowc` (or build recipe), `foot`, `fuzzel`, `cliphist`, `grim`, `slurp`, `moonlight-qt`, `samba`; set up `/opt/homepod/vision/.venv` (`--system-site-packages`, `opencv-python-headless`, `mediapipe`, `numpy`) and optional `efficientdet_lite0.tflite`; install `/usr/local/bin/homepod-hotspot` and `/usr/local/bin/homepod-start`; create `/var/lib/homepod/Movies` and `/var/lib/homepod/Series`; document Pi 5 `/boot/firmware/config.txt` lines (`dtoverlay=dwc2`, `dtoverlay=vc4-kms-dsi-ili9881-7inch,rotation=90` / Touch Display 2 auto-detect, `dtoverlay=seeed-2mic-voicecard`, `dtparam=i2c_arm=on,spi=on`, `enable_uart=1`).
 
 2. **`cad2/` OpenSCAD Enclosure Update (`config.scad`, `blocks.scad`, `components.scad`, `check.scad`):**
    - Resize enclosure around **Official 7-inch Raspberry Pi Touch Display 2** (`189.32 × 120.24 mm` unit, `154.56 × 86.94 mm` active window, keeping total width `<= 204 mm` so it prints flat on a **Creality Ender 3 V3 KE `220 × 220 mm` bed** with zero splitting!).
@@ -248,7 +248,7 @@ Create a **real native open-source Linux desktop application** (Rust + Slint or 
 Write comprehensive unit & integration tests (and fix every warning/edge case found):
 - `QuadratureDecoder`, `ButtonTracker` (4 buttons), `LD2410C` binary UART parser & clutter gate filter, `TargetKind` routing (`Person`/`Dog`/`Cat`/`Other`/`UnknownDark`), Follow-Me music & sleep stillness detectors, 2FA code parser + `+30 s` tap extension math, password-gated Matrix command auth, `dd/watchdog` checks, `ffmpeg` muffled-audio DSP chain & profanity-filter + zero-audio-retention verification for lecture notes, and `pc_companion` protocol/client tests.
 - Run and confirm **all green**:
-  1. `cargo test` in `software/` (including both `homepot` and `pc_companion`)
+  1. `cargo test` in `software/` (including both `homepod` and `pc_companion`)
   2. `cargo check --features pi --no-default-features`
   3. `python3 -m py_compile listener/*.py vision/*.py scripts/*.py`
   4. `openscad` collision checks (`check.scad`) reporting empty overlap!

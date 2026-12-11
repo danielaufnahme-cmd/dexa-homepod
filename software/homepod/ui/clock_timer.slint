@@ -1,0 +1,170 @@
+// Timer countdown card of the clock home screen: the running timer with its progress bar and, while more than
+// one timer runs, a compact pill for the next one. Placed over the clock card by `ClockHome`.
+
+import { Theme } from "theme.slint";
+import { VecIcon, IconPaths } from "icons.slint";
+
+export component TimerCountdown inherits Rectangle {
+    in property <int> timers-count;
+    in property <string> timer-label;
+    in property <string> timer-remaining;
+    in property <bool> timer-long;
+    in property <float> timer-progress;
+    in property <string> second-timer-label;
+    in property <string> second-timer-remaining;
+    in property <bool> night-mode;
+    in property <bool> mini-bar-shown;
+    // Height of the whole home screen (this component is placed over its top part).
+    in property <length> screen-h;
+
+    // Main Timer Card
+    Rectangle {
+        x: 28px;
+        y: 58px;
+        width: root.width - 56px;
+        height: timers-count > 1
+            ? (mini-bar-shown ? root.screen-h - 194px : root.screen-h - 154px)
+            : (mini-bar-shown ? root.screen-h - 146px : root.screen-h - 96px);
+        border-radius: Theme.radius;
+        background: Theme.card-bg;
+        border-width: 1px;
+        border-color: Theme.card-border;
+
+        VerticalLayout {
+            padding-left: 24px;
+            padding-right: 24px;
+            padding-top: 14px;
+            padding-bottom: 20px;
+            spacing: timers-count > 1 ? 4px : 8px;
+
+            // Header: TIMER badge + optional "+N more"
+            HorizontalLayout {
+                height: 22px;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    VecIcon {
+                        icon-size: 15px;
+                        path-data: IconPaths.timer;
+                        icon-color: Theme.accent;
+                    }
+                }
+                Text {
+                    text: "TIMER";
+                    font-family: Theme.font-body;
+                    font-size: 12px;
+                    font-weight: 700;
+                    letter-spacing: 1.2px;
+                    color: Theme.accent;
+                    vertical-alignment: center;
+                }
+                Rectangle { horizontal-stretch: 1; height: 1px; }
+                if root.timers-count > 1: Rectangle {
+                    height: 22px;
+                    width: more-txt.preferred-width + 14px;
+                    border-radius: Theme.radius-xs;
+                    background: night-mode ? Theme.night-surface-hi : Theme.lamp-hi;
+                    border-width: 1px;
+                    border-color: Theme.card-border;
+                    more-txt := Text {
+                        text: "+" + (root.timers-count - 1) + " more";
+                        font-family: Theme.font-body;
+                        font-size: 11px;
+                        font-weight: 700;
+                        color: Theme.fg;
+                    }
+                }
+            }
+
+            // Label
+            Text {
+                text: root.timer-label != "" ? root.timer-label : "Countdown";
+                font-family: Theme.font-body;
+                font-size: 20px;
+                font-weight: 600;
+                color: Theme.fg-muted;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+
+            // Big Countdown
+            Text {
+                text: root.timer-remaining;
+                font-family: Theme.font-display;
+                font-size: timers-count > 1
+                    ? (root.timer-long ? 60px : 76px)
+                    : (root.timer-long ? 76px : 100px);
+                font-weight: 800;
+                letter-spacing: -1.5px;
+                color: Theme.fg;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            Rectangle { vertical-stretch: 1; width: 1px; }
+
+            // Progress bar
+            Rectangle {
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.fg.with-alpha(0.16);
+                clip: true;
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width * clamp(root.timer-progress, 0.0, 1.0);
+                    height: parent.height;
+                    border-radius: 3px;
+                    background: Theme.night-mode ? Theme.night-accent : Theme.ice-light;
+                    animate width { duration: Theme.dur-med; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+                }
+            }
+        }
+    }
+
+    // Compact secondary timer pill when multiple timers are running
+    if timers-count > 1: Rectangle {
+        x: 28px;
+        y: mini-bar-shown ? root.screen-h - 128px : root.screen-h - 88px;
+        width: root.width - 56px;
+        height: 44px;
+        border-radius: Theme.radius;
+        background: Theme.card-bg;
+        border-width: 1px;
+        border-color: Theme.card-border;
+
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 8px;
+
+            VerticalLayout {
+                alignment: center;
+                VecIcon {
+                    icon-size: 14px;
+                    path-data: IconPaths.timer;
+                    icon-color: Theme.accent;
+                }
+            }
+            Text {
+                text: root.second-timer-label != "" ? root.second-timer-label : "Next timer";
+                font-family: Theme.font-body;
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.fg-muted;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            Text {
+                text: root.second-timer-remaining;
+                font-family: Theme.font-display;
+                font-size: 20px;
+                font-weight: 800;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

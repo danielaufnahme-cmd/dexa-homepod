@@ -1,0 +1,44 @@
+// Page 3: PC and HomePod temperatures, load and build monitor.
+
+import { Theme } from "theme.slint";
+import { Card, Metric } from "widgets.slint";
+
+export component TempsPage inherits Rectangle {
+    in property <string> pc-status;
+    in property <bool> pc-ok: false;
+    in property <string> pc-cpu: "--";
+    in property <float> pc-cpu-v: -1;
+    in property <string> pc-gpu: "--";
+    in property <float> pc-gpu-v: -1;
+    in property <string> pc-build: "--";
+    in property <string> pi-temp: "--";
+    in property <float> pi-temp-v: -1;
+    in property <string> pi-load: "--";
+    in property <float> pi-load-v: -1;
+    in property <string> pi-ram: "--";
+    in property <float> pi-ram-v: -1;
+
+    Card {
+        x: 8px;
+        y: 8px;
+        width: (parent.width - 24px) / 2;
+        height: parent.height - 16px;
+        title: "PC";
+        note: root.pc-status;
+        note-color: root.pc-ok ? Theme.good : Theme.muted;
+        Metric { x: 24px; y: 84px; width: parent.width - 48px; label: "CPU temperature"; value: root.pc-cpu; fill: root.pc-cpu-v; bar-color: root.pc-cpu-v > 0.8 ? Theme.bad : Theme.accent; }
+        Metric { x: 24px; y: 214px; width: parent.width - 48px; label: "GPU temperature"; value: root.pc-gpu; fill: root.pc-gpu-v; bar-color: root.pc-gpu-v > 0.8 ? Theme.bad : Theme.accent; }
+        Metric { x: 24px; y: 344px; width: parent.width - 48px; label: "Build"; value: root.pc-build; }
+    }
+    Card {
+        x: 16px + (parent.width - 24px) / 2;
+        y: 8px;
+        width: (parent.width - 24px) / 2;
+        height: parent.height - 16px;
+        title: "HomePod";
+        note: "this device";
+        Metric { x: 24px; y: 84px; width: parent.width - 48px; label: "CPU temperature"; value: root.pi-temp; fill: root.pi-temp-v; bar-color: root.pi-temp-v > 0.85 ? Theme.bad : (root.pi-temp-v > 0.7 ? Theme.warn : Theme.accent); }
+        Metric { x: 24px; y: 214px; width: parent.width - 48px; label: "Load (1 min)"; value: root.pi-load; fill: root.pi-load-v; bar-color: root.pi-load-v > 0.9 ? Theme.warn : Theme.accent; }
+        Metric { x: 24px; y: 344px; width: parent.width - 48px; label: "Memory"; value: root.pi-ram; fill: root.pi-ram-v; bar-color: root.pi-ram-v > 0.9 ? Theme.warn : Theme.accent; }
+    }
+}

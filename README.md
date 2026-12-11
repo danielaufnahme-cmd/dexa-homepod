@@ -7,13 +7,16 @@ A self-built smart speaker with a 7-inch touch screen, on a Raspberry Pi 5. Say 
 ## What it does
 
 - Voice assistant with the wake word "Dexa", English, German and Czech quick commands
-- Music, lyrics, sleep sounds, Bluetooth and an offline music library
+- Music, sleep sounds, Bluetooth and an offline music library (also from your own server over WebDAV)
 - Timers, alarms with sunrise glow, reminders and a morning briefing
-- Parcels, travel board, 2FA codes, receipts, shopping list, mail and calendar
+- Parcels, travel board, receipts, shopping list and calendar
 - Meeting recorder and a study hub with flashcards and class notes
 - Presence radar, camera, sound guard and a privacy lock
+- Offline movies and series, copied from a USB stick for trips without Wi-Fi
 - Companion app for a Linux PC, game streaming and a desktop mode
-- Telegram and Matrix messages
+- Matrix messages and phone pushes through ntfy
+- Health page, hardware self-test and a config check that shows problems on the screen
+- The web panel only answers this machine and Tailscale (plus networks you list); updates roll back by themselves when the new version does not start
 
 Full list, with notes on what is untested: [FEATURES.md](FEATURES.md).
 
@@ -59,7 +62,7 @@ These are rendered screenshots (1280 x 720) with demo data.
 - IMX219 camera
 - HLK-LD2410C radar
 - INA219 power monitor
-- EC11 rotary knob and 4 buttons
+- EC11 rotary knob and 4 buttons (POWER, MUTE, MODE and an ACTION button you assign in Settings)
 
 ## Try it on a desktop
 
@@ -74,28 +77,36 @@ Run the services and the web panel without a window, a microphone or GPIO:
 
 ```bash
 cd software
-HOMEPOT_NO_GPIO=1 HOMEPOT_NULL_AUDIO=1 \
-HOMEPOT_DATA=/tmp/homepot-data HOMEPOT_WEB_BIND=127.0.0.1:8080 \
-cargo run -p homepot -- --headless
+HOMEPOD_NO_GPIO=1 HOMEPOD_NULL_AUDIO=1 \
+HOMEPOD_DATA=/tmp/homepod-data HOMEPOD_WEB_BIND=127.0.0.1:8080 \
+cargo run -p homepod -- --headless
 ```
 
 Then open `http://127.0.0.1:8080`. Other options:
 
 ```bash
-cargo run -p homepot -- --render-screenshots /tmp/shots   # PNGs of the screens, no window
-cargo run -p homepot -- --simulator                       # interactive UI, no APIs
+cargo run -p homepod -- --render-screenshots /tmp/shots   # PNGs of the screens, no window
+cargo run -p homepod -- --simulator                       # interactive UI, no APIs
 ```
 
-`HOMEPOT_CONFIG` points to a `config.toml` (see `software/deploy/config.example.toml`). Without one, defaults are used. Keys for Claude, ElevenLabs and others go in `secrets.toml` next to it. Never commit that file.
+The screen tests compare 32 screens with the pictures in `software/homepod/tests/golden/`. After an intended UI change, regenerate them (from `software/`):
+
+```bash
+HOMEPOD_UPDATE_GOLDENS=1 cargo test -p homepod ui_events_and_callbacks_wire_correctly
+```
+
+`HOMEPOD_CONFIG` points to a `config.toml` (see `software/deploy/config.example.toml`). Without one, defaults are used. Keys for Claude, ElevenLabs and others go in `secrets.toml` next to it. Never commit that file.
 
 ## Install on the Pi
 
 1. Flash Raspberry Pi OS Bookworm (64-bit) and boot the Pi.
 2. Add the hardware lines that the installer prints to `/boot/firmware/config.txt`, then reboot.
 3. Build and install: `cargo build --release --features pi --no-default-features`, then `cd software/deploy && sudo ./install.sh`.
-4. Fill in `/etc/homepot/config.toml` and `/etc/homepot/secrets.toml`, then `sudo systemctl start homepot`.
+4. Fill in `/etc/homepod/config.toml` and `/etc/homepod/secrets.toml`, then `sudo systemctl start homepod`.
 
-Details, the PC companion and Desktop Mode: [software/deploy/README.md](software/deploy/README.md).
+The screen is drawn on the Pi's GPU (the installer adds the GBM / EGL / GLES packages and the `render` group). To force the software renderer, set `SLINT_BACKEND=linuxkms-software` for the service.
+
+Update later with `sudo ./update.sh`; `sudo ./update.sh --rollback` puts the previous version back. Details, the PC companion and Desktop Mode: [software/deploy/README.md](software/deploy/README.md).
 
 ## Use your own wake word
 
@@ -108,7 +119,7 @@ cd software/deploy
 sudo ./install.sh --wake-model /path/to/dexa.tflite
 ```
 
-You can also set `DEXA_WAKE_MODEL=/path/to/dexa.tflite` instead of the option. The installer copies the model to `/var/lib/homepot/models/dexa.tflite`, which is what `wake_model` in `/etc/homepot/config.toml` points to. Without a model the listener does not start.
+You can also set `DEXA_WAKE_MODEL=/path/to/dexa.tflite` instead of the option. The installer copies the model to `/var/lib/homepod/models/dexa.tflite`, which is what `wake_model` in `/etc/homepod/config.toml` points to. Without a model the listener does not start.
 
 ## Working on it
 

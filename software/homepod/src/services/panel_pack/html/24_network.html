@@ -1,0 +1,142 @@
+<!-- Network, watchdog, messages and PC link (services/web_net.rs) -->
+<style>
+:is(#tab-net, #tab-msg) :is(input[type=text], input[type=number], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+#wifi_qr { width: 168px; height: 168px; image-rendering: pixelated; background: #fff; border-radius: 8px; padding: 6px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: var(--faint); }
+.dot.up { background: #3fb950; } .dot.down { background: #e5534b; } .dot.degraded { background: #d4a72c; }
+</style>
+<section id="tab-net" class="stack" hidden>
+  <div class="card">
+    <h2>Network</h2>
+    <div class="tiles" id="net_tiles"></div>
+    <p class="note" id="net_note"></p>
+  </div>
+  <div class="card">
+    <h2>Hotspot</h2>
+    <p id="hs_state"></p>
+    <div class="actions">
+      <button class="btn" id="hs_off" type="button">Hotspot OFF</button>
+      <button class="btn quiet" id="hs_on" type="button">Hotspot on</button>
+    </div>
+    <div id="hs_info" hidden>
+      <div class="tiles" id="hs_tiles"></div>
+      <img id="wifi_qr" alt="Wi-Fi QR code" hidden>
+      <p class="note">Scan the QR code with a phone camera to join.</p>
+    </div>
+    <h3>Connected devices</h3>
+    <div class="empty" id="hs_none">No devices.</div>
+    <div class="list" id="hs_clients"></div>
+  </div>
+  <div class="card">
+    <h2>Ad-block and exit node</h2>
+    <p id="ad_state"></p>
+    <div class="actions">
+      <button class="btn quiet" id="ad_on" type="button">Ad-block on</button>
+      <button class="btn quiet" id="ad_off" type="button">Ad-block off</button>
+      <button class="btn quiet" id="ad_refresh" type="button">Refresh list</button>
+    </div>
+    <p id="ex_state"></p>
+    <div class="actions">
+      <button class="btn quiet" id="ex_on" type="button">Exit node on</button>
+      <button class="btn quiet" id="ex_off" type="button">Exit node off</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>USB-C link</h2>
+    <div class="tiles" id="usb_tiles"></div>
+    <div class="actions"><button class="btn quiet" id="git_sync" type="button">Sync git projects on the PC</button></div>
+  </div>
+  <div class="card">
+    <h2>Watchdog</h2>
+    <p class="note">Tells you (phone push, Matrix, screen) when a server stops answering and when it is back.</p>
+    <div class="list" id="wd_list"></div>
+    <div class="actions">
+      <input type="text" id="wd_name" placeholder="Name" maxlength="40" aria-label="Server name">
+      <select id="wd_kind" aria-label="Check type"><option>http</option><option>tcp</option><option>tls</option><option>ping</option></select>
+      <input type="text" id="wd_target" placeholder="https://example.org, host:22, host, 1.1.1.1" aria-label="Target">
+      <button class="btn" id="wd_add" type="button">Add</button>
+      <button class="btn quiet" id="wd_now" type="button">Check now</button>
+    </div>
+  </div>
+</section>
+
+<section id="tab-msg" class="stack" hidden>
+  <div class="card">
+    <h2>PC link</h2>
+    <div class="tiles" id="pc_tiles"></div>
+    <div class="actions">
+      <input type="text" id="pc_chat" placeholder="Message to the PC" aria-label="Message to the PC">
+      <button class="btn" id="pc_send" type="button">Send</button>
+    </div>
+    <div class="actions">
+      <button class="btn quiet" id="pc_shot" type="button">Screenshot</button>
+      <button class="btn quiet" id="pc_nl_on" type="button">Night light on</button>
+      <button class="btn quiet" id="pc_nl_off" type="button">Night light off</button>
+      <input type="text" id="pc_out" placeholder="Display (DP-1)" size="10" aria-label="Display output">
+      <input type="number" id="pc_pct" min="0" max="100" value="50" aria-label="Brightness percent" style="width:80px">
+      <button class="btn quiet" id="pc_bri" type="button">Set brightness</button>
+    </div>
+    <h3>Drop box</h3>
+    <div class="empty" id="drop_none">Nothing dropped yet.</div>
+    <div class="list" id="drop_list"></div>
+    <h3>PC clipboard</h3>
+    <div class="empty" id="clip_none">Clipboard history is empty.</div>
+    <div class="list" id="clip_list"></div>
+  </div>
+  <div class="card">
+    <h2>Phone and Matrix</h2>
+    <p id="ntfy_state"></p>
+    <div class="actions">
+      <button class="btn" id="find_phone" type="button">Find my phone</button>
+      <button class="btn quiet" id="ntfy_test" type="button">Send a test push</button>
+    </div>
+    <p id="mx_state"></p>
+    <p class="note" id="mx_note"></p>
+  </div>
+  <div class="card">
+    <h2>Send to desktop later</h2>
+    <p class="note">Messages you send to the Matrix bot with #later or #desktop wait here.</p>
+    <div class="empty" id="later_none">The queue is empty.</div>
+    <div class="list" id="later_list"></div>
+  </div>
+</section>
+
+<section id="tab-slides" class="stack" hidden>
+  <div class="card">
+    <h2>Notifications</h2>
+    <p class="note">The feed on the touchscreen (newest first, at most 100). Alerts, reminders, parcels, price moves and messages land here.</p>
+    <div class="actions"><button class="btn quiet" id="sl_notes_clear" type="button">Clear all</button></div>
+    <div class="empty" id="sl_notes_none">All caught up.</div>
+    <div class="list" id="sl_notes"></div>
+  </div>
+  <div class="card">
+    <h2>Cheat sheets</h2>
+    <p class="note">Markdown, text or pictures (.md .txt .png .jpg, up to 4 MB) shown on the Cheat Sheets slide.</p>
+    <label class="drop" id="sl_cs_drop">
+      <span>Drop files here or tap to choose</span>
+      <input id="sl_cs_file" type="file" accept=".md,.txt,.png,.jpg,.jpeg,text/markdown,text/plain,image/png,image/jpeg" multiple hidden>
+    </label>
+    <div class="empty" id="sl_cs_none">No cheat sheets yet.</div>
+    <div class="list" id="sl_cs_list"></div>
+  </div>
+  <div class="card">
+    <h2>Stream Deck</h2>
+    <p class="note">Tiles on the Stream Deck slide. "PC macro" runs a macro id on the PC companion; Wake PC needs [desktop] pc_mac in the config.</p>
+    <div class="list" id="sl_deck"></div>
+    <div class="actions">
+      <button class="btn quiet" id="sl_deck_add" type="button">Add tile</button>
+      <button class="btn primary" id="sl_deck_save" type="button">Save</button>
+      <button class="btn quiet" id="sl_deck_reset" type="button">Reset to defaults</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Watchlist</h2>
+    <p class="note" id="sl_mk_note"></p>
+    <div class="list" id="sl_mk_list"></div>
+    <div class="actions">
+      <input type="text" id="sl_mk_symbol" placeholder="Ticker (AAPL, BTC-USD, SAP.DE)" maxlength="12" aria-label="Ticker">
+      <button class="btn" id="sl_mk_add" type="button">Add</button>
+    </div>
+  </div>
+</section>
+

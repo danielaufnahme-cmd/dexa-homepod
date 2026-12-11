@@ -1,0 +1,419 @@
+// The Settings sheet of the clock home screen: five tabs (General, Display, Sound, Camera, Privacy; Demo in the
+// simulator), one row per setting. Controls by kind are in settings_widgets.slint. Tab ids:
+// `crate::ui::SETTINGS_TAB_*` (Pack.settings-tabs).
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { AiLockSettings, LibraryCard } from "libsettings.slint";
+import { Pack } from "pack.slint";
+import { School } from "schoolstate.slint";
+import { CycleValue, DemoPill, RowButton, SectionLabel, SegTrack, Segment, SetRow, SettingsTab, SwitchRow, TabPage } from "settings_widgets.slint";
+import { Theme } from "theme.slint";
+import { Tools } from "toolstate.slint";
+
+export component SettingsView inherits Rectangle {
+    in property <bool> night-mode: false;
+    in property <bool> use-24h: true;
+    in property <bool> auto-night: false;
+    in property <bool> sound-guard: false;
+    // "Off", "TouchWake" or "AlwaysOn" (a picked segment sets it directly with `set-display-mode`).
+    in property <string> display-mode: "TouchWake";
+    // "Normal", "Bass", "Voice" or "LateNight" (set directly with `set-eq-preset`).
+    in property <string> eq-preset: "Normal";
+    in property <bool> simulator-mode: false;
+    // 0 General, 1 Display, 2 Sound, 3 Camera, 4 Privacy, 5 Simulator views (simulator only).
+    in-out property <int> tab: 0;
+
+    // The ACTION button choices, in the order of `crate::buttons::ACTION_CHOICES`.
+    pure function action-label(k: string) -> string {
+        k == "dnd" ? "Do Not Disturb"
+            : k == "timer5" ? "5-min timer"
+            : k == "play_pause" ? "Play / pause"
+            : k == "next_track" ? "Next track"
+            : k == "bedtime" ? "Bedtime"
+            : k == "camera" ? "Camera on / off"
+            : k == "screen_off" ? "Screen off"
+            : "Knob mode"
+    }
+    pure function action-next(k: string) -> string {
+        k == "dnd" ? "timer5"
+            : k == "timer5" ? "play_pause"
+            : k == "play_pause" ? "next_track"
+            : k == "next_track" ? "bedtime"
+            : k == "bedtime" ? "camera"
+            : k == "camera" ? "screen_off"
+            : k == "screen_off" ? "knob_mode"
+            : "dnd"
+    }
+    pure function display-index(m: string) -> int { m == "Off" ? 0 : m == "TouchWake" ? 1 : 2 }
+    pure function eq-index(m: string) -> int { m == "Bass" ? 1 : m == "Voice" ? 2 : m == "LateNight" ? 3 : 0 }
+    // The values behind the segments (same order as their labels).
+    property <[string]> display-modes: ["Off", "TouchWake", "AlwaysOn"];
+    property <[string]> eq-presets: ["Normal", "Bass", "Voice", "LateNight"];
+    in property <bool> vision-enabled: true;
+    in property <bool> vision-owner-only: false;
+    in property <bool> vision-greet: true;
+    in property <bool> vision-auto-dim: true;
+    in property <bool> vision-away: false;
+    in property <int> vision-users-count: 0;
+    in property <bool> has-track: false;
+
+    callback close();
+    /// Flip one Face ID / camera setting: "enabled", "wake_owner_only", "greet_on_face",
+    /// "ambient_dimming", "away_mode" ("users" only shows a hint).
+    callback toggle-vision(string);
+    callback toggle-24h();
+    callback toggle-auto-night();
+    callback toggle-sound-guard();
+    // A picked segment: the value itself, applied once (no stepping through the values in between).
+    callback set-display-mode(string);
+    callback set-eq-preset(string);
+    callback sim-open-view(string);
+
+    background: night-mode
+        ? Theme.night-bg
+        : @linear-gradient(180deg, #10150e 0%, #182016 100%);
+
+    TouchArea { }
+
+    VerticalLayout {
+        padding: 10px;
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 8px;
+
+        // Header
+        HorizontalLayout {
+            height: 38px;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                VecIcon {
+                    icon-size: 21px;
+                    path-data: IconPaths.settings;
+                    icon-color: Theme.accent;
+                }
+            }
+            Text {
+                text: "Settings";
+                font-family: Theme.font-display;
+                font-size: 22px;
+                font-weight: 800;
+                color: Theme.fg;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Rectangle {
+                width: 38px;
+                height: 38px;
+                border-radius: Theme.radius;
+                background: close-ta.pressed ? Theme.press-tint : Theme.card-bg-solid;
+                border-width: 1px;
+                border-color: Theme.card-border;
+                transform-scale: close-ta.pressed ? Theme.press-scale : 1.0;
+                animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+                close-ta := TouchArea {
+                    x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: max(44px, parent.width); height: max(44px, parent.height);
+                    clicked => { root.close(); }
+                }
+                VecIcon {
+                    icon-size: 18px;
+                    path-data: IconPaths.close;
+                    icon-color: Theme.fg;
+                }
+            }
+        }
+
+        // Tabs
+        HorizontalLayout {
+            height: 38px;
+            spacing: 8px;
+            for label[i] in Pack.settings-tabs: SettingsTab {
+                label: label;
+                selected: root.tab == i;
+                clicked => { root.tab = i; }
+            }
+            if root.simulator-mode: SettingsTab {
+                label: "Demo";
+                selected: root.tab == 5;
+                clicked => { root.tab = 5; }
+            }
+        }
+
+        // General
+        if root.tab == 0: TabPage {
+            HorizontalLayout {
+                spacing: 8px;
+                SwitchRow {
+                    horizontal-stretch: 1;
+                    label: "24-hour clock";
+                    on: root.use-24h;
+                    toggled => { root.toggle-24h(); }
+                }
+                SwitchRow {
+                    horizontal-stretch: 1;
+                    label: "Auto night";
+                    hint: "Dark screen 22:00 – 07:00";
+                    on: root.auto-night;
+                    toggled => { root.toggle-auto-night(); }
+                }
+            }
+            SwitchRow {
+                label: "Use my location for weather";
+                on: Pack.auto-location;
+                toggled => { Pack.set-pref("auto_location", Pack.auto-location ? "false" : "true"); }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                SwitchRow {
+                    horizontal-stretch: 1;
+                    label: "School mode";
+                    hint: School.school-mode && School.audio-muted ? "On · muted now" : "";
+                    on: School.school-mode;
+                    toggled => { School.set-school-mode(!School.school-mode); }
+                }
+                SwitchRow {
+                    horizontal-stretch: 1;
+                    label: "Mute at school";
+                    on: !School.allow-sound;
+                    toggled => { School.set-allow-sound(!School.allow-sound); }
+                }
+            }
+            // The profile the Carry switch (Tools / Info) turns on; Travel Mode is a switch in the Carry panel.
+            SetRow {
+                label: "Carry starts in";
+                control-w: 200px;
+                SegTrack {
+                    for p in [{ id: "school", label: "School" }, { id: "carry", label: "Carry" }]: Segment {
+                        label: p.label;
+                        selected: Pack.carry-profile == p.id || (p.id == "school" && Pack.carry-profile != "carry");
+                        clicked => { Pack.set-pref("carry_profile", p.id); }
+                    }
+                }
+            }
+            SetRow {
+                label: "Meeting summary language";
+                control-w: 240px;
+                SegTrack {
+                    for l in ["EN", "DE", "CS", "ES"]: Segment {
+                        label: l;
+                        selected: Tools.summary-lang == l;
+                        clicked => { Tools.summary-lang-set(l); }
+                    }
+                }
+            }
+            // The 4th hardware button; a tap picks the next job (Knob mode is the default).
+            SetRow {
+                label: "Action button";
+                control-w: 190px;
+                CycleValue {
+                    value: root.action-label(Pack.action-button);
+                    clicked => { Pack.set-pref("action_button", root.action-next(Pack.action-button)); }
+                }
+            }
+        }
+
+        // Display
+        if root.tab == 1: TabPage {
+            SetRow {
+                label: "Clock face";
+                control-w: 220px;
+                SegTrack {
+                    for f in [{ id: "modern", label: "Modern" }, { id: "analog", label: "Analog" }]: Segment {
+                        label: f.label;
+                        selected: Pack.clock-face == f.id || (f.id == "modern" && Pack.clock-face == "");
+                        clicked => { Pack.set-pref("clock_face", f.id); }
+                    }
+                }
+            }
+            SetRow {
+                label: "Wake screen";
+                control-w: 300px;
+                SegTrack {
+                    for m[i] in ["Never", "On touch", "Always on"]: Segment {
+                        label: m;
+                        selected: root.display-index(root.display-mode) == i;
+                        clicked => { if root.display-index(root.display-mode) != i { root.set-display-mode(root.display-modes[i]); } }
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                SwitchRow {
+                    horizontal-stretch: 1;
+                    label: "Photo frame";
+                    hint: "Slideshow when idle";
+                    on: Pack.slideshow;
+                    toggled => { Pack.set-pref("slideshow", Pack.slideshow ? "false" : "true"); }
+                }
+                SetRow {
+                    horizontal-stretch: 1;
+                    label: "Mirror";
+                    control-w: 80px;
+                    RowButton {
+                        text: "Open";
+                        clicked => { root.close(); Pack.set-mirror(true); }
+                    }
+                }
+            }
+        }
+
+        // Sound
+        if root.tab == 2: TabPage {
+            SetRow {
+                label: "Sound";
+                control-w: 340px;
+                SegTrack {
+                    for m[i] in ["Normal", "Bass", "Voice", "Night"]: Segment {
+                        label: m;
+                        selected: root.eq-index(root.eq-preset) == i;
+                        clicked => { if root.eq-index(root.eq-preset) != i { root.set-eq-preset(root.eq-presets[i]); } }
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                SwitchRow {
+                    horizontal-stretch: 1;
+                    label: "Sound alerts";
+                    hint: "Glass breaking, smoke alarm → phone";
+                    on: root.sound-guard;
+                    toggled => { root.toggle-sound-guard(); }
+                }
+                SwitchRow {
+                    horizontal-stretch: 1;
+                    label: "Do Not Disturb";
+                    hint: "Alarms still ring";
+                    on: Pack.dnd;
+                    toggled => { Pack.set-pref("dnd", Pack.dnd ? "false" : "true"); }
+                }
+            }
+            SetRow {
+                label: "Sleep sound";
+                control-w: root.width - 172px;
+                SegTrack {
+                    for snd in [
+                        { id: "", label: "Off" },
+                        { id: "rain", label: "Rain" },
+                        { id: "brown_noise", label: "Brown" },
+                        { id: "white_noise", label: "White" },
+                        { id: "ocean", label: "Ocean" },
+                        { id: "forest", label: "Forest" },
+                    ]: Segment {
+                        label: snd.label;
+                        selected: Pack.sleep-sound == snd.id;
+                        clicked => { Pack.sleep-sound-pick(snd.id); }
+                    }
+                }
+            }
+            // Sleep timer: how long a picked sleep sound (and the bedtime routine's) plays.
+            SetRow {
+                label: "Sleep timer";
+                control-w: root.width - 172px;
+                SegTrack {
+                    for t in [
+                        { min: 15, label: "15 min" },
+                        { min: 30, label: "30 min" },
+                        { min: 45, label: "45 min" },
+                        { min: 60, label: "60 min" },
+                        { min: 0, label: "None" },
+                    ]: Segment {
+                        label: t.label;
+                        selected: Pack.sleep-minutes == t.min;
+                        clicked => {
+                            Pack.sleep-minutes = t.min;
+                            Pack.set-pref("sleep_minutes", t.min);
+                            // A sound that plays now restarts with the new timer.
+                            if Pack.sleep-sound != "" { Pack.sleep-sound-pick(Pack.sleep-sound); }
+                        }
+                    }
+                }
+            }
+            SectionLabel { text: "MUSIC"; }
+            LibraryCard { has-track: root.has-track; }
+        }
+
+        // Camera & Face ID (same settings as the web panel, kept in sync)
+        if root.tab == 3: TabPage {
+            HorizontalLayout {
+                spacing: 8px;
+                SwitchRow {
+                    horizontal-stretch: 1;
+                    label: "Camera";
+                    on: root.vision-enabled;
+                    toggled => { root.toggle-vision("enabled"); }
+                }
+                SwitchRow {
+                    horizontal-stretch: 1;
+                    label: "Greet faces";
+                    on: root.vision-greet;
+                    toggled => { root.toggle-vision("greet_on_face"); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                SwitchRow {
+                    horizontal-stretch: 1;
+                    label: "Wake for owner only";
+                    on: root.vision-owner-only;
+                    toggled => { root.toggle-vision("wake_owner_only"); }
+                }
+                SwitchRow {
+                    horizontal-stretch: 1;
+                    label: "Dim with room light";
+                    on: root.vision-auto-dim;
+                    toggled => { root.toggle-vision("ambient_dimming"); }
+                }
+            }
+            // Away mode: a sound or a person while nobody is home sends a photo alert to the phone.
+            SwitchRow {
+                label: "Photo alerts when away";
+                hint: "Sound or person → phone, with a picture";
+                on: root.vision-away;
+                toggled => { root.toggle-vision("away_mode"); }
+            }
+            SetRow {
+                label: "Face ID users";
+                hint: root.vision-users-count == 1 ? "1 enrolled" : root.vision-users-count + " enrolled";
+                control-w: 96px;
+                RowButton {
+                    text: "Add";
+                    clicked => { root.toggle-vision("users"); }
+                }
+            }
+        }
+
+        // Privacy: offline assistant, privacy lock, guest mode
+        if root.tab == 4: AiLockSettings {
+            vertical-stretch: 1;
+            width: root.width - 36px;
+        }
+
+        // Demo View Switcher (--simulator only: every view is 1 tap away, with fake data)
+        if root.simulator-mode && root.tab == 5: Flickable {
+            vertical-stretch: 1;
+            content-height: demo-rows.preferred-height;
+          demo-rows := VerticalLayout {
+            width: parent.width;
+            spacing: 10px;
+            for row in [
+                [{ id: "recipe", label: "Recipe" }, { id: "timers", label: "Timers" }, { id: "alarm", label: "Alarm" }, { id: "captions", label: "Captions" }],
+                [{ id: "wifi", label: "Wi-Fi setup" }, { id: "slideshow", label: "Slideshow" }, { id: "mirror", label: "Mirror" }, { id: "touchtest", label: "Touch test" }],
+                [{ id: "scan", label: "Photo / Scan" }, { id: "sunrise", label: "Sunrise" }, { id: "battery", label: "Battery" }, { id: "study", label: "Flashcards" }],
+                [{ id: "meeting-rec", label: "Record Meeting" }, { id: "meeting-summarizing", label: "Summarizing" }, { id: "meeting-banner", label: "Summary ready" }, { id: "meeting-summary", label: "Summary" }],
+                [{ id: "qr-drop", label: "QR drop" }, { id: "guest-wifi", label: "Guest Wi-Fi" }, { id: "clipboard", label: "Clipboard" }, { id: "call", label: "On a call" }],
+                [{ id: "quick-card", label: "Quick card" }, { id: "listen-in", label: "Listen-in" }, { id: "chat", label: "PC chat" }, { id: "nudge", label: "Break nudge" }],
+            ]: HorizontalLayout {
+                height: 42px;
+                spacing: 10px;
+                for item in row: DemoPill {
+                    label: item.label;
+                    clicked => { root.sim-open-view(item.id); }
+                }
+            }
+          }
+        }
+
+        // A demo tab left selected outside the simulator: nothing to show, keep the layout.
+        if root.tab == 5 && !root.simulator-mode: Rectangle { vertical-stretch: 1; }
+    }
+}

@@ -1,0 +1,34 @@
+<!-- Camera -->
+<section id="tab-camera" class="stack" hidden>
+  <div class="card">
+    <h2>Mirror</h2>
+    <p>Live camera picture, here and full-screen on the Dexa HomePod.</p>
+    <div class="row">
+      <span class="label">Mirror on the Dexa HomePod screen</span>
+      <label class="switch"><input id="mirror_on" type="checkbox" aria-label="Mirror on the Dexa HomePod screen"><span></span></label>
+    </div>
+    <div class="actions"><button class="btn" id="stream_btn" type="button">Show live picture here</button></div>
+    <img id="cam_stream" alt="Live camera picture" hidden style="width:100%;max-width:640px;border-radius:12px;margin-top:12px">
+    <div class="empty" id="cam_none" hidden>No camera picture. The camera is read on the device only.</div>
+  </div>
+  <div class="card">
+    <h2>Scans</h2>
+    <p>Say "scan this" or press the button with a receipt, letter or note in front of the camera.</p>
+    <div class="actions">
+      <button class="btn" id="scan_btn" type="button">Scan now</button>
+    </div>
+    <div class="list" id="scan_list"></div>
+  </div>
+  <div class="card">
+    <h2>Presence</h2>
+    <div class="row">
+      <span class="label">First-sight morning briefing<small>The first time your face is seen in the morning: weather, first event, top tasks</small></span>
+      <label class="switch"><input id="fs_enabled" type="checkbox" aria-label="First-sight morning briefing"><span></span></label>
+    </div>
+    <div class="row">
+      <label class="label" for="fs_start">Morning window</label>
+      <span><input id="fs_start" type="time" aria-label="Window start"> to <input id="fs_end" type="time" aria-label="Window end"></span>
+    </div>
+  </div>
+</section>
+

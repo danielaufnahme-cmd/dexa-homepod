@@ -43,16 +43,27 @@ module c_radar() translate([radar_c[0] - radar_mod[0] / 2, radar_c[1] - radar_mo
 module c_buck() boxp([buck[0], buck[1], T - plateA_t - board_post_h - buck_h], [buck[0] + buck[2], buck[1] + buck[3], T - plateA_t - board_post_h]);
 module c_amp()  boxp([amp[0], amp[1], T - plateA_t - board_post_h - amp_h], [amp[0] + amp[2], amp[1] + amp[3], T - plateA_t - board_post_h]);
 module c_jack()    xcyl([dc_v, dc_z], wallA, wallA + 22, 12);
-module c_buttons() for (v = btn_v) xcyl([v, btn_z], W - wallA - 24, W - wallA, 12);
-// EC11: body behind the wall, bushing + shaft through it, 15 mm knob in its recess
+// PBS-33B on the top edge: body behind the button boss, head in its flush pocket
+module c_buttons() for (x = btn_x) {
+    bk = L - (btn_cap[1] - btn_proud) - btn_panel;
+    translate([x, bk - btn_body_l, btn_z]) rotate([-90, 0, 0]) cylinder(d = 12, h = btn_body_l);
+    translate([x, bk + 0.01, btn_z]) rotate([-90, 0, 0]) cylinder(d = btn_d - 0.4, h = btn_panel - 0.02);   // thread in the panel
+    translate([x, L - (btn_cap[1] - btn_proud) + 0.01, btn_z]) rotate([-90, 0, 0]) cylinder(d = btn_cap[0], h = btn_cap[1] - 0.01);
+}
+// EC11: body behind the wall, bushing + D shaft through it (the hero knob is a printed part)
 module c_encoder() {
     boxp([W - wallA - enc_body[0], enc_v - enc_body[1] / 2, enc_z - enc_body[2] / 2], [W - wallA, enc_v + enc_body[1] / 2, enc_z + enc_body[2] / 2]);
-    xcyl([enc_v, enc_z], W - wallA - 0.01, W + 15, 6.0);
-    xcyl([enc_v, enc_z], W - enc_recess_t + 0.2, W + 15, enc_knob_d);
+    xcyl([enc_v, enc_z], W - wallA - 0.01, W - wallA + enc_bush[1], enc_bush[0]);
+    intersection() {    // D shaft, flat toward -z
+        xcyl([enc_v, enc_z], W - wallA - 0.01, W - wallA + enc_shaft, 6.0);
+        boxp([0, enc_v - 4, enc_z - 1.5], [W + 40, enc_v + 4, enc_z + 4]);
+    }
+    xcyl([enc_v, enc_z], W - enc_recess_t + 0.05, W - enc_recess_t + 0.05 + enc_nut[1] - 0.3, enc_nut[0] - 0.8);   // nut + washer
 }
-// panel-mount pigtail sockets (body through the slot, cable behind)
+// upright panel-mount pigtail sockets: flange inside the left wall, body behind it
 module c_pigtail(pt) {
-    boxp([W - wallA - pt[5], pt[0] - pt[2] / 2 + 0.4, pt[1] - pt[3] / 2 + 0.4], [W - 0.2, pt[0] + pt[2] / 2 - 0.4, pt[1] + pt[3] / 2 - 0.4]);
+    boxp([wallA + 0.05, pt[0] - pt_flange[0] / 2 + 0.1, pt[1] - pt_flange[1] / 2], [wallA + pt_flange[2], pt[0] + pt_flange[0] / 2 - 0.1, pt[1] + pt_flange[1] / 2]);
+    boxp([wallA + pt_flange[2], pt[0] - pt[2] / 2, pt[1] - pt[3] / 2], [wallA + pt[4], pt[0] + pt[2] / 2, pt[1] + pt[3] / 2]);
 }
 module c_pigtails() { c_pigtail(pt_usbc); c_pigtail(pt_hdmi); }
 
@@ -83,12 +94,12 @@ module c_ip2326() {
     // charge plug overmould through the slot
     boxp([-30, ip_usb_c[0] - 6, ip_usb_c[1] - 3], [wallB + 0.3, ip_usb_c[0] + 6, ip_usb_c[1] + 3]);
 }
-module c_bms() boxp([bms[0], bms[1], wallB], [bms[0] + bms[2], bms[1] + bms[3], wallB + bms[4]]);
-module c_rocker() {
-    boxp([-rocker_bezel[2], rocker_v - rocker_bezel[0] / 2, rocker_z - rocker_bezel[1] / 2], [0, rocker_v + rocker_bezel[0] / 2, rocker_z + rocker_bezel[1] / 2]);
-    boxp([-0.01, rocker_v - rocker_cut[0] / 2 + 0.2, rocker_z - rocker_cut[1] / 2 + 0.2], [rocker_panel + rocker_depth, rocker_v + rocker_cut[0] / 2 - 0.2, rocker_z + rocker_cut[1] / 2 - 0.2]);
+module c_bms() boxp([bms[0], bms[1], floorB], [bms[0] + bms[2], bms[1] + bms[3], floorB + bms[4]]);
+module c_rocker() {   // v3: bezel flush in its pocket
+    boxp([rocker_recess - rocker_bezel[2], rocker_v - rocker_bezel[0] / 2, rocker_z - rocker_bezel[1] / 2], [rocker_recess, rocker_v + rocker_bezel[0] / 2, rocker_z + rocker_bezel[1] / 2]);
+    boxp([rocker_recess - 0.01, rocker_v - rocker_cut[0] / 2 + 0.2, rocker_z - rocker_cut[1] / 2 + 0.2], [rocker_recess + rocker_panel + rocker_depth, rocker_v + rocker_cut[0] / 2 - 0.2, rocker_z + rocker_cut[1] / 2 - 0.2]);
 }
 module c_driver() {
-    zcyl([W / 2, spk_v], wallB - seat_depth, wallB - seat_depth + speaker_flange_t, speaker_od);
-    zcyl([W / 2, spk_v], wallB, wallB - seat_depth + speaker_depth, 28);
+    zcyl([W / 2, spk_v], floorB - seat_depth, floorB - seat_depth + speaker_flange_t, speaker_od);
+    zcyl([W / 2, spk_v], floorB, floorB - seat_depth + speaker_depth, 28);
 }

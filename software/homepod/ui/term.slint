@@ -1,0 +1,151 @@
+// Terminal (Tools area). Tunnels are in tunnels.slint, quick commands in quick_cmds.slint.
+
+import { IconPaths } from "icons.slint";
+import { Theme } from "theme.slint";
+import { KeyBtn, MiniKeyboard, TBack, ToolHeader } from "toolbase.slint";
+import { TIcons, Tools } from "toolstate.slint";
+
+export component TerminalView inherits Rectangle {
+    property <length> cw: 6.6px;      // Liberation Mono at 11 px: 0.6 em per cell
+    property <length> ch: 13px;
+    property <length> top: 40px;
+    property <length> keyrow-h: 24px;
+    property <length> kb-h: Tools.term-kb ? 5 * 30px + 4 * 4px + 4px : 0px;
+    property <length> grid-h: root.height - root.top - root.keyrow-h - root.kb-h - 6px;
+    property <int> cols: max(20, floor((root.width - 12px) / root.cw));
+    property <int> rows: max(5, floor(root.grid-h / root.ch));
+    init => { Tools.term-resize(root.cols, root.rows); }
+    changed cols => { Tools.term-resize(root.cols, root.rows); }
+    changed rows => { Tools.term-resize(root.cols, root.rows); }
+
+    ToolHeader {
+        x: 14px;
+        y: 3px;
+        width: root.width - 28px;
+        icon: IconPaths.terminal;
+        title: "Terminal";
+        note: Tools.term-title;
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    TBack {
+        x: root.width - 14px - self.width;
+        y: 4px;
+        icon: TIcons.kbd;
+        clicked => { Tools.term-kb = !Tools.term-kb; }
+    }
+
+    // The character grid
+    grid := Rectangle {
+        x: 6px;
+        y: root.top;
+        width: root.width - 12px;
+        height: root.grid-h;
+        background: #060906d8;
+        border-radius: Theme.radius-xs;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        clip: true;
+        for line[r] in Tools.term-lines: Rectangle {
+            y: 2px + r * root.ch;
+            x: 2px;
+            height: root.ch;
+            width: parent.width;
+            for run in line.runs: Rectangle {
+                x: run.col * root.cw;
+                width: run.text.character-count * root.cw;
+                height: root.ch;
+                background: run.has-bg ? run.bg : transparent;
+                Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: run.text;
+                    font-family: Theme.font-mono;
+                    font-size: 12.5px;
+                    font-weight: run.bold ? 700 : 400;
+                    color: run.fg;
+                    vertical-alignment: center;
+                    overflow: clip;
+                }
+                if run.underline: Rectangle {
+                    y: parent.height - 2px;
+                    height: 1px;
+                    background: run.fg;
+                }
+            }
+        }
+        if Tools.term-open && Tools.term-cursor-visible && Tools.term-scroll-offset == 0: Rectangle {
+            x: 2px + Tools.term-cursor-col * root.cw;
+            y: 2px + Tools.term-cursor-row * root.ch;
+            width: root.cw;
+            height: root.ch;
+            background: Theme.accent.with-alpha(0.65);
+        }
+        if Tools.term-lines.length == 0: Text {
+            width: parent.width;
+            height: parent.height;
+            text: Tools.term-note != "" ? Tools.term-note : "Starting the shell...";
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 600;
+            color: Theme.fg-muted;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        // Drag down = older lines, the knob scrolls too (rust: TermScroll)
+        drag := TouchArea {
+            property <length> consumed: 0px;
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.down { self.consumed = 0px; }
+            }
+            moved => {
+                let steps = round((self.mouse-y - self.pressed-y - self.consumed) / root.ch);
+                if steps != 0 {
+                    Tools.term-scroll(steps);
+                    self.consumed += steps * root.ch;
+                }
+            }
+        }
+        if Tools.term-scroll-offset > 0: Rectangle {
+            x: parent.width - self.width - 6px;
+            y: 6px;
+            width: 128px;
+            height: 22px;
+            border-radius: 11px;
+            background: Theme.accent;
+            Text {
+                text: "Back " + Tools.term-scroll-offset + " / " + Tools.term-scrollback + "  ·  live";
+                font-family: Theme.font-body;
+                font-size: Theme.text-xs + 2px;
+                font-weight: 700;
+                color: #1b1309;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            TouchArea { clicked => { Tools.term-scroll(-Tools.term-scroll-offset); } }
+        }
+    }
+
+    // Key row: Esc Tab Ctrl arrows | / - ~
+    property <[string]> soft-keys: ["Esc", "Tab", "Ctrl", "left", "down", "up", "right", "|", "/", "-", "~"];
+    property <length> kw: (root.width - 12px - 10 * 3px) / 11;
+    for k[i] in root.soft-keys: KeyBtn {
+        x: 6px + i * (root.kw + 3px);
+        y: root.top + root.grid-h + 3px;
+        width: root.kw;
+        height: root.keyrow-h - 3px;
+        label: k == "left" || k == "down" || k == "up" || k == "right" ? "" : k;
+        key: k == "Esc" ? "esc" : k == "Tab" ? "tab" : k == "Ctrl" ? "ctrl" : k;
+        icon: k == "left" ? IconPaths.chevron-left : k == "right" ? IconPaths.chevron-right : k == "up" ? IconPaths.chevron-up : k == "down" ? IconPaths.chevron-down : "";
+        on: k == "Ctrl" && Tools.term-ctrl;
+        pressed-key(c) => { Tools.term-soft(c); }
+    }
+
+    if Tools.term-kb: MiniKeyboard {
+        x: 6px;
+        y: root.height - root.kb-h + 2px;
+        width: root.width - 12px;
+        key(c) => { Tools.term-soft(c); }
+    }
+}

@@ -1,0 +1,225 @@
+// Page 0: keyboard, touchpad bar and the symbols sub-page.
+
+import { Theme } from "theme.slint";
+import { Btn } from "widgets.slint";
+import { KeyView, SymView } from "structs.slint";
+
+export component KeyboardPage inherits Rectangle {
+    in property <bool> input-ok: true;
+    in-out property <bool> pad-mode: false;
+    in-out property <bool> sym-open: false;
+    in-out property <bool> scroll-mode: false;
+    in property <string> unicode-note: "Ctrl+Shift+U";
+    in property <[KeyView]> keys;
+    in property <[SymView]> sym-keys;
+
+    callback key-down(int);
+    callback key-up(int);
+    callback sym-tap(int);
+    callback pad-event(int, int, float, float);
+    callback mouse-button(int, bool);
+    callback scroll-mode-changed(bool);
+
+    property <float> key-fade: pad-mode ? 0.2 : 1.0;
+    animate key-fade { duration: 220ms; easing: ease-out; }
+    // Controls that inject input are dimmed and disabled without /dev/uinput.
+    property <float> input-fade: input-ok ? 1.0 : 0.32;
+    animate input-fade { duration: 200ms; }
+
+    property <length> pad-h: 104px;
+    property <length> kb-top: pad-h + 16px;
+    property <length> kb-h: root.height - kb-top - 8px;
+    property <length> uw: (root.width - 16px) / 15;
+    property <length> uh: kb-h / 5;
+
+    // touchpad bar
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px - 3 * 128px - 3 * 8px;
+        height: parent.pad-h - 8px;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: bar-ta.pressed ? Theme.key-down : Theme.surface;
+        animate background { duration: 120ms; }
+        Text {
+            text: !root.input-ok ? "Input unavailable: no access to /dev/uinput" : root.scroll-mode ? "Scroll: drag with one finger" : "Touchpad: drag to move, tap to click, two fingers to scroll or pinch";
+            color: root.input-ok ? Theme.muted : Theme.bad;
+            font-size: 21px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        bar-ta := TouchArea {
+            enabled: root.input-ok;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    root.pad-event(0, 0, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.pad-event(2, 0, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
+                }
+            }
+            moved => {
+                root.pad-event(1, 0, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
+            }
+        }
+    }
+    for name[i] in ["Left", "Right", "Scroll"]: Rectangle {
+        x: parent.width - 8px - (3 - i) * 128px - (2 - i) * 8px;
+        y: 8px;
+        width: 128px;
+        height: parent.pad-h - 8px;
+        border-radius: Theme.radius;
+        opacity: root.input-fade;
+        background: bt.pressed ? Theme.key-down : ((i == 2 && root.scroll-mode) ? Theme.accent : Theme.key);
+        animate background { duration: 120ms; }
+        Text {
+            text: name;
+            color: (i == 2 && root.scroll-mode) ? Theme.on-accent : Theme.text;
+            font-size: 23px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        bt := TouchArea {
+            enabled: root.input-ok;
+            clicked => {
+                if (i == 2) {
+                    root.scroll-mode = !root.scroll-mode;
+                    root.scroll-mode-changed(root.scroll-mode);
+                }
+            }
+            pointer-event(e) => {
+                if (i < 2) {
+                    if (e.kind == PointerEventKind.down) {
+                        root.mouse-button(i, true);
+                    } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                        root.mouse-button(i, false);
+                    }
+                }
+            }
+        }
+    }
+
+    // keys
+    if !root.sym-open: Rectangle {
+        y: parent.kb-top;
+        height: parent.kb-h;
+        opacity: root.key-fade * root.input-fade;
+        for k[i] in root.keys: Rectangle {
+            x: 8px + k.x * root.uw + 3px;
+            y: k.y * root.uh + 3px;
+            width: k.w * root.uw - 6px;
+            height: k.h * root.uh - 6px;
+            border-radius: Theme.radius-sm;
+            background: kt.pressed ? Theme.key-down : (k.level == 2 ? Theme.accent : (k.kind == 0 ? Theme.key : Theme.key-dim));
+            border-width: k.level == 1 ? 2px : 0px;
+            border-color: Theme.accent;
+            animate background { duration: 100ms; }
+            Text {
+                text: k.label;
+                color: k.level == 2 ? Theme.on-accent : (k.kind == 0 ? Theme.text : Theme.muted);
+                // One glyph = a key cap in mono; word labels (Shift, Enter) in the body font.
+                font-family: k.label.character-count > 1 ? Theme.font-body : Theme.font-mono;
+                font-size: k.label.character-count > 1 ? 20px : 30px;
+                font-weight: k.kind == 0 ? 500 : 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            kt := TouchArea {
+                enabled: root.input-ok;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) {
+                        root.key-down(i);
+                    } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                        root.key-up(i);
+                    }
+                }
+            }
+        }
+    }
+
+    // centre zone: touch and drag here, the whole screen becomes the touchpad
+    if !root.sym-open: Rectangle {
+        width: 76px;
+        height: 76px;
+        // between G, H, B and V: where a ThinkPad has its TrackPoint
+        x: 8px + 6.75 * root.uw - self.width / 2;
+        y: parent.kb-top + 3 * root.uh - self.height / 2;
+        opacity: root.input-fade;
+        border-radius: 38px;
+        background: root.pad-mode ? Theme.accent : Theme.bar;
+        border-width: 2px;
+        border-color: Theme.accent;
+        animate background { duration: 200ms; }
+        Rectangle {
+            width: 22px;
+            height: 22px;
+            border-radius: 11px;
+            background: root.pad-mode ? Theme.on-accent : Theme.accent;
+        }
+        nub := TouchArea {
+            enabled: root.input-ok;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    root.pad-mode = true;
+                    root.pad-event(0, 1, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.pad-mode = false;
+                    root.pad-event(2, 1, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
+                }
+            }
+            moved => {
+                root.pad-event(1, 1, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
+            }
+        }
+    }
+
+    // symbols sub-page
+    if root.sym-open: Rectangle {
+        y: parent.kb-top;
+        height: parent.kb-h;
+        property <length> cw: (parent.width - 16px) / 10;
+        property <length> ch: self.height / 4;
+        for s[i] in root.sym-keys: Rectangle {
+            x: 8px + mod(i, 10) * parent.cw + 3px;
+            y: floor(i / 10) * parent.ch + 3px;
+            width: parent.cw - 6px;
+            height: parent.ch - 6px;
+            border-radius: Theme.radius-sm;
+            opacity: root.input-fade;
+            background: st.pressed ? Theme.key-down : Theme.key;
+            animate background { duration: 100ms; }
+            Text {
+                text: s.label;
+                color: Theme.text;
+                font-family: Theme.font-mono;
+                font-size: 40px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            st := TouchArea {
+                enabled: root.input-ok;
+                clicked => { root.sym-tap(i); }
+            }
+        }
+        Btn {
+            x: 8px + 3px;
+            y: 3 * parent.ch + 3px;
+            width: 3 * parent.cw - 6px;
+            height: parent.ch - 6px;
+            text: "Back to keys";
+            fill: Theme.key-dim;
+            clicked => { root.sym-open = false; }
+        }
+        Text {
+            x: 3 * parent.cw + 24px;
+            y: 3 * parent.ch;
+            height: parent.ch;
+            text: "Typed with " + root.unicode-note;
+            color: Theme.muted;
+            font-size: 21px;
+            vertical-alignment: center;
+        }
+    }
+}

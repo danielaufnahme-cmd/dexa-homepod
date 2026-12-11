@@ -1,0 +1,18 @@
+<!-- Power -->
+<section id="tab-power" class="stack" hidden>
+  <div class="card">
+    <h2>Travel mode</h2>
+    <p>One tap for flights and long trips: camera, radar, hotspot and LEDs off, screen dimmed, processor slowed down. Turn it off to go back to normal.</p>
+    <div class="row"><span class="label">Travel / Flight battery saver</span><label class="switch"><input id="travel_on" type="checkbox" aria-label="Travel mode"><span></span></label></div>
+  </div>
+  <div class="card">
+    <h2>Battery &amp; power</h2>
+    <div class="empty" id="power_none" hidden>No battery sensor found. The INA219 is read on the device only.</div>
+    <div id="power_live">
+      <div class="tiles" id="power_tiles"></div>
+      <div class="chart"><h3>Power draw, last 24 hours (W)</h3><canvas id="chart_w"></canvas></div>
+      <div class="chart"><h3>Battery, last 24 hours (%)</h3><canvas id="chart_pct"></canvas></div>
+    </div>
+  </div>
+</section>
+

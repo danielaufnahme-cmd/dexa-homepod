@@ -13,8 +13,7 @@ pub fn parse_streams(status: &str) -> Vec<Stream> {
     let mut in_audio = false;
     let mut in_streams = false;
     for line in status.lines() {
-        let stripped = line
-            .trim_start_matches(|c: char| c == ' ' || c == '│' || c == '├' || c == '└' || c == '─');
+        let stripped = line.trim_start_matches([' ', '│', '├', '└', '─']);
         let top_level = !line.starts_with(' ')
             && !line.starts_with('│')
             && !line.starts_with('├')

@@ -17,7 +17,7 @@ Implement the complete **School & Learning Suite**, **School Mode Hardware Locks
 ## Part 1 — School Mode, Hardware Input Locks & Silent Keyboard Q&A
 
 1. **Always-Muted at School (`[school]` config + Settings & Web Control Panel toggle):**
-   - Add `[school]` config in `homepot/src/config.rs` (`#[serde(default)]`):
+   - Add `[school]` config in `homepod/src/config.rs` (`#[serde(default)]`):
      - `school_mode: bool` (`false`, manual toggle on Home/Study UI & Web Panel + optional weekday schedule e.g. `mon_fri_start = "08:00"`, `mon_fri_end = "15:30"`).
      - `allow_sound_at_school: bool` (`false` — **strict default**).
    - **Behavior:** Whenever `school_mode` is active OR a Class Lecture Recording is running, **ALL audio output is strictly muted** (zero TTS voice replies, zero chimes, zero alarm sounds aloud, zero confirmation beeps) **EXCEPT** if `allow_sound_at_school` is explicitly enabled in Settings!

@@ -311,7 +311,7 @@ pub mod testutil {
             if head.starts_with("GET /api/status") {
                 (
                     200,
-                    r#"{"protocol":1,"name":"homepot","battery_percent":77}"#.into(),
+                    r#"{"protocol":1,"name":"homepod","battery_percent":77}"#.into(),
                 )
             } else if head.starts_with("POST /api/link/event") {
                 (204, String::new())

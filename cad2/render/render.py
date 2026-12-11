@@ -6,9 +6,10 @@ from mathutils import Vector, Matrix
 from bpy_extras.object_utils import world_to_camera_view
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-STL = os.path.expanduser(os.environ.get("STL", "~/.cache/dexa_work/render/stl"))
+STL = os.path.expanduser(os.environ.get("STL", "~/.cache/dexa_work/render/stl_v3"))
 IMG = os.path.abspath(os.path.join(HERE, "..", "..", "docs", "images"))
-UI = os.environ.get("UI_IMAGE", "/tmp/claude-1000/s/849059581902/scratchpad/shots10/1280x720/40_slide_home.png")
+# The screen picture: the full-size home screen from the README images (UI_IMAGE overrides it).
+UI = os.environ.get("UI_IMAGE") or os.path.join(IMG, "ui", "home_full.png")
 if not os.path.exists(UI):
     UI = os.path.join(IMG, "ui", "home.png")
 
@@ -17,7 +18,8 @@ shot = argv[0] if argv else "front"
 def opt(name, default):
     return argv[argv.index(name) + 1] if name in argv else default
 SAMPLES = int(opt("--samples", 320)); RESX = int(opt("--res", 1600))
-OUT = opt("--out", os.path.join(IMG, f"model_{shot}.png"))
+OUT = opt("--out", os.path.join(HERE, "out_v3", f"model_{shot}.png"))   # v3: never into docs/images
+os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 
 # shot: (hinge angle folder, camera direction (from target), lens, margin, exploded)
 SHOTS = {
@@ -26,6 +28,10 @@ SHOTS = {
     "closed": dict(ang=0,   dir=(-0.55, -0.62, 0.55), lens=85, aspect=4/3),
     "screen": dict(ang=50, dir=(0, -1, 0), lens=85, aspect=16/9),
     "inside": dict(ang=180, dir=(-0.25, -0.55, 0.80), lens=70, aspect=3/2, explode=True),
+    # close-up of the hero knob and the top-edge buttons
+    "knob":   dict(ang=50, dir=(-0.80, 0.20, 0.56), lens=100, aspect=4/3, focus=("hero_knob", "c_buttons"), margin=0.10),
+    "side":   dict(ang=50, dir=(-1.0, -0.12, 0.18), lens=85, aspect=4/3),
+    "ports":  dict(ang=50, dir=(1.0, -0.25, 0.25), lens=85, aspect=4/3),
 }
 S = SHOTS[shot]
 
@@ -63,11 +69,33 @@ def mat(name, color, rough=0.5, metal=0.0, plastic_layers=False, coat=0.0, spec=
     return m
 
 # part name -> material. Scale: 1 BU = 1 m (STL mm * 0.001)
+def fabric_mat(name, color):
+    # acoustic cloth: fine woven bump + soft sheen
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = hexc(color); b.inputs["Roughness"].default_value = 0.95
+    if "Sheen Weight" in b.inputs: b.inputs["Sheen Weight"].default_value = 0.25; b.inputs["Sheen Roughness"].default_value = 0.4
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    w1 = nt.nodes.new("ShaderNodeTexWave"); w1.wave_type = 'BANDS'; w1.bands_direction = 'X'; w1.inputs["Scale"].default_value = 500
+    w2 = nt.nodes.new("ShaderNodeTexWave"); w2.wave_type = 'BANDS'; w2.bands_direction = 'Y'; w2.inputs["Scale"].default_value = 500
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 2500
+    for t in (w1, w2, nz): nt.links.new(tc.outputs["Object"], t.inputs["Vector"])
+    mx = nt.nodes.new("ShaderNodeMath"); mx.operation = 'MULTIPLY'
+    nt.links.new(w1.outputs["Fac"], mx.inputs[0]); nt.links.new(w2.outputs["Fac"], mx.inputs[1])
+    ad = nt.nodes.new("ShaderNodeMath"); ad.operation = 'ADD'
+    nt.links.new(mx.outputs[0], ad.inputs[0]); nt.links.new(nz.outputs["Fac"], ad.inputs[1])
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.35; bump.inputs["Distance"].default_value = 0.0002
+    nt.links.new(ad.outputs[0], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    MATS[name] = m
+
 def build_materials():
-    mat("shellA", "#202226", 0.6, plastic_layers=True, spec=0.35)
-    mat("shellB", "#2c2f34", 0.6, plastic_layers=True, spec=0.35)
-    mat("plate", "#16171a", 0.6, plastic_layers=True, spec=0.35)
-    mat("amber", "#d9a441", 0.45, plastic_layers=True)
+    mat("sand", "#d8ccb4", 0.55, plastic_layers=True, spec=0.35)     # warm off-white PLA
+    mat("face", "#232427", 0.5, plastic_layers=True, spec=0.4)       # charcoal PLA (screen face, grille frame)
+    mat("plate", "#2c2e32", 0.6, plastic_layers=True, spec=0.35)
+    fabric_mat("fabric", "#2a2b2e")
+    mat("caps", "#ebe5d8", 0.45, spec=0.4)
+    mat("felt", "#3c3d41", 0.95, spec=0.1)
+    mat("rubber", "#141414", 0.7, spec=0.2)
+    mat("amber", "#d99b5e", 0.42, plastic_layers=True)
     mat("steel", "#c9ccd1", 0.28, metal=1.0)
     mat("brushed", "#b9bdc4", 0.38, metal=1.0)
     mat("glass", "#0e1a28", 0.04, coat=0.0, spec=0.8)
@@ -83,12 +111,13 @@ def build_materials():
     mat("pink", "#b8798f", 0.55)
 
 PART_MAT = {
- "screen_shell": "shellA", "screen_plate": "plate", "screen_clips": "amber",
- "speaker_tub": "shellB", "speaker_lid": "plate", "clamp_ring": "brushed", "knob": "amber",
- "rod": "steel", "washer": "amber",
+ "screen_shell_face": "face", "screen_shell_body": "sand", "screen_plate": "plate", "screen_clips": "plate",
+ "speaker_tub": "sand", "speaker_lid": "plate", "grille_panel": "face",
+ "clamp_ring": "brushed", "knob": "sand", "rod_cap": "sand", "hero_knob": "amber",
+ "rod": "steel", "washer": "sand", "dotsA": "felt", "dotsB": "felt", "feet": "rubber",
  "c_screen": "glass", "c_pi": "pcb_green", "c_nvme": "ssd", "c_cooler": "brushed", "c_header": "black",
  "c_hat": "pcb_red", "c_ports": "steel", "c_camera": "black", "c_radar": "pcb_teal", "c_buck": "pcb_purple",
- "c_amp": "pcb_blue", "c_jack": "steel", "c_buttons": "steel", "c_encoder": "black", "c_pigtails": "black",
+ "c_amp": "pcb_blue", "c_jack": "steel", "c_buttons": "caps", "c_encoder": "black", "c_pigtails": "black",
  "c_mic_tubes": "pink", "c_driver": "speaker", "c_cells": "cell", "c_ip2326": "pcb_blue", "c_bms": "pcb_blue",
  "c_rocker": "black",
 }
@@ -196,7 +225,7 @@ R = 6.0
 fl.from_pydata([(-R, -R, 0), (R, -R, 0), (R, R, 0), (-R, R, 0)], [], [(0, 1, 2, 3)])
 floor = bpy.data.objects.new("floor", fl); sc.collection.objects.link(floor)
 fm = bpy.data.materials.new("floor"); fm.use_nodes = True
-fb = fm.node_tree.nodes["Principled BSDF"]; fb.inputs["Base Color"].default_value = (0.62, 0.63, 0.65, 1); fb.inputs["Roughness"].default_value = 0.85
+fb = fm.node_tree.nodes["Principled BSDF"]; fb.inputs["Base Color"].default_value = (0.60, 0.585, 0.56, 1); fb.inputs["Roughness"].default_value = 0.85
 floor.data.materials.append(fm)
 floor.location.z = mn.z - 0.0005
 
@@ -225,11 +254,13 @@ cam = bpy.data.objects.new("cam", cam_d); sc.collection.objects.link(cam); sc.ca
 sc.render.resolution_x = RESX; sc.render.resolution_y = int(RESX / S["aspect"])
 cam_d.dof.use_dof = False
 
-def fit(margin=0.035):
+def fit(margin=S.get("margin", 0.035)):
     look_at = ctr.copy()
     best_shift = Vector((0, 0, 0))
     d = 1.5
-    pts = [o.matrix_world @ Vector(c) for o in vis if o.name != "floor" for c in o.bound_box]
+    fo = [objs[n] for n in S.get("focus", ()) if n in objs] or vis
+    pts = [o.matrix_world @ Vector(c) for o in fo if o.name != "floor" for c in o.bound_box]
+    if S.get("focus"): look_at = sum(pts, Vector()) / len(pts)
     for it in range(40):
         cam.location = look_at + dv * d
         cam.rotation_euler = (look_at - cam.location).to_track_quat('-Z', 'Y').to_euler()
@@ -260,7 +291,9 @@ cy.max_bounces = 6; cy.glossy_bounces = 4; cy.diffuse_bounces = 3; cy.transmissi
 cy.sample_clamp_indirect = 8
 prefs = bpy.context.preferences.addons['cycles'].preferences
 dev = "CPU"
-for t in ("OPTIX", "CUDA"):
+if os.environ.get("CPU_ONLY"):   # leave the GPU alone (the owner games on this PC)
+    sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get("THREADS", 2))
+for t in (() if os.environ.get("CPU_ONLY") else ("OPTIX", "CUDA")):
     try:
         prefs.compute_device_type = t; prefs.refresh_devices()
         gpus = [d for d in prefs.get_devices_for_type(t) if d.type != 'CPU']

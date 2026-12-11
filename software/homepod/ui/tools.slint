@@ -1,0 +1,441 @@
+// The Tools / Info area: the launcher grid (a slide of the carousel, `ToolsSlide`) and the full-screen tool screens, plus the Desktop Mode dialog and the
+// "playing on screen" hand-over state. State lives in the `Tools` global (toolstate.slint, wired in src/ui/tools/).
+
+import { Theme } from "theme.slint";
+import { VecIcon, IconPaths } from "icons.slint";
+import { PillButton, SlideTitle, CheatSlide, MarketsSlide } from "slides.slint";
+import { StatsCard } from "cards.slint";
+import { Pack } from "pack.slint";
+import { Tools, TIcons, TileUi } from "toolstate.slint";
+import { ToolHeader, TBack, KnobFlick } from "toolbase.slint";
+import { School, SIcons } from "schoolstate.slint";
+import { TerminalView } from "term.slint";
+import { TunnelsView } from "tunnels.slint";
+import { CinemaView, ImportView } from "media_tools.slint";
+import { UsbView, HotspotView } from "net_tools.slint";
+import { MixerView } from "mixer.slint";
+import { SelfTestScreen, HealthScreen } from "sys_tools.slint";
+import { AlarmsView } from "alarms.slint";
+import { MeetingHistory } from "extras.slint";
+
+// One tile of the Tools / Info grid and its System folder. Three kinds, one look:
+// * "launch"  opens a screen: icon over the label (two lines at most, never cut), live state below when there is one
+// * "switch"  switches something: icon + label + state on the left, an on / off pill on the right (state at a glance);
+//             with `split` only the pill side switches and the rest opens the switch's panel (`tapped`)
+// * "folder"  opens a second grid: a launcher with a chevron
+component Tile inherits Rectangle {
+    in property <string> kind: "launch";
+    in property <string> icon;
+    in property <string> label;
+    in property <string> state: "";
+    in property <bool> on: false;
+    in property <bool> locked: false;
+    in property <bool> split: false;
+    callback tapped();
+    callback switched();
+    // The pill side of a split switch: the right 60 px, full height.
+    property <length> pill-zone: 72px;
+    property <bool> pressed: ta.pressed || (root.split && sw-ta.pressed);
+    border-radius: Theme.radius;
+    background: root.pressed ? Theme.accent.with-alpha(0.3) : root.on ? Theme.accent.with-alpha(0.16) : Theme.card-bg;
+    transform-scale: root.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    border-width: 1px;
+    border-color: root.on ? Theme.accent.with-alpha(0.7) : Theme.card-border;
+    animate background, border-color { duration: Theme.dur-fast; }
+    ta := TouchArea {
+        width: root.split ? parent.width - root.pill-zone : parent.width;
+        x: 0px;
+        clicked => {
+            if root.kind == "switch" && !root.split { root.switched(); } else { root.tapped(); }
+        }
+    }
+    sw-ta := TouchArea {
+        x: parent.width - root.pill-zone;
+        width: root.split ? root.pill-zone : 0px;
+        clicked => { root.switched(); }
+    }
+
+    // ---- launch / folder: centred icon over the label
+    if root.kind != "switch": VerticalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        alignment: center;
+        spacing: 5px;
+        HorizontalLayout {
+            alignment: center;
+            VecIcon {
+                icon-size: min(26px, root.height * 0.3);
+                path-data: root.icon;
+                even-odd: true;
+                icon-color: root.on ? Theme.accent : Theme.fg-soft;
+            }
+        }
+        Text {
+            text: root.label;
+            font-family: Theme.font-body;
+            font-size: Theme.text-md + 0.5px;
+            font-weight: 700;
+            color: Theme.fg;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.state != "": Text {
+            text: root.state;
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            font-weight: 700;
+            color: root.on ? Theme.accent : Theme.fg-faint;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    if root.kind == "folder": VecIcon {
+        x: parent.width - self.width - 6px;
+        y: 6px;
+        icon-size: 16px;
+        path-data: IconPaths.chevron-right;
+        icon-color: Theme.fg-faint;
+    }
+
+    // ---- switch: label and state on the left, the pill on the right
+    if root.kind == "switch": HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 10px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            HorizontalLayout {
+                spacing: 6px;
+                VerticalLayout {
+                    alignment: center;
+                    VecIcon {
+                        icon-size: 17px;
+                        path-data: root.icon;
+                        even-odd: true;
+                        icon-color: root.on ? Theme.accent : Theme.fg-soft;
+                    }
+                }
+                Text {
+                    text: root.label;
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-md + 0.5px;
+                    font-weight: 700;
+                    color: Theme.fg;
+                    vertical-alignment: center;
+                }
+                // A split switch also opens its panel: the chevron says so.
+                if root.split: VerticalLayout {
+                    alignment: center;
+                    VecIcon {
+                        icon-size: 13px;
+                        path-data: IconPaths.chevron-right;
+                        icon-color: Theme.fg-faint;
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Text {
+                text: root.state;
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 700;
+                color: root.on ? Theme.accent : Theme.fg-faint;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 38px;
+                height: 22px;
+                border-radius: 11px;
+                background: root.on ? Theme.accent : Theme.fg.with-alpha(0.2);
+                animate background { duration: Theme.dur-fast; }
+                Rectangle {
+                    x: root.on ? parent.width - self.width - 2px : 2px;
+                    y: 2px;
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 9px;
+                    background: Theme.ice-light;
+                    animate x { duration: Theme.dur-fast; }
+                }
+            }
+        }
+    }
+    if root.locked: VecIcon {
+        x: parent.width - self.width - 6px;
+        y: 6px;
+        icon-size: 13px;
+        path-data: IconPaths.lock;
+        even-odd: true;
+        icon-color: Theme.fg-faint;
+    }
+}
+
+// Sizes shared by the grid and the System folder, so both look the same.
+global TileGeom {
+    out property <int> cols: 5;
+    out property <int> rows: 3;
+    out property <length> switch-h: 54px;
+}
+
+// A grid of launcher tiles (`cols` per row, `tw` x `th`). The PIN lock marks and the live states are the same wherever
+// a tile is shown.
+component LaunchGrid inherits Rectangle {
+    in property <[TileUi]> tiles;
+    in property <length> tw;
+    in property <length> th;
+    function locked-for(id: string) -> bool {
+        (id == "terminal" && Tools.lock-terminal) || (id == "tunnels" && Tools.lock-tunnels) || (id == "desktop" && Tools.lock-desktop)
+    }
+    function state-for(id: string) -> string {
+        id == "record" ? (School.rec ? "REC " + School.rec-time : School.rec-processing ? "Writing notes" : "")
+        : id == "alarms" ? (Pack.next-alarm != "" ? "Next " + Pack.next-alarm : "None set")
+        : id == "hotspot" && Tools.hs-on ? "On"
+        : ""
+    }
+    height: ceil(root.tiles.length / TileGeom.cols) * (root.th + Theme.gap) - Theme.gap;
+    for t[i] in root.tiles: Tile {
+        x: mod(i, TileGeom.cols) * (root.tw + Theme.gap);
+        y: floor(i / TileGeom.cols) * (root.th + Theme.gap);
+        width: root.tw;
+        height: root.th;
+        kind: t.id == "system" ? "folder" : "launch";
+        icon: t.icon;
+        label: t.label;
+        state: root.state-for(t.id);
+        on: t.id == "record" && School.rec;
+        locked: root.locked-for(t.id);
+        tapped => { Tools.open-tool(t.id); }
+    }
+}
+
+export component ToolsSlide inherits Rectangle {
+    in property <bool> active;
+    property <length> tw: (root.width - 28px - (TileGeom.cols - 1) * Theme.gap) / TileGeom.cols;
+    property <length> area-h: root.height - Theme.content-y - Theme.dots-h;
+    // Switches and the three launcher rows fit without scrolling.
+    property <length> th: (root.area-h - TileGeom.switch-h - TileGeom.rows * Theme.gap) / TileGeom.rows;
+    // The switch row: Carry gets the most room (it carries a profile), Bedtime and On a Call share the rest.
+    property <length> sw-w: (root.width - 28px - 2 * Theme.gap) / 3;
+    function switch-on(id: string) -> bool {
+        id == "carry" ? School.carry-mode != "off" : id == "bedtime" ? Pack.bedtime : id == "call" ? Pack.in-call : false
+    }
+    function switch-state(id: string) -> string {
+        id == "carry" ? (
+            School.carry-mode == "school" ? (Pack.travel-mode ? "School · Travel" : "School")
+            : School.carry-mode == "carry" ? (Pack.travel-mode ? "Carry · Travel" : "Carry · " + School.battery-pct + "%")
+            : Pack.travel-mode ? "Off · Travel on"
+            : "Off · " + (Pack.carry-profile == "carry" ? "Carry" : "School"))
+        : root.switch-on(id) ? "On" : "Off"
+    }
+    SlideTitle {
+        x: 16px;
+        y: Theme.header-y;
+        width: root.width - 32px;
+        height: Theme.header-h;
+        icon: IconPaths.grid;
+        title: "Tools / Info";
+    }
+    // Knob: scroll the grid; at either end it moves to the previous / next slide (the slides loop).
+    property <int> knob-seq: Pack.knob-scroll-seq;
+    changed knob-seq => {
+        if root.active {
+            if Pack.knob-scroll-delta < 0 && flick.content-y >= -0.5px {
+                Pack.slide = mod(Pack.slide - 1 + Pack.slide-count, Pack.slide-count);
+            } else if Pack.knob-scroll-delta > 0 && flick.content-y <= flick.height - flick.content-height + 0.5px {
+                Pack.slide = mod(Pack.slide + 1, Pack.slide-count);
+            } else {
+                flick.content-y = max(min(0px, flick.height - flick.content-height), min(0px, flick.content-y - Pack.knob-scroll-delta * (root.th + Theme.gap)));
+            }
+        }
+    }
+    flick := KnobFlick {
+        x: 14px;
+        y: Theme.content-y;
+        width: root.width - 28px;
+        height: root.area-h;
+        step: root.th + Theme.gap;
+        active: false;
+        content-height: TileGeom.switch-h + Theme.gap + grid.height;
+        for t[i] in Tools.switch-tiles: Tile {
+            x: i * (root.sw-w + Theme.gap);
+            y: 0px;
+            width: root.sw-w;
+            height: TileGeom.switch-h;
+            kind: "switch";
+            split: t.id == "carry";
+            icon: t.id == "carry" && (School.carry-mode == "carry" || (School.carry-mode == "off" && Pack.carry-profile == "carry")) ? SIcons.suitcase : t.icon;
+            label: t.label;
+            state: root.switch-state(t.id);
+            on: root.switch-on(t.id);
+            // Carry: the pill switches the default profile on (or the running one off), the rest opens the Carry panel.
+            switched => { Tools.open-tool(t.id); }
+            tapped => { Tools.open-tool(t.id == "carry" ? "carry_panel" : t.id); }
+        }
+        grid := LaunchGrid {
+            x: 0px;
+            y: TileGeom.switch-h + Theme.gap;
+            width: parent.width;
+            tiles: Tools.main-tiles;
+            tw: root.tw;
+            th: root.th;
+        }
+    }
+}
+
+// The System folder: the same tiles in a second grid, with a back button (to the Tools / Info slide).
+component SystemFolder inherits Rectangle {
+    property <length> tw: (root.width - 28px - (TileGeom.cols - 1) * Theme.gap) / TileGeom.cols;
+    property <length> th: (root.height - Theme.content-y - Theme.dots-h - TileGeom.switch-h - TileGeom.rows * Theme.gap) / TileGeom.rows;
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: IconPaths.settings;
+        title: "System";
+        back => { Tools.back(); }
+    }
+    LaunchGrid {
+        x: 14px;
+        y: Theme.content-y;
+        width: root.width - 28px;
+        tiles: Tools.system-tiles;
+        tw: root.tw;
+        th: root.th;
+    }
+}
+
+export component DesktopDialog inherits Rectangle {
+    // Fades in, the card rising into place (instant with animations off).
+    property <bool> shown: false;
+    init => { root.shown = true; }
+    background: root.shown ? #000000b8 : #00000000;
+    animate background { duration: Theme.dur-enter; easing: Theme.ease-out; }
+    TouchArea { }
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2 + (root.shown ? 0px : Theme.enter-rise);
+        opacity: root.shown ? 1.0 : 0.0;
+        animate y, opacity { duration: Theme.dur-enter; easing: Theme.ease-out; }
+        width: min(parent.width - 40px, 400px);
+        height: 196px;
+        border-radius: Theme.radius;
+        background: Theme.card-bg-solid;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        VerticalLayout {
+            padding: 14px;
+            spacing: 8px;
+            Text {
+                text: "Switch to Desktop Mode?";
+                font-family: Theme.font-display;
+                font-size: Theme.text-lg;
+                font-weight: 800;
+                color: Theme.fg;
+            }
+            Text {
+                text: "This stops the HomePod app and gives you the normal desktop. Alarms, music and the voice assistant stop until you start it again.";
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm + 0.5px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "The way back: run  homepod-start  in a terminal or over SSH. There is no button for it on this screen.";
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm + 0.5px;
+                font-weight: 700;
+                color: Theme.accent;
+                wrap: word-wrap;
+            }
+            if Tools.desktop-note != "": Text {
+                text: Tools.desktop-note;
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 700;
+                color: #ff8a80;
+                wrap: word-wrap;
+            }
+            Rectangle { vertical-stretch: 1; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                height: 30px;
+                PillButton { text: "Cancel"; clicked => { Tools.desktop-confirm = false; Tools.desktop-note = ""; } }
+                PillButton { text: "Switch to Desktop Mode"; danger: true; clicked => { Tools.desktop-go(); } }
+            }
+        }
+    }
+}
+
+export component ToolsView inherits Rectangle {
+    background: Theme.night-mode ? Theme.night-bg : @linear-gradient(180deg, #10150e 0%, #182016 100%);
+    TouchArea { }
+    if Tools.tool == "" && Tools.folder == "system": SystemFolder { }
+    if Tools.tool == "cheats": CheatSlide { tool: true; active: true; back => { Tools.back(); } }
+    if Tools.tool == "markets": MarketsSlide { tool: true; active: true; back => { Tools.back(); } }
+    if Tools.tool == "stats": Rectangle {
+        ToolHeader {
+            x: 14px;
+            y: Theme.header-y;
+            width: root.width - 28px;
+            icon: IconPaths.bolt;
+            title: "System Info";
+            note: stats.summary;
+            back => { Tools.back(); }
+        }
+        stats := StatsCard {
+            x: 14px;
+            y: Theme.content-y;
+            width: root.width - 28px;
+            height: root.height - self.y - 14px;
+        }
+    }
+    if Tools.tool == "terminal": TerminalView { }
+    if Tools.tool == "tunnels": TunnelsView { }
+    if Tools.tool == "cinema": CinemaView { }
+    if Tools.tool == "usbimport": ImportView { }
+    if Tools.tool == "usb": UsbView { }
+    if Tools.tool == "selftest": SelfTestScreen { }
+    if Tools.tool == "health": HealthScreen { }
+    if Tools.tool == "hotspot": HotspotView { }
+    if Tools.tool == "mixer": MixerView { }
+    if Tools.tool == "alarms": AlarmsView { }
+    if Tools.tool == "meetings": Rectangle {
+        ToolHeader {
+            x: 14px;
+            y: Theme.header-y;
+            width: root.width - 28px;
+            icon: IconPaths.chat;
+            title: "Meetings";
+            back => { Tools.back(); }
+        }
+        MeetingHistory {
+            x: 14px;
+            y: Theme.content-y;
+            width: root.width - 28px;
+            height: root.height - self.y - 14px;
+        }
+    }
+}
+
+// The video player owns the screen: plain black, nothing animates.
+export component HandoverView inherits Rectangle {
+    background: #000000;
+    TouchArea { }
+    Text {
+        text: "Playing on screen";
+        font-family: Theme.font-body;
+        font-size: Theme.text-lg;
+        font-weight: 600;
+        color: #777777;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

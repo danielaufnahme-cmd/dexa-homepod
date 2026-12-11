@@ -1,0 +1,250 @@
+// Study Hub screen building blocks: the content blocks a hub screen is drawn from, tinted rules and tick boxes.
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { HubBlockUi, SIcons, School } from "schoolstate.slint";
+import { Tint } from "study_widgets.slint";
+import { Theme } from "theme.slint";
+
+// A tinted box with an icon and a label on top (exam hint, confused marker).
+component MarkBox inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <string> text;
+    in property <color> tint;
+    border-radius: Theme.radius-sm;
+    background: root.tint.with-alpha(0.13);
+    border-width: 1px;
+    border-color: root.tint.with-alpha(0.6);
+    VerticalLayout {
+        padding: 8px;
+        padding-left: 10px;
+        spacing: 3px;
+        HorizontalLayout {
+            spacing: 5px;
+            alignment: start;
+            VecIcon {
+                icon-size: 13px;
+                path-data: root.icon;
+                even-odd: true;
+                icon-color: root.tint;
+            }
+            Text {
+                text: root.label;
+                font-family: Theme.font-body;
+                font-size: Theme.text-xs + 2px;
+                font-weight: 800;
+                color: root.tint;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: root.text;
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 600;
+            color: Theme.fg;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// A tinted line with an icon in front (right / wrong, callout).
+component TintLine inherits Rectangle {
+    in property <string> icon;
+    in property <string> text;
+    in property <color> tint;
+    // A plain status line (no box): feedback under quiz options, so it never looks like one more answer.
+    in property <bool> plain: false;
+    border-radius: Theme.radius-sm;
+    background: root.plain ? transparent : root.tint.with-alpha(0.14);
+    border-width: root.plain ? 0px : 1px;
+    border-color: root.tint.with-alpha(0.5);
+    HorizontalLayout {
+        padding: root.plain ? 2px : 7px;
+        padding-left: root.plain ? 2px : 9px;
+        spacing: 7px;
+        VerticalLayout {
+            alignment: start;
+            VecIcon {
+                icon-size: 14px;
+                path-data: root.icon;
+                even-odd: true;
+                icon-color: root.tint;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.text;
+            font-family: Theme.font-body;
+            font-size: root.plain ? Theme.text-sm + 2px : Theme.text-md;
+            font-weight: 600;
+            color: root.plain ? Theme.fg-muted : Theme.fg;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component HubBlockView inherits VerticalLayout {
+    in property <HubBlockUi> b;
+    // Drill / mock exam: earlier results are plain lines, not boxes like the answer options.
+    in property <bool> quiz: false;
+    property <[string]> letters: ["A", "B", "C", "D", "E", "F", "G", "H"];
+    if root.b.kind == "text": Text {
+        text: root.b.text;
+        font-family: Theme.font-body;
+        font-size: Theme.text-md;
+        font-weight: 500;
+        color: Theme.fg-soft;
+        wrap: word-wrap;
+    }
+    if root.b.kind == "heading": Text {
+        text: root.b.text;
+        font-family: Theme.font-display;
+        font-size: Theme.text-lg - 2.5px;
+        font-weight: 700;
+        color: Theme.accent;
+        wrap: word-wrap;
+    }
+    if root.b.kind == "question": Text {
+        text: root.b.text;
+        font-family: Theme.font-display;
+        font-size: Theme.text-lg - 3px;
+        font-weight: 700;
+        color: Theme.fg;
+        wrap: word-wrap;
+    }
+    if root.b.kind == "formula": Rectangle {
+        border-radius: Theme.radius-sm;
+        background: #00000070;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        HorizontalLayout {
+            padding: 8px;
+            padding-left: 11px;
+            Text {
+                text: root.b.text;
+                font-family: Theme.font-mono;
+                font-size: Theme.text-md + 3px;
+                color: Theme.ice-light;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if root.b.kind == "callout": TintLine {
+        icon: IconPaths.info;
+        text: root.b.text;
+        tint: Theme.accent;
+    }
+    if root.b.kind == "good": TintLine {
+        plain: root.quiz;
+        icon: IconPaths.check;
+        text: root.b.text;
+        tint: Tint.good;
+    }
+    if root.b.kind == "bad": TintLine {
+        plain: root.quiz;
+        icon: IconPaths.close;
+        text: root.b.text;
+        tint: Tint.bad;
+    }
+    if root.b.kind == "exam": MarkBox {
+        icon: SIcons.flame;
+        label: "LIKELY ON THE EXAM";
+        text: root.b.text;
+        tint: Tint.exam;
+    }
+    if root.b.kind == "confused": MarkBox {
+        icon: SIcons.question;
+        label: "CONFUSED HERE";
+        text: root.b.text;
+        tint: Tint.confused;
+    }
+    if root.b.kind == "option": Rectangle {
+        min-height: 30px;
+        border-radius: Theme.radius-sm;
+        background: opt.pressed ? Theme.accent.with-alpha(0.3) : Theme.card-bg;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        animate background { duration: Theme.dur-fast; }
+        opt := TouchArea { clicked => { School.hub-chip("opt:" + root.b.index); } }
+        HorizontalLayout {
+            padding: 6px;
+            padding-left: 8px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 9px;
+                    background: Theme.accent.with-alpha(0.2);
+                    Text {
+                        text: root.letters[root.b.index];
+                        font-family: Theme.font-display;
+                        font-size: Theme.text-sm;
+                        font-weight: 700;
+                        color: Theme.accent;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.b.text;
+                font-family: Theme.font-body;
+                font-size: Theme.text-md;
+                font-weight: 600;
+                color: Theme.fg;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if root.b.kind == "row": Rectangle {
+        min-height: 20px;
+        HorizontalLayout {
+            padding-top: 3px;
+            padding-bottom: 3px;
+            spacing: 8px;
+            for c[i] in root.b.cells: Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                preferred-width: 0px;
+                text: c;
+                font-family: Theme.font-mono;
+                font-size: Theme.text-sm + 2px;
+                color: i == 0 ? Theme.fg : Theme.fg-muted;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.hairline;
+        }
+    }
+}
+
+export component HubChipBtn inherits Rectangle {
+    in property <string> label;
+    callback tapped();
+    height: 30px;
+    width: t.preferred-width + 22px;
+    border-radius: 15px;
+    background: ta.pressed ? Theme.accent.with-alpha(0.4) : Theme.accent.with-alpha(0.14);
+    border-width: 1px;
+    border-color: Theme.accent.with-alpha(0.55);
+    animate background { duration: Theme.dur-fast; }
+    ta := TouchArea { clicked => { root.tapped(); } }
+    t := Text {
+        text: root.label;
+        font-family: Theme.font-body;
+        font-size: Theme.text-sm + 2px;
+        font-weight: 700;
+        color: Theme.fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

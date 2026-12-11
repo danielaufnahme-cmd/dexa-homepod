@@ -1,0 +1,369 @@
+// Full-screen music player: cover art, track info, seek bar and the transport controls.
+
+import { Theme } from "theme.slint";
+import { VecIcon, IconPaths } from "icons.slint";
+import { Pack } from "pack.slint";
+import { MeetingPill } from "extras.slint";
+
+component SeekBar inherits VerticalLayout {
+    in property <float> progress: 0.0;
+    in property <string> pos-text: "0:00";
+    in property <string> rem-text: "-0:00";
+    in property <bool> playing: false;
+    in property <color> pal-accent: #d99b5e;
+    in property <color> pal-text: #f2f4ee;
+    in property <color> pal-muted: #c4ccc0;
+    in property <length> bar-height: 8px;
+    callback seek(float);
+
+    private property <float> clamped: clamp(progress, 0.0, 1.0);
+    spacing: 4px;
+
+    // Theme.touch tall touch zone centered over the visible track
+    Rectangle {
+        height: Theme.touch - 8px;
+        width: 100%;
+
+        ta := TouchArea {
+            clicked => {
+                if self.width > 0px {
+                    root.seek(clamp(self.mouse-x / self.width, 0.0, 1.0));
+                }
+            }
+            moved => {
+                if self.pressed && self.width > 0px {
+                    root.seek(clamp(self.mouse-x / self.width, 0.0, 1.0));
+                }
+            }
+        }
+
+        // Track
+        Rectangle {
+            x: 0px;
+            y: (parent.height - bar-height) / 2;
+            width: parent.width;
+            height: bar-height;
+            border-radius: bar-height / 2;
+            background: pal-text.with-alpha(0.16);
+            clip: true;
+
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width * clamped;
+                height: parent.height;
+                border-radius: bar-height / 2;
+                background: pal-accent;
+                animate width { duration: Theme.dur-fast; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+                animate background { duration: Theme.dur-slow; easing: ease-in-out; }
+            }
+        }
+
+        // Thumb dot (subtly grows when pressed)
+        Rectangle {
+            private property <length> knob: ta.pressed ? (bar-height + 9px) : (bar-height + 6px);
+            width: knob;
+            height: knob;
+            border-radius: knob / 2;
+            x: clamp(parent.width * clamped - knob / 2, 0px, parent.width - knob);
+            y: (parent.height - knob) / 2;
+            background: pal-text;
+            border-width: 2px;
+            border-color: pal-accent;
+            animate x, width, height { duration: Theme.dur-fast; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+            animate border-color { duration: Theme.dur-slow; easing: ease-in-out; }
+        }
+    }
+
+    HorizontalLayout {
+        width: 100%;
+        Text {
+            text: root.pos-text;
+            font-family: Theme.font-body;
+            font-size: 13px;
+            font-weight: 600;
+            color: pal-muted;
+        }
+        Rectangle { horizontal-stretch: 1; height: 1px; }
+        Text {
+            text: root.rem-text;
+            font-family: Theme.font-body;
+            font-size: 13px;
+            font-weight: 600;
+            color: pal-muted;
+        }
+    }
+}
+
+component TopIconButton inherits Rectangle {
+    in property <string> icon-path;
+    in property <bool> active: false;
+    in property <length> icon-size: 20px;
+    in property <color> pal-surface;
+    in property <color> pal-accent;
+    in property <color> pal-text;
+    callback clicked();
+
+    width: 40px;
+    height: 40px;
+    border-radius: Theme.radius-sm;
+    background: active ? pal-accent.with-alpha(0.22) : pal-surface;
+    border-width: 1px;
+    border-color: active ? pal-accent.with-alpha(0.75) : pal-text.with-alpha(0.16);
+    animate background, border-color { duration: Theme.dur-fast; }
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    Rectangle { border-radius: parent.border-radius; background: ta.pressed ? pal-text.with-alpha(0.10) : transparent; }
+
+    ta := TouchArea {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: max(Theme.touch, parent.width);
+        height: max(Theme.touch, parent.height);
+        clicked => { root.clicked(); }
+    }
+    VecIcon {
+        icon-size: root.icon-size;
+        path-data: root.icon-path;
+        icon-color: active ? pal-accent : pal-text;
+    }
+}
+
+component TransportControls inherits HorizontalLayout {
+    in property <bool> playing: false;
+    in property <color> pal-bg;
+    in property <color> pal-accent;
+    in property <color> pal-text;
+    callback prev();
+    callback toggle-play();
+    callback next();
+
+    alignment: center;
+    spacing: 30px;
+
+    // Borderless Previous icon button
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 54px;
+            height: 54px;
+            border-radius: 27px;
+            background: prev-ta.pressed ? pal-text.with-alpha(0.10) : transparent;
+            animate background { duration: Theme.dur-press; }
+            transform-scale: prev-ta.pressed ? Theme.press-scale : 1.0;
+            animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+
+            prev-ta := TouchArea {
+                clicked => { root.prev(); }
+            }
+            VecIcon {
+                icon-size: 28px;
+                path-data: IconPaths.skip-prev;
+                icon-color: pal-text.with-alpha(0.88);
+            }
+        }
+    }
+
+    // True circular Play / Pause button
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 68px;
+            height: 68px;
+            border-radius: 34px;
+            background: play-ta.pressed ? pal-accent.brighter(0.12) : pal-accent;
+            animate background { duration: Theme.dur-press; }
+            transform-scale: play-ta.pressed ? Theme.press-scale : 1.0;
+            animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+
+            play-ta := TouchArea {
+                clicked => { root.toggle-play(); }
+            }
+            VecIcon {
+                icon-size: 30px;
+                path-data: root.playing ? IconPaths.pause : IconPaths.play;
+                icon-color: pal-bg;
+            }
+        }
+    }
+
+    // Borderless Next icon button
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 54px;
+            height: 54px;
+            border-radius: 27px;
+            background: next-ta.pressed ? pal-text.with-alpha(0.10) : transparent;
+            animate background { duration: Theme.dur-press; }
+            transform-scale: next-ta.pressed ? Theme.press-scale : 1.0;
+            animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+
+            next-ta := TouchArea {
+                clicked => { root.next(); }
+            }
+            VecIcon {
+                icon-size: 28px;
+                path-data: IconPaths.skip-next;
+                icon-color: pal-text.with-alpha(0.88);
+            }
+        }
+    }
+}
+
+export component FullPlayerView inherits Rectangle {
+    in property <string> title;
+    in property <string> artist;
+    in property <string> album;
+    in property <image> cover;
+    in property <bool> has-cover;
+    in property <bool> playing;
+    in property <float> progress;
+    in property <string> pos-text: "0:00";
+    in property <string> rem-text: "-0:00";
+    in property <string> dur-text: "0:00";
+
+    // Colours: main.slint passes the app theme (dark + amber accent), not the cover palette
+    in property <color> pal-bg: #141a12;
+    in property <color> pal-surface: #1f281c;
+    in property <color> pal-accent: #d99b5e;
+    in property <color> pal-text: #f2f4ee;
+    in property <color> pal-muted: #c4ccc0;
+
+    // Album art side (a square on the left) and where the right column starts; the status lane in
+    // main.slint lines up with the right column.
+    out property <length> art: min(root.height - 48px, root.width * 0.48);
+    out property <length> art-right: 24px + root.art + 34px;
+
+    callback minimize();
+    callback seek(float);
+    callback prev-track();
+    callback toggle-play();
+    callback next-track();
+
+    background: pal-bg;
+    animate background { duration: Theme.dur-slow; easing: ease-in-out; }
+
+    // Subtle atmospheric vertical sheen
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(180deg, pal-accent.with-alpha(0.12) 0%, transparent 48%, #000000.with-alpha(0.24) 100%);
+    }
+
+    // Swallow background touches so underlying screen isn't clicked
+    TouchArea { }
+
+    // Centered Cover + Full-Width Seek Bar + Playback Controls
+    Rectangle {
+        x: 0px;
+
+        // Meeting recorder pill (top of the right column, clear of the cover and the buttons)
+        if Pack.meeting-recording || Pack.meeting-summarizing: MeetingPill {
+            x: root.art-right;
+            y: 21px;
+        }
+
+        // Top-right Minimize button
+        TopIconButton {
+            x: root.width - 58px;
+            y: 16px;
+            icon-path: IconPaths.chevron-down;
+            icon-size: 24px;
+            pal-surface: root.pal-surface;
+            pal-accent: root.pal-accent;
+            pal-text: root.pal-text;
+            clicked => { root.minimize(); }
+        }
+
+        // Left: the album art, as large as the screen allows (concentric 12 px radius)
+        Rectangle {
+            x: 24px;
+            y: (root.height - self.height) / 2;
+            width: root.art;
+            height: root.art;
+            border-radius: Theme.radius;
+            background: pal-surface;
+            border-width: 1.5px;
+            border-color: pal-text.with-alpha(0.18);
+            clip: true;
+
+            if !has-cover: VecIcon {
+                icon-size: 72px;
+                path-data: IconPaths.music-note;
+                icon-color: pal-accent;
+            }
+            if has-cover: Image {
+                width: 100%;
+                height: 100%;
+                source: root.cover;
+                image-fit: ImageFit.cover;
+            }
+        }
+
+        // Right: title, artist and album, the seek bar and the transport controls
+        VerticalLayout {
+            x: root.art-right;
+            y: 64px;
+            width: root.width - root.art-right - 28px;
+            height: root.height - 64px - 22px;
+            alignment: center;
+            spacing: 0px;
+
+            Text {
+                text: root.title != "" ? root.title : "Not Playing";
+                font-family: Theme.font-display;
+                font-size: 30px;
+                font-weight: 800;
+                letter-spacing: -0.5px;
+                color: pal-text;
+                wrap: word-wrap;
+                overflow: elide;
+                max-height: 76px;
+            }
+            Rectangle { height: 6px; }
+            Text {
+                text: root.artist;
+                font-family: Theme.font-body;
+                font-size: 19px;
+                font-weight: 600;
+                color: pal-muted;
+                overflow: elide;
+            }
+            if root.album != "": Text {
+                text: root.album;
+                font-family: Theme.font-body;
+                font-size: 15px;
+                font-weight: 500;
+                color: pal-muted.with-alpha(0.75);
+                overflow: elide;
+            }
+
+            Rectangle { height: 26px; }
+
+            SeekBar {
+                progress: root.progress;
+                pos-text: root.pos-text;
+                rem-text: root.rem-text;
+                playing: root.playing;
+                pal-accent: root.pal-accent;
+                pal-text: root.pal-text;
+                pal-muted: root.pal-muted;
+                bar-height: 8px;
+                seek(f) => { root.seek(f); }
+            }
+
+            Rectangle { height: 18px; }
+
+            TransportControls {
+                playing: root.playing;
+                pal-bg: root.pal-bg;
+                pal-accent: root.pal-accent;
+                pal-text: root.pal-text;
+                prev => { root.prev-track(); }
+                toggle-play => { root.toggle-play(); }
+                next => { root.next-track(); }
+            }
+        }
+    }
+}

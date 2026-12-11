@@ -1,0 +1,81 @@
+<!-- School & Learning: school mode, Carry Modes, class recorder, Study Hub -->
+<section id="tab-school" class="stack" hidden>
+  <div class="card">
+    <h2>School mode</h2>
+    <p>Dexa stays silent at school: no sound, no wake word. Notes and typed questions still work.</p>
+    <div class="row"><span class="label">School mode<small id="sc_mode_note"></small></span><label class="switch"><input id="sc_mode" type="checkbox" aria-label="School mode"><span></span></label></div>
+    <div class="row"><span class="label">Allow sound at school<small id="sc_muted"></small></span><label class="switch"><input id="sc_sound" type="checkbox" aria-label="Allow sound at school"><span></span></label></div>
+  </div>
+  <div class="card">
+    <h2>Carry modes</h2>
+    <p>School Carry Mode keeps Dexa alive in a backpack and wakes in under half a second. Carry Mode is for trips.</p>
+    <div class="row"><span class="label">School Carry Mode</span><label class="switch"><input id="sc_carry_school" type="checkbox" aria-label="School Carry Mode"><span></span></label></div>
+    <div class="row"><span class="label">Carry Mode</span><label class="switch"><input id="sc_carry_carry" type="checkbox" aria-label="Carry Mode"><span></span></label></div>
+    <div id="sc_carry_live" hidden>
+      <div class="tiles" id="sc_tiles"></div>
+      <div class="row"><span class="label">Pre-trip charge<small id="sc_pretrip_note"></small></span><label class="switch"><input id="sc_pretrip" type="checkbox" aria-label="Pre-trip charge"><span></span></label></div>
+      <div class="row"><span class="label">Power bank (USB-A)<small id="sc_usb_note"></small></span><label class="switch"><input id="sc_usb" type="checkbox" aria-label="Power bank switch"><span></span></label></div>
+      <div class="row"><span class="label">Sunlight boost</span><label class="switch"><input id="sc_sun" type="checkbox" aria-label="Sunlight boost"><span></span></label></div>
+      <div class="row"><span class="label">Offline first</span><label class="switch"><input id="sc_offline" type="checkbox" aria-label="Offline first"><span></span></label></div>
+      <div class="row"><span class="label">Audio with the screen off</span><label class="switch"><input id="sc_sao" type="checkbox" aria-label="Audio with the screen off"><span></span></label></div>
+      <div class="row"><span class="label">Hotel Wi-Fi router<small id="sc_hotel_note"></small></span><label class="switch"><input id="sc_hotel" type="checkbox" aria-label="Hotel Wi-Fi router"><span></span></label></div>
+      <div class="row"><span class="label">Privacy lock</span><label class="switch"><input id="sc_priv" type="checkbox" aria-label="Privacy lock"><span></span></label></div>
+      <div class="row"><span class="label">Keep Wi-Fi on</span><label class="switch"><input id="sc_keepwifi" type="checkbox" aria-label="Keep Wi-Fi on"><span></span></label></div>
+      <p class="note" id="sc_carry_note"></p>
+    </div>
+    <h3>Battery saver plan</h3>
+    <div class="empty" id="sc_plan_none">No plan yet.</div>
+    <p class="note" id="sc_plan"></p>
+  </div>
+  <div class="card">
+    <h2>Class recorder</h2>
+    <p>Records the lesson and writes a Cornell note afterwards. The ❓ button marks the spot you did not understand.</p>
+    <div class="actions">
+      <input id="sc_subject" type="text" maxlength="80" placeholder="Subject (empty = from the timetable)" aria-label="Subject" autocomplete="off">
+      <button class="btn primary" id="sc_rec" type="button">Start recording</button>
+      <button class="btn quiet" id="sc_confused" type="button" aria-label="Confused here">❓ Confused here</button>
+    </div>
+    <p class="note" id="sc_rec_state"></p>
+  </div>
+  <div class="card">
+    <h2>Exams &amp; notes</h2>
+    <h3>Exam bundles</h3>
+    <div class="empty" id="sc_bundles_none" hidden>No exams in the calendar.</div>
+    <div class="list" id="sc_bundles"></div>
+    <h3>Add to calendar?</h3>
+    <div class="empty" id="sc_props_none" hidden>Nothing announced in class.</div>
+    <div class="list" id="sc_props"></div>
+    <h3>Notes</h3>
+    <div class="empty" id="sc_notes_none" hidden>No class notes yet.</div>
+    <div class="list" id="sc_notes"></div>
+    <div id="sc_note_view" hidden>
+      <div class="actions"><b id="sc_note_title"></b><button class="btn quiet" id="sc_note_close" type="button">Close note</button></div>
+      <div class="out" id="sc_note_body"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Ask Dexa</h2>
+    <p>Answers appear here, never aloud at school.</p>
+    <div class="actions">
+      <input id="sc_ask" type="text" maxlength="2000" placeholder="Ask about your classes or any school question" aria-label="Ask Dexa" autocomplete="off">
+      <button class="btn primary" id="sc_ask_go" type="button">Ask</button>
+    </div>
+    <h3>Study tools</h3>
+    <div class="chips" id="sc_tiles_hub"></div>
+    <div class="out" id="sc_hub_title"></div>
+    <div class="out" id="sc_hub_blocks"></div>
+    <div class="chips" id="sc_hub_chips"></div>
+    <div class="actions" id="sc_hub_actions" hidden>
+      <input id="sc_hub_in" type="text" maxlength="2000" placeholder="Your answer" aria-label="Answer for the open tool" autocomplete="off" hidden>
+      <button class="btn" id="sc_hub_send" type="button" hidden>Send</button><button class="btn quiet" id="sc_hub_close" type="button">Close</button></div>
+  </div>
+  <div class="card">
+    <h2>Ask my classes</h2>
+    <div class="actions">
+      <input id="sc_q" type="search" maxlength="200" placeholder="Search all your notes" aria-label="Search my classes" autocomplete="off">
+      <button class="btn" id="sc_q_go" type="button">Search</button>
+    </div>
+    <div class="empty" id="sc_q_none" hidden>Nothing found.</div>
+    <div class="list" id="sc_q_hits"></div>
+  </div>
+</section>

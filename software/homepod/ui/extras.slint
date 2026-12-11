@@ -1,0 +1,366 @@
+// Views of the 24-feature pack: Wi-Fi setup card, photo-frame slideshow,
+// mirror, break nudge banner and touch test.
+
+import { FieldLabel, PackButton } from "packwidgets.slint";
+import { IconPaths, VecIcon } from "icons.slint";
+import { Pack } from "pack.slint";
+import { Theme } from "theme.slint";
+import { WeatherIcon } from "faces.slint";
+import { LaneBanner } from "overlays.slint";
+// #1 Wi-Fi setup card (hotspot QR + credentials + steps).
+export component WifiSetupCard inherits Rectangle {
+    background: Theme.night-mode
+        ? Theme.night-bg
+        : @linear-gradient(180deg, #10150e 0%, #182016 100%);
+
+    TouchArea { }
+
+    HorizontalLayout {
+        padding: 20px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        spacing: 20px;
+
+        // QR tile
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 176px;
+                height: 176px;
+                border-radius: Theme.radius;
+                background: #f6f7f2;
+
+                if Pack.wifi-has-qr: Image {
+                    x: 10px;
+                    y: 10px;
+                    width: parent.width - 20px;
+                    height: parent.height - 20px;
+                    source: Pack.wifi-qr;
+                    image-fit: contain;
+                    image-rendering: pixelated;
+                }
+                if !Pack.wifi-has-qr: Text {
+                    width: parent.width - 24px;
+                    text: "Join the network by name";
+                    font-family: Theme.font-body;
+                    font-size: 14.5px;
+                    font-weight: 600;
+                    color: #3a4636;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            spacing: 3px;
+
+            Text {
+                text: "Wi-Fi setup";
+                font-family: Theme.font-display;
+                font-size: 22px;
+                font-weight: 800;
+                letter-spacing: -0.3px;
+                color: Theme.fg;
+            }
+            Rectangle { height: 8px; }
+            FieldLabel { text: "NETWORK"; }
+            Text {
+                text: Pack.wifi-ssid;
+                font-family: Theme.font-display;
+                font-size: 17px;
+                font-weight: 700;
+                color: Theme.fg;
+                overflow: elide;
+            }
+            Rectangle { height: 5px; }
+            FieldLabel { text: "PASSWORD"; }
+            Text {
+                text: Pack.wifi-password != "" ? Pack.wifi-password : "No password";
+                font-family: Theme.font-display;
+                font-size: 17px;
+                font-weight: 700;
+                color: Theme.night-mode ? Theme.night-accent : Theme.accent;
+                overflow: elide;
+            }
+            Rectangle { height: 10px; }
+            for step[i] in [
+                "Join " + (Pack.wifi-ssid != "" ? Pack.wifi-ssid : "HomePod-Setup"),
+                "Open " + Pack.wifi-url,
+                "Pick your Wi-Fi",
+            ]: HorizontalLayout {
+                height: 21px;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 17px;
+                        height: 17px;
+                        border-radius: 8.5px;
+                        background: Theme.fg.with-alpha(0.12);
+                        Text {
+                            text: i + 1;
+                            font-family: Theme.font-display;
+                            font-size: 12px;
+                            font-weight: 700;
+                            color: Theme.fg;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    text: step;
+                    font-family: Theme.font-body;
+                    font-size: 14.5px;
+                    font-weight: 600;
+                    color: Theme.fg-muted;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+}
+
+// #8 Photo frame slideshow: two layers cross-fade; corner clock + weather badge. Any touch exits.
+export component SlideshowView inherits Rectangle {
+    in property <string> clock-time;
+    in property <string> clock-ampm;
+    in property <string> clock-date;
+    in property <int> weather-icon;
+    in property <string> weather-temp;
+    callback exit();
+
+    background: #000000;
+
+    Image {
+        width: 100%;
+        height: 100%;
+        source: Pack.slide-a;
+        image-fit: cover;
+        opacity: Pack.slide-front-b ? 0.0 : 1.0;
+        animate opacity { duration: Theme.animations-enabled ? 1200ms : 0ms; easing: ease-in-out; }
+    }
+    Image {
+        width: 100%;
+        height: 100%;
+        source: Pack.slide-b;
+        image-fit: cover;
+        opacity: Pack.slide-front-b ? 1.0 : 0.0;
+        animate opacity { duration: Theme.animations-enabled ? 1200ms : 0ms; easing: ease-in-out; }
+    }
+    // Night mode keeps the warm dim look over photos
+    if Theme.night-mode: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #180707a6;
+    }
+    // Bottom scrim so the corner clock stays readable on bright photos
+    Rectangle {
+        x: 0px;
+        y: parent.height - 110px;
+        width: parent.width;
+        height: 110px;
+        background: @linear-gradient(180deg, #00000000 0%, #000000b8 100%);
+    }
+
+    VerticalLayout {
+        x: 20px;
+        y: parent.height - 74px;
+        width: parent.width / 2;
+        height: 58px;
+        alignment: end;
+        spacing: 0px;
+        Text {
+            text: root.clock-time + (root.clock-ampm != "" ? " " + root.clock-ampm : "");
+            font-family: Theme.font-display;
+            font-size: 34px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+            color: Theme.fg;
+        }
+        Text {
+            text: root.clock-date;
+            font-family: Theme.font-body;
+            font-size: 14px;
+            font-weight: 600;
+            color: Theme.fg-muted;
+        }
+    }
+
+    Rectangle {
+        x: parent.width - self.width - 20px;
+        y: parent.height - 46px;
+        width: badge.preferred-width;
+        height: 28px;
+        border-radius: Theme.radius-sm;
+        background: #0b0e0ab8;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        badge := HorizontalLayout {
+            padding-left: 9px;
+            padding-right: 11px;
+            spacing: 6px;
+            VerticalLayout {
+                alignment: center;
+                WeatherIcon { kind: root.weather-icon; size: 18px; }
+            }
+            Text {
+                text: root.weather-temp;
+                font-family: Theme.font-display;
+                font-size: 15.5px;
+                font-weight: 700;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    TouchArea {
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.down {
+                root.exit();
+            }
+        }
+    }
+}
+
+// #12 Mirror: the camera picture, mirrored, full screen. A tap anywhere closes it.
+export component MirrorView inherits Rectangle {
+    callback close();
+    background: #000000;
+
+    if Pack.mirror-has-frame: Image {
+        width: 100%;
+        height: 100%;
+        source: Pack.mirror-frame;
+        image-fit: cover;
+    }
+    if !Pack.mirror-has-frame: Text {
+        text: "Starting camera…";
+        font-family: Theme.font-body;
+        font-size: 15.5px;
+        font-weight: 600;
+        color: Theme.fg-muted;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+}
+
+// Break nudge banner (the radar's desk break nudge) in the status lane: gentle, non-modal, tap or ✕ to dismiss.
+export component HealthBanner inherits LaneBanner {
+    callback dismiss();
+    icon: IconPaths.info;
+    icon-even-odd: true;
+    text: Pack.nudge-text;
+    closable: true;
+    tapped => { root.dismiss(); }
+    close => { root.dismiss(); }
+}
+
+// #25 Touch test: tap the 5 targets in turn; every tap is reported and drawn.
+export component TouchTestOverlay inherits Rectangle {
+    private property <[{x: float, y: float}]> targets: [
+        { x: 0.08, y: 0.12 }, { x: 0.92, y: 0.12 }, { x: 0.92, y: 0.88 }, { x: 0.08, y: 0.88 }, { x: 0.5, y: 0.5 },
+    ];
+    private property <float> t: animation-tick() / 1s;
+    background: #0b0e12;
+
+    TouchArea {
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.down {
+                Pack.touch-tap(self.mouse-x / self.width, self.mouse-y / self.height);
+            }
+        }
+    }
+
+    Text {
+        x: 0px;
+        y: 58px;
+        width: parent.width;
+        text: "Touch test";
+        font-family: Theme.font-display;
+        font-size: 19px;
+        font-weight: 800;
+        color: #f2f4ee;
+        horizontal-alignment: center;
+    }
+    Text {
+        x: 0px;
+        y: 86px;
+        width: parent.width;
+        text: Pack.touch-step >= 5 ? "All 5 targets hit" : "Tap target " + (Pack.touch-step + 1) + " of 5";
+        font-family: Theme.font-body;
+        font-size: 14.5px;
+        font-weight: 600;
+        color: #c4ccc0;
+        horizontal-alignment: center;
+    }
+    Text {
+        x: 0px;
+        y: 208px;
+        width: parent.width;
+        text: Pack.touch-last;
+        font-family: Theme.font-body;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #9eb097;
+        horizontal-alignment: center;
+    }
+
+    for tg[i] in root.targets: Rectangle {
+        private property <bool> done: i < Pack.touch-step;
+        private property <bool> current: i == Pack.touch-step;
+        x: parent.width * tg.x - 19px;
+        y: parent.height * tg.y - 19px;
+        width: 38px;
+        height: 38px;
+        border-radius: 19px;
+        border-width: 2px;
+        border-color: done ? #9fd4a3 : (current ? Theme.accent : #f2f4ee55);
+        background: done
+            ? #9fd4a340
+            : (current ? Theme.accent.with-alpha(Theme.animations-enabled ? 0.14 + 0.16 * (0.5 + 0.5 * sin(root.t * 240deg)) : 0.22) : transparent);
+
+        Rectangle { width: 14px; height: 2px; background: parent.border-color; }
+        Rectangle { width: 2px; height: 14px; background: parent.border-color; }
+    }
+
+    // Tap markers
+    for m in Pack.touch-marks: Rectangle {
+        x: parent.width * m.x - 4px;
+        y: parent.height * m.y - 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: #7fc8f8;
+    }
+
+    PackButton {
+        x: (parent.width - self.width) / 2;
+        y: 236px;
+        width: 132px;
+        height: 42px;
+        label: "Done";
+        primary: Pack.touch-step >= 5;
+        clicked => { Pack.touch-done(); }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Meeting recorder + summarizer: status pill, "Summary Ready" banner, summary overlay, history.
+// ---------------------------------------------------------------------------------------------
+
+export { MeetingPill, MeetingBanner, MeetingHistory } from "meeting_ui.slint";
+export { MeetingSummaryView } from "meeting_summary.slint";

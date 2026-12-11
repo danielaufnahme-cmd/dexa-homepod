@@ -1,0 +1,29 @@
+<!-- Travel board -->
+<section id="tab-travel" class="stack" hidden>
+  <div class="card">
+    <h2>Travel board</h2>
+    <div class="empty" id="tr_none" hidden>No trips yet. Flights and trains in your calendar show up here by themselves.</div>
+    <div class="list" id="tr_list"></div>
+  </div>
+  <div class="card">
+    <h2>Add a trip</h2>
+    <div class="row"><label class="label" for="tr_kind">Kind</label><select id="tr_kind"><option value="flight">Flight</option><option value="train">Train</option><option value="trip">Other trip</option></select></div>
+    <div class="row"><label class="label" for="tr_code">Flight or train number</label><input id="tr_code" type="text" maxlength="20" placeholder="FR1234" autocomplete="off"></div>
+    <div class="row"><label class="label" for="tr_dest">Destination</label><input id="tr_dest" type="text" maxlength="60" autocomplete="off"></div>
+    <div class="row"><label class="label" for="tr_origin">From</label><input id="tr_origin" type="text" maxlength="60" autocomplete="off"></div>
+    <div class="row"><label class="label" for="tr_depart">Departure</label><input id="tr_depart" type="datetime-local"></div>
+    <div class="actions"><button class="btn primary" id="tr_add" type="button">Add trip</button></div>
+  </div>
+  <div class="card">
+    <h2>Travel settings</h2>
+    <div class="row"><label class="label" for="ts_flight_buffer_min">Be at the airport before a flight (min)</label><input id="ts_flight_buffer_min" type="number" min="0" max="360"></div>
+    <div class="row"><label class="label" for="ts_train_buffer_min">Be at the station before a train (min)</label><input id="ts_train_buffer_min" type="number" min="0" max="180"></div>
+    <div class="row"><label class="label" for="ts_trip_buffer_min">Buffer for other trips (min)</label><input id="ts_trip_buffer_min" type="number" min="0" max="180"></div>
+    <div class="row"><label class="label" for="ts_travel_min">Way there without traffic (min)</label><input id="ts_travel_min" type="number" min="0" max="600"></div>
+    <div class="row"><label class="label" for="ts_rush_hour_extra_pct">Extra time in rush hour (%)</label><input id="ts_rush_hour_extra_pct" type="number" min="0" max="300"></div>
+    <div class="row"><label class="label" for="ts_heads_up_min">Heads-up before leaving (min)</label><input id="ts_heads_up_min" type="number" min="1" max="120"></div>
+    <div class="row"><span class="label">Speak the alerts<small>They always show on the screen</small></span><label class="switch"><input id="ts_speak" type="checkbox" aria-label="Speak the alerts"><span></span></label></div>
+    <div class="actions"><button class="btn primary" id="ts_save" type="button">Save settings</button></div>
+  </div>
+</section>
+

@@ -1,0 +1,69 @@
+// Status lane banners of the main window: the voice assistant, the break nudge, "Summary Ready" and "USB drive found".
+// The first, second and fourth share one look (LaneBanner) and drop in from the top edge, centred (over the full
+// player: in its right column).
+
+import { HealthBanner, MeetingBanner } from "extras.slint";
+import { UsbNotice } from "media_tools.slint";
+import { VoiceOverlay } from "overlays.slint";
+import { Pack } from "pack.slint";
+import { Theme } from "theme.slint";
+
+export component StatusBanners inherits Rectangle {
+    in property <length> banner-max-w;
+    in property <length> banner-x;
+    in property <length> lane-top;
+    in property <bool> player-shown;
+    in property <bool> voice-shown;
+    in property <int> voice-state;
+    in property <string> voice-heard-text;
+    in property <string> voice-answer-text;
+    in property <bool> nudge-shown;
+    in property <bool> meeting-banner-shown;
+    in property <bool> usb-notice-shown;
+    in property <bool> night-mode;
+
+    VoiceOverlay {
+        max-w: root.banner-max-w;
+        x: player-shown ? root.banner-x : (root.width - self.width) / 2;
+        y: voice-shown ? root.lane-top : -self.height - 8px;
+        opacity: voice-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity, y { duration: Theme.dur-enter; easing: Theme.ease-out; }
+
+        state: root.voice-state;
+        heard-text: root.voice-heard-text;
+        answer-text: root.voice-answer-text;
+        night-mode: root.night-mode;
+    }
+
+    // Break nudge of the radar (non-modal; tap or ✕ dismisses)
+    HealthBanner {
+        max-w: root.banner-max-w;
+        x: player-shown ? root.banner-x : (root.width - self.width) / 2;
+        y: nudge-shown ? root.lane-top : -self.height - 8px;
+        opacity: nudge-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity, y { duration: Theme.dur-enter; easing: Theme.ease-out; }
+        dismiss => { Pack.dismiss-nudge(); }
+    }
+
+    // "Summary Ready" banner (slides in from the top; Rust hides it again after 15 s)
+    MeetingBanner {
+        x: 14px;
+        y: meeting-banner-shown ? (Pack.listen-in ? 26px : 8px) : -56px;
+        width: root.width - 28px;
+        opacity: meeting-banner-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity, y { duration: Theme.dur-enter; easing: Theme.ease-out; }
+    }
+
+    // "USB drive found" with its Import button (status lane; never over the clock)
+    UsbNotice {
+        max-w: root.banner-max-w;
+        x: player-shown ? root.banner-x : (root.width - self.width) / 2;
+        y: usb-notice-shown ? root.lane-top : -self.height - 8px;
+        opacity: usb-notice-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity, y { duration: Theme.dur-enter; easing: Theme.ease-out; }
+    }
+}

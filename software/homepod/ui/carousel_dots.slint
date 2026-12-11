@@ -1,0 +1,43 @@
+// Carousel position strip: a dot per slide; the current slide shows its name instead (Home keeps a plain bar).
+
+import { Theme } from "theme.slint";
+
+export component CarouselDots inherits HorizontalLayout {
+    in property <[string]> slide-names;
+    in property <int> slide;
+    in property <bool> carousel-live;
+
+    alignment: center;
+    spacing: 6px;
+    opacity: root.carousel-live ? 1.0 : 0.0;
+    animate opacity { duration: Theme.dur-fast; }
+    for name[i] in root.slide-names: Rectangle {
+        private property <bool> current: i == root.slide;
+        private property <bool> named: self.current && i != 0;
+        width: self.named ? lbl.preferred-width : self.current ? 16px : 5px;
+        animate width { duration: Theme.dur-med; easing: Theme.ease-out; }
+        Rectangle {
+            y: (parent.height - 5px) / 2 + 1px;
+            height: 5px;
+            border-radius: 2.5px;
+            opacity: parent.named ? 0.0 : 1.0;
+            background: parent.current ? Theme.accent : Theme.fg.with-alpha(0.34);
+            animate background, opacity { duration: Theme.dur-med; }
+        }
+        lbl := Text {
+            x: 0px;
+            width: self.preferred-width;
+            height: parent.height;
+            text: name;
+            font-family: Theme.font-body;
+            font-size: Theme.text-xs;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            color: Theme.accent;
+            vertical-alignment: center;
+            opacity: parent.named ? 1.0 : 0.0;
+            animate opacity { duration: Theme.dur-med; }
+        }
+        clip: true;
+    }
+}

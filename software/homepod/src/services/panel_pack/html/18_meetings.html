@@ -1,0 +1,38 @@
+<!-- Summarized: meeting recorder -->
+<section id="tab-meetings" class="stack" hidden>
+  <div class="card">
+    <h2>Meeting recorder</h2>
+    <p>Hold the OK sign (or three fingers) in front of the camera for a moment to start or stop, tap the REC pill on the screen, or use this button. Recording is silent.</p>
+    <div class="actions">
+      <button class="btn" id="mt_toggle" type="button">Start recording</button>
+      <b id="mt_state"></b>
+    </div>
+    <div class="row">
+      <span class="label">Remove the audio after the summary<small>Keeps only the transcript and the summary</small></span>
+      <label class="switch"><input id="mt_delete_audio" type="checkbox" aria-label="Remove the audio after the summary"><span></span></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Summarized</h2>
+    <input id="mt_search" type="search" placeholder="Search summaries and transcripts" aria-label="Search meetings" style="width:100%">
+    <div class="empty" id="mt_none" hidden>No summaries yet.</div>
+    <div class="list" id="mt_list"></div>
+  </div>
+  <div class="card" id="mt_detail" hidden>
+    <h2 id="mt_title"></h2>
+    <p id="mt_meta"></p>
+    <div id="mt_body"></div>
+    <div class="actions">
+      <button class="btn" id="mt_copy" type="button">Copy Markdown</button>
+      <button class="btn quiet" id="mt_show_tr" type="button">Show transcript</button>
+      <button class="btn quiet" id="mt_delete" type="button">Delete</button>
+      <button class="btn quiet" id="mt_close" type="button">Close</button>
+    </div>
+    <div class="row">
+      <label class="label" for="mt_from">Rename a speaker</label>
+      <span><select id="mt_from" aria-label="Speaker to rename"></select> to <input id="mt_to" type="text" maxlength="40" placeholder="Dad" aria-label="New name"> <button class="btn quiet" id="mt_rename" type="button">Rename</button></span>
+    </div>
+    <pre id="mt_transcript" hidden style="white-space:pre-wrap;max-height:50vh;overflow:auto"></pre>
+  </div>
+</section>
+

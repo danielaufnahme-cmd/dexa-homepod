@@ -16,16 +16,16 @@ DEFAULT_WAV = Path("/home/daniel/Projects/dexa/assets/voices/dexa.wav")
 
 
 def default_secrets_path() -> Path:
-    """Resolve secrets.toml alongside HOMEPOT_CONFIG, /etc/homepot, or ~/.config/homepot."""
-    cfg_override = os.environ.get("HOMEPOT_CONFIG")
+    """Resolve secrets.toml alongside HOMEPOD_CONFIG, /etc/homepod, or ~/.config/homepod."""
+    cfg_override = os.environ.get("HOMEPOD_CONFIG")
     if cfg_override:
         return Path(cfg_override).expanduser().parent / "secrets.toml"
-    etc_cfg = Path("/etc/homepot/config.toml")
-    etc_sec = Path("/etc/homepot/secrets.toml")
+    etc_cfg = Path("/etc/homepod/config.toml")
+    etc_sec = Path("/etc/homepod/secrets.toml")
     if etc_cfg.exists() or etc_sec.exists():
         return etc_sec
     xdg = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config"))
-    return xdg / "homepot" / "secrets.toml"
+    return xdg / "homepod" / "secrets.toml"
 
 
 def read_toml_key(path: Path, key: str) -> str | None:
@@ -75,7 +75,7 @@ def upsert_secret(path: Path, key: str, value: str) -> None:
 
 def build_multipart(name: str, wav_path: Path) -> tuple[str, bytes]:
     """Construct multipart/form-data payload for ElevenLabs POST /v1/voices/add."""
-    boundary = f"----HomepotBoundary{uuid.uuid4().hex}"
+    boundary = f"----HomepodBoundary{uuid.uuid4().hex}"
     wav_bytes = wav_path.read_bytes()
     parts = [
         (
@@ -86,7 +86,7 @@ def build_multipart(name: str, wav_path: Path) -> tuple[str, bytes]:
         (
             f"--{boundary}\r\n"
             f'Content-Disposition: form-data; name="description"\r\n\r\n'
-            f"Dexa Homepot calm smart speaker voice\r\n"
+            f"Dexa HomePod calm smart speaker voice\r\n"
         ).encode("utf-8"),
         (
             f"--{boundary}\r\n"

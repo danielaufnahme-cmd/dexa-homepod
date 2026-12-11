@@ -1,0 +1,91 @@
+// Page 2: nine workspace tiles. Tap switches, a long press moves the focused window there.
+
+import { Theme } from "theme.slint";
+
+export component WorkspacesPage inherits Rectangle {
+    in property <bool> input-ok: true;
+    // Workspaces: ws-known = the compositor answered; ws-active 1..9 (0 = none); ws-windows = windows per workspace 1..9.
+    in property <bool> ws-known: false;
+    in property <int> ws-active: 0;
+    in property <[int]> ws-windows;
+
+    callback ws-event(int, bool);
+
+    // Controls that inject input are dimmed and disabled without /dev/uinput.
+    property <float> input-fade: input-ok ? 1.0 : 0.32;
+    animate input-fade { duration: 200ms; }
+
+    property <length> gap: 14px;
+    property <length> tw: (root.width - 16px - 2 * gap) / 3;
+    property <length> th: (root.height - 16px - 44px - 2 * gap) / 3;
+    for n[i] in [1, 2, 3, 4, 5, 6, 7, 8, 9]: tile := Rectangle {
+        // Held long enough for "move the window here" (same 600 ms as WORKSPACE_LONG_PRESS_MS in app/workspaces.rs).
+        property <bool> held: false;
+        property <bool> current: root.ws-known && root.ws-active == n;
+        property <int> windows: root.ws-known ? root.ws-windows[i] : 0;
+        x: 8px + mod(i, 3) * (parent.tw + parent.gap);
+        y: 8px + floor(i / 3) * (parent.th + parent.gap);
+        width: parent.tw;
+        height: parent.th;
+        opacity: root.input-fade;
+        border-radius: Theme.radius;
+        border-width: tile.current && !tile.held && !wt.pressed ? 2px : 1px;
+        border-color: tile.current ? Theme.accent : Theme.border;
+        background: tile.held ? Theme.good : wt.pressed ? Theme.accent : Theme.surface;
+        animate background, border-color { duration: 120ms; }
+        Timer {
+            interval: 600ms;
+            running: wt.pressed && !tile.held;
+            triggered => { tile.held = true; }
+        }
+        Text {
+            y: (parent.height - self.height) / 2 - 8px;
+            width: parent.width;
+            text: n;
+            color: wt.pressed || tile.held ? Theme.on-accent : (!root.ws-known || tile.current || tile.windows > 0) ? (tile.current ? Theme.accent : Theme.text) : Theme.faint.with-alpha(0.55);
+            font-family: Theme.font-display;
+            font-size: 76px;
+            horizontal-alignment: center;
+        }
+        // Status line: current / window count. Empty and "no data" tiles show nothing here.
+        if root.ws-known && !tile.held && !wt.pressed && (tile.current || tile.windows > 0): Text {
+            y: parent.height - 50px;
+            width: parent.width;
+            text: (tile.current ? "Current" : "") + (tile.current && tile.windows > 0 ? "  ·  " : "") + (tile.windows == 1 ? "1 window" : tile.windows > 1 ? tile.windows + " windows" : "");
+            color: tile.current ? Theme.accent : Theme.muted;
+            font-size: 20px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        if tile.held: Text {
+            y: parent.height - 50px;
+            width: parent.width;
+            text: "Move window here";
+            color: Theme.on-accent;
+            font-size: 21px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        wt := TouchArea {
+            enabled: root.input-ok;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    root.ws-event(n, true);
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.ws-event(n, false);
+                    tile.held = false;
+                }
+            }
+        }
+    }
+    Text {
+        y: parent.height - 44px;
+        width: parent.width;
+        height: 36px;
+        text: "Tap: go to workspace.   Hold: move the focused window there." + (root.ws-known ? "" : "   Workspace status unavailable.");
+        color: Theme.muted;
+        font-size: 21px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

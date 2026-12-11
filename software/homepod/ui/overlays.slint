@@ -1,0 +1,256 @@
+// Overlays: the lane banner base, voice overlay, captions card and toast pill. Modal overlays are in modal_overlays.slint.
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { Theme } from "theme.slint";
+import { Tools } from "toolstate.slint";
+
+// One look for every banner of the status lane at the top (voice, break nudge, USB drive): a slim
+// rounded bar with a tinted icon (or the voice wave), an optional small label, one or two lines of text,
+// optional trailing buttons (`@children`) and an optional close button (44 px hit area).
+export component LaneBanner inherits Rectangle {
+    in property <string> icon: "";
+    in property <bool> icon-even-odd: false;
+    // Voice state (1 listening, 2 thinking, 3 speaking, 4 error) draws the animated wave instead of the icon.
+    in property <int> wave: 0;
+    in property <color> tint: Theme.night-mode ? Theme.night-accent : Theme.accent;
+    in property <string> label: "";
+    in property <string> text: "";
+    in property <bool> closable: false;
+    // Widest the banner may get; it is as narrow as its content otherwise.
+    in property <length> max-w: 560px;
+    callback close();
+    callback tapped();
+
+    private property <float> t: root.wave > 0 && Theme.animations-enabled ? animation-tick() / 1s : 0.0;
+
+    width: min(root.max-w, row.preferred-width);
+    height: max(40px, row.preferred-height);
+    border-radius: Theme.radius;
+    background: Theme.night-mode ? #2a0c0cf7 : #1b2318f7;
+    border-width: 1px;
+    border-color: root.tint.with-alpha(0.45);
+    drop-shadow-blur: 12px;
+    drop-shadow-color: #00000066;
+
+    ta := TouchArea {
+        clicked => { root.tapped(); }
+    }
+
+    row := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: root.closable ? 2px : 16px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 10px;
+
+        if root.wave > 0: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                height: 18px;
+                spacing: 3px;
+                for phase in [0.0, 0.22, 0.48, 0.15, 0.38]: VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        private property <float> amp: root.wave == 1 || root.wave == 3
+                            ? (0.3 + 0.7 * abs(sin((root.t * 300deg) + phase * 360deg)))
+                            : (root.wave == 2 ? (0.3 + 0.3 * abs(sin((root.t * 140deg) + phase * 360deg))) : 0.3);
+                        width: 3px;
+                        height: 18px * self.amp;
+                        border-radius: 1.5px;
+                        background: root.tint;
+                    }
+                }
+            }
+        }
+        if root.wave == 0 && root.icon != "": VerticalLayout {
+            alignment: center;
+            VecIcon {
+                icon-size: 16px;
+                path-data: root.icon;
+                even-odd: root.icon-even-odd;
+                icon-color: root.tint;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            spacing: 1px;
+            if root.label != "": Text {
+                text: root.label;
+                font-family: Theme.font-body;
+                font-size: Theme.text-xs;
+                font-weight: 700;
+                letter-spacing: 1px;
+                color: root.tint;
+                overflow: elide;
+            }
+            if root.text != "": Text {
+                text: root.text;
+                font-family: Theme.font-body;
+                font-size: 14px;
+                font-weight: 600;
+                color: Theme.fg;
+                wrap: word-wrap;
+                overflow: elide;
+                max-height: 38px;
+            }
+        }
+        @children
+        if root.closable: Rectangle {
+            width: 36px;
+            close-ta := TouchArea {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: Theme.touch;
+                height: Theme.touch;
+                clicked => { root.close(); }
+            }
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: 14px;
+                background: close-ta.pressed ? Theme.press-tint : transparent;
+                animate background { duration: Theme.dur-press; }
+            }
+            VecIcon {
+                icon-size: 13px;
+                path-data: IconPaths.close;
+                icon-color: Theme.fg-muted;
+            }
+        }
+    }
+}
+
+// The voice assistant in the status lane (state: 0 idle, 1 listening, 2 thinking, 3 speaking, 4 error).
+export component VoiceOverlay inherits LaneBanner {
+    in property <int> state: 0;
+    in property <string> heard-text: "";
+    in property <string> answer-text: "";
+    in property <bool> night-mode: false;
+
+    wave: max(1, root.state);
+    tint: root.state == 4
+        ? (root.night-mode ? Theme.night-crimson : #ff8a80)
+        : (root.night-mode ? Theme.night-accent : Theme.accent);
+    label: root.state == 1 ? "LISTENING"
+        : root.state == 2 ? "THINKING"
+        : root.state == 3 ? "SPEAKING" + (Tools.answer-offline && root.answer-text != "" ? "  ·  OFFLINE ANSWER" : "")
+        : "ERROR" + (Tools.answer-offline && root.answer-text != "" ? "  ·  OFFLINE ANSWER" : "");
+    text: root.state == 3 || root.state == 4
+        ? (root.answer-text != "" ? root.answer-text : root.heard-text)
+        : root.heard-text;
+}
+
+// Dual-row Translator Captions card.
+export component CaptionsCard inherits Rectangle {
+    in property <string> original: "";
+    in property <string> translated: "";
+    in property <bool> night-mode: false;
+
+    height: col.preferred-height + 22px;
+    border-radius: Theme.radius;
+    background: night-mode ? #220808 : #182016;
+    border-width: 1.5px;
+    border-color: night-mode ? #ff7b5455 : #9eb09755;
+
+    col := VerticalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        padding-top: 11px;
+        padding-bottom: 11px;
+        spacing: 7px;
+
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                VecIcon {
+                    icon-size: 13px;
+                    path-data: IconPaths.translate;
+                    icon-color: Theme.accent;
+                }
+            }
+            Text {
+                text: "LIVE CAPTIONS";
+                font-family: Theme.font-body;
+                font-size: 11.5px;
+                font-weight: 700;
+                letter-spacing: 1.1px;
+                color: Theme.accent;
+                vertical-alignment: center;
+            }
+        }
+
+        if root.original != "": Text {
+            text: root.original;
+            font-family: Theme.font-body;
+            font-size: 14.5px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            wrap: word-wrap;
+            overflow: elide;
+            max-height: 36px;
+        }
+
+        if root.original != "" && root.translated != "": Rectangle {
+            height: 1px;
+            background: Theme.card-border;
+        }
+
+        if root.translated != "": Text {
+            text: root.translated;
+            font-family: Theme.font-display;
+            font-size: 16px;
+            font-weight: 700;
+            color: Theme.fg;
+            wrap: word-wrap;
+            overflow: elide;
+            max-height: 58px;
+        }
+    }
+}
+
+// Transient floating Toast pill.
+export component ToastPill inherits Rectangle {
+    in property <string> text: "";
+    in property <bool> night-mode: false;
+    // The small corner toast (the knob HUD keeps the larger pill).
+    in property <bool> compact: false;
+    // Widest the pill may get (the status lane shares the row with other pills).
+    in property <length> max-w: root.compact ? 300px : 420px;
+
+    width: min(root.max-w, row.preferred-width + (root.compact ? 18px : 28px));
+    height: root.compact ? 24px : 36px;
+    border-radius: root.compact ? Theme.radius-sm : Theme.radius;
+    background: night-mode ? #2f0d0df5 : #f2f4eef5;
+    border-width: 1px;
+    border-color: night-mode ? #ff7b5477 : #19201729;
+
+    row := HorizontalLayout {
+        padding-left: root.compact ? 9px : 14px;
+        padding-right: root.compact ? 9px : 14px;
+        spacing: root.compact ? 6px : 8px;
+        alignment: center;
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: root.compact ? 5px : 7px;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: night-mode ? Theme.night-accent : Theme.navy;
+            }
+        }
+        Text {
+            text: root.text;
+            font-family: Theme.font-body;
+            font-size: root.compact ? 12px : 14.5px;
+            font-weight: 700;
+            color: night-mode ? Theme.night-accent : Theme.navy;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}

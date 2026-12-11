@@ -49,17 +49,30 @@ module rosette_washer() {
     }
 }
 
-// knurled thumb knob with a captive M4 nut (part frame of block B)
+// thumb knob (lock) with a captive M4 nut, part frame of block B.  v3: barrel-sized,
+// fine flutes, closed outer end; the nut sits in the inner face against B1.
 module knob() difference() {
-    x1 = seg_B1[0];
+    x0 = seg_B1[0] - knob_t; x1 = seg_B1[0];
     union() {
-        xcyl([L, T], x1 - knob_t, x1, knob_d - 1.2);
-        for (i = [0 : 17]) translate([x1 - knob_t, L, T]) rotate([i * 20, 0, 0])
-            translate([0, 0, knob_d / 2 - 0.9]) rotate([0, 90, 0]) cylinder(d = 1.6, h = knob_t, $fn = 12);
+        xcyl([L, T], x0 + 0.8, x1, knob_d);
+        translate([x0, L, T]) rotate([0, 90, 0]) cylinder(d1 = knob_d - 1.6, d2 = knob_d, h = 0.81);   // soft end
     }
-    xcyl([L, T], x1 - knob_t - 1, x1 + 1, rod_d);
-    translate([x1 - knob_t - 0.01, L, T]) rotate([0, 90, 0]) cylinder(d = 8.1, h = 3.4, $fn = 6);   // M4 nut
+    for (i = [0 : 23]) translate([x0 - 1, L, T]) rotate([i * 15, 0, 0])
+        translate([0, 0, knob_d / 2 + 0.25]) rotate([0, 90, 0]) cylinder(d = 1.3, h = knob_t + 2, $fn = 10);
+    xcyl([L, T], x0 + knob_end, x1 + 1, rod_d);
+    translate([x1 - 3.4, L, T]) rotate([0, 90, 0]) cylinder(d = 8.1, h = 3.41, $fn = 6);   // M4 nut
 }
+// plain end cap on the right end of the rod (captive M4 nut, closed outer end)
+module rod_cap() difference() {
+    x0 = seg_B3[1]; x1 = seg_B3[1] + cap_t;
+    union() {
+        xcyl([L, T], x0, x1 - 0.8, knob_d);
+        translate([x1 - 0.81, L, T]) rotate([0, 90, 0]) cylinder(d1 = knob_d, d2 = knob_d - 1.6, h = 0.81);
+    }
+    xcyl([L, T], x0 - 1, x1 - knob_end, rod_d);
+    translate([x0 - 0.01, L, T]) rotate([0, 90, 0]) cylinder(d = 8.1, h = 3.41, $fn = 6);
+}
+rod_x = [seg_B1[0] - knob_t + knob_end + 0.4, seg_B3[1] + cap_t - knob_end - 0.4];   // M4 rod ends
 
 // holes common to the hinge of a block
 module rod_hole(segs) for (s = segs) xcyl([L, T], s[0] - 1, s[1] + 1, rod_d);

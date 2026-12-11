@@ -1,0 +1,17 @@
+<!-- Deliveries -->
+<section id="tab-parcels" class="stack" hidden>
+  <div class="card">
+    <h2>Deliveries</h2>
+    <p id="pk_headline"></p>
+    <div class="empty" id="pk_none" hidden>No parcels yet. Parcels from shipping emails show up here by themselves.</div>
+    <div class="list" id="pk_list"></div>
+  </div>
+  <div class="card">
+    <h2>Add a parcel</h2>
+    <div class="row"><label class="label" for="pk_tracking">Tracking number</label><input id="pk_tracking" type="text" maxlength="60" autocomplete="off"></div>
+    <div class="row"><label class="label" for="pk_carrier">Carrier</label><input id="pk_carrier" type="text" maxlength="24" placeholder="DHL" autocomplete="off"></div>
+    <div class="row"><label class="label" for="pk_label">What is inside</label><input id="pk_label" type="text" maxlength="60" placeholder="Raspberry Pi 5" autocomplete="off"></div>
+    <div class="actions"><button class="btn primary" id="pk_add" type="button">Add parcel</button></div>
+  </div>
+</section>
+

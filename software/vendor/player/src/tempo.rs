@@ -1,6 +1,6 @@
 //! Pitch-preserving tempo change (0.75x to 2.0x) for the music path: a streaming WSOLA time-stretcher.
 //!
-//! Same algorithm as `homepot::services::stretch` (25 ms Hann frames, 50 % overlap, +-10 ms alignment
+//! Same algorithm as `homepod::services::stretch` (25 ms Hann frames, 50 % overlap, +-10 ms alignment
 //! search by cross-correlation on a mono mix), but fed chunk by chunk and for any channel count. Speed 1.0
 //! never reaches this code: the engine skips it, so normal playback is bit-exact.
 

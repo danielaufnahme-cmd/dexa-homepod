@@ -1,0 +1,60 @@
+// Modal overlays of the main window: the peace-sign photo preview, the two-step update confirmation and the flashcard quiz.
+
+import { PhotoPreviewOverlay, StudyOverlay, UpdateConfirmOverlay } from "modal_overlays.slint";
+import { Pack } from "pack.slint";
+import { Theme } from "theme.slint";
+
+export component ModalLayer inherits Rectangle {
+    in property <bool> screen-off;
+    in property <bool> night-mode;
+    in property <bool> study-shown;
+    in property <bool> photo-preview-open;
+    in property <bool> photo-preview-has-image;
+    in property <image> photo-preview-image;
+    in-out property <bool> update-modal-open;
+    in property <string> update-version;
+    in property <string> update-summary;
+    callback photo-action(string);
+    callback confirm-update();
+    callback cancel-update();
+
+    // #6 Peace Sign Photo Preview Overlay
+    PhotoPreviewOverlay {
+        x: 0px;
+        y: 0px;
+        opacity: (!screen-off && photo-preview-open) ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Theme.dur-fast; }
+        photo: root.photo-preview-image;
+        has-photo: root.photo-preview-has-image;
+        night-mode: root.night-mode;
+        action(act) => { root.photo-action(act); }
+    }
+
+    // #12 Two-Step OTA Update Confirmation Pop-up
+    UpdateConfirmOverlay {
+        x: 0px;
+        y: 0px;
+        opacity: (!screen-off && update-modal-open) ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Theme.dur-fast; }
+        version: root.update-version;
+        summary: root.update-summary;
+        night-mode: root.night-mode;
+        confirm => { root.update-modal-open = false; root.confirm-update(); }
+        cancel => { root.update-modal-open = false; root.cancel-update(); }
+    }
+
+    // Flashcard quiz
+    StudyOverlay {
+        x: 0px;
+        y: 0px;
+        opacity: study-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Theme.dur-fast; }
+        night-mode: root.night-mode;
+        reveal => { Pack.study-reveal(); }
+        next => { Pack.study-next(); }
+        close => { Pack.study-close(); }
+    }
+}

@@ -1,0 +1,44 @@
+<!-- Tools tab (services/web_tools.rs). The terminal is on the device screen only. -->
+<style>
+:is(#tab-tools) :is(input[type=text], input[type=number], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+#tab-tools .out { white-space: pre-wrap; line-height: 1.45; margin-top: 8px; overflow-wrap: anywhere; }
+#tab-tools input[type=range] { flex: 1 1 160px; }
+</style>
+<section id="tab-tools" class="stack" hidden>
+  <div class="card">
+    <h2>SSH servers</h2>
+    <div class="empty" id="tl_tun_none">No servers saved.</div>
+    <div class="list" id="tl_tun_list"></div>
+    <div class="actions"><input type="text" id="tl_tun_name" placeholder="Name"><input type="text" id="tl_tun_host" placeholder="Host"><input type="text" id="tl_tun_user" placeholder="User"><input type="number" id="tl_tun_port" placeholder="Port" value="22" style="width:80px"></div>
+    <div class="actions"><select id="tl_tun_kind"><option value="local">Local (-L)</option><option value="remote">Remote (-R)</option><option value="dynamic">SOCKS (-D)</option></select><input type="text" id="tl_tun_bind" placeholder="Forward (optional) listen: 8080 or 127.0.0.1:8080"><input type="text" id="tl_tun_target" placeholder="Target host:port"></div>
+    <div class="actions"><input type="text" id="tl_tun_key" placeholder="Key file, full path inside ~/.ssh (optional)"><label><input type="checkbox" id="tl_tun_expose"> Allow listening on all interfaces</label><button class="btn" id="tl_tun_add" type="button">Save server</button></div>
+    <p class="note">Tap a server on the Dexa HomePod's SSH tile to open its terminal, or its lightning button for one-tap commands (uptime, disk, memory, your saved commands). Port forwards are optional. Uses key files or the ssh agent, never passwords. The host must already be in known_hosts unless [tunnels] accept_new_host_keys is on.</p>
+  </div>
+  <div class="card">
+    <h2>Movies and series</h2>
+    <p id="tl_cin_state"></p>
+    <div class="actions"><button class="btn quiet" id="tl_cin_scan" type="button">Rescan folders</button><button class="btn quiet" id="tl_cin_pause" type="button">Pause / play</button><button class="btn quiet" id="tl_cin_back" type="button">-30 s</button><button class="btn quiet" id="tl_cin_fwd" type="button">+30 s</button><button class="btn quiet" id="tl_cin_next" type="button">Next episode</button><button class="btn quiet" id="tl_cin_stop" type="button">Stop</button></div>
+    <div class="list" id="tl_cin_list"></div>
+  </div>
+  <div class="card">
+    <h2>USB drives</h2>
+    <div class="empty" id="tl_usb_none">No USB drive is mounted.</div>
+    <div class="list" id="tl_usb_list"></div>
+    <p class="note">Ejects one drive at a time and powers it off when it is safe. The system disk never shows up here.</p>
+  </div>
+  <div class="card">
+    <h2>Basement hotspot</h2>
+    <p id="tl_hs_state"></p>
+    <div class="actions"><button class="btn" id="tl_hs_off" type="button">Switch hotspot off</button></div>
+  </div>
+  <div class="card">
+    <h2>Mixer and monitors</h2>
+    <div class="empty" id="tl_mx_none">No app is playing sound.</div>
+    <div class="list" id="tl_mx_list"></div>
+    <div class="actions"><span id="tl_mx_mon_lbl">HDMI monitor</span><input type="range" id="tl_mx_mon" min="0" max="100"><label><input type="checkbox" id="tl_mx_nl"> Night light</label></div>
+    <div class="list" id="tl_mx_pc"></div>
+    <div class="actions"><label><input type="checkbox" id="tl_mx_pcnl"> PC night light</label></div>
+    <p class="note" id="tl_mx_note"></p>
+  </div>
+</section>
+

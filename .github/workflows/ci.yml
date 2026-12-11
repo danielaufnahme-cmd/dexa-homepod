@@ -39,17 +39,14 @@ jobs:
       - name: Format
         run: cargo fmt --all --check
 
-      # Not blocking yet: the tree has clippy warnings today. Make it blocking by
-      # removing "continue-on-error" once `cargo clippy --workspace -- -D warnings` is clean.
       - name: Clippy
-        continue-on-error: true
         run: cargo clippy --workspace -- -D warnings
 
       - name: Tests
         run: cargo test --workspace
 
       - name: Check the Pi build
-        run: cargo check -p homepot --features pi --no-default-features
+        run: cargo check -p homepod --features pi --no-default-features
 
   python:
     runs-on: ubuntu-latest

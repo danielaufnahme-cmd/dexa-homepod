@@ -1,0 +1,50 @@
+<!-- Music: offline cache, sleep sounds, remote DJ -->
+<section id="tab-music" class="stack" hidden>
+  <div class="card" id="dj_slot">
+    <h2>Remote DJ</h2>
+    <div id="dj_now"></div>
+    <input id="dj_seek" type="range" min="0" max="1" step="1" value="0" aria-label="Position in the song" style="width:100%">
+    <div class="actions">
+      <button class="btn quiet" id="dj_prev" type="button">Previous</button>
+      <button class="btn" id="dj_toggle" type="button">Play</button>
+      <button class="btn quiet" id="dj_next" type="button">Next</button>
+      <label>Volume <input id="dj_vol" type="range" min="0" max="100" step="1" aria-label="Volume"></label>
+    </div>
+    <div class="actions">
+      <input id="dj_query" type="search" placeholder="Search a song, artist or album" aria-label="Search music" style="flex:1">
+      <button class="btn" id="dj_search" type="button">Search</button>
+    </div>
+    <div class="list" id="dj_results"></div>
+    <h3>Queue</h3>
+    <div class="empty" id="dj_empty" hidden>The queue is empty.</div>
+    <div class="list" id="dj_queue"></div>
+  </div>
+  <div class="card">
+    <h2>Offline music</h2>
+    <p>Save tracks to the memory card so music keeps playing with no internet.</p>
+    <div class="tiles" id="cache_tiles"></div>
+    <div class="actions">
+      <button class="btn primary" id="cache_favs">Save favorites</button>
+      <button class="btn" id="cache_queue">Save current queue</button>
+    </div>
+    <div class="actions">
+      <input id="cache_playlist" type="text" placeholder="Playlist link (YouTube Music, Spotify, Apple Music)" autocomplete="off" spellcheck="false" aria-label="Playlist link">
+      <button class="btn" id="cache_playlist_go">Save playlist</button>
+    </div>
+    <div id="cache_job" hidden><div class="bar"><i id="cache_bar"></i></div><p class="note" id="cache_job_text"></p></div>
+    <div class="list" id="cache_list"></div>
+  </div>
+  <div class="card">
+    <h2>Sleep sounds</h2>
+    <p>Rain, noise and nature loops made on the device. They work offline.</p>
+    <div class="chips" id="sleep_chips"></div>
+    <div class="row" style="margin-top:14px">
+      <label class="label" for="sleep_minutes">Stop after<small>Fades out at the end</small></label>
+      <select id="sleep_minutes">
+        <option value="0">Keep playing</option><option value="15">15 minutes</option><option value="30">30 minutes</option>
+        <option value="60">1 hour</option><option value="120">2 hours</option><option value="480">8 hours</option>
+      </select>
+    </div>
+  </div>
+</section>
+

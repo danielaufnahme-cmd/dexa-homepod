@@ -1,10 +1,10 @@
-# Dexa HomePod Configuration (`/etc/homepot/config.toml` or `~/.config/homepot/config.toml`)
-# Override path with HOMEPOT_CONFIG=/path/to/config.toml.
+# Dexa HomePod Configuration (`/etc/homepod/config.toml` or `~/.config/homepod/config.toml`)
+# Override path with HOMEPOD_CONFIG=/path/to/config.toml.
 # Secrets belong in `secrets.toml` (chmod 0600, same directory) or environment variables.
 #
 # Every section is optional: a missing section or key means the default shown here.
 # Sections that are not active below are written as commented defaults: remove the leading "# " of the
-# section line and of the keys you want to change. `homepot/src/config.rs` has a test that reads this file
+# section line and of the keys you want to change. `homepod/src/config.rs` has a test that reads this file
 # (with those comments removed) against the real settings structs, so a key that the code does not read
 # is caught there.
 
@@ -16,10 +16,10 @@ claude_model = "claude-sonnet-5-5"
 # ElevenLabs cloned Dexa voice ID (from setup script). ELEVENLABS_VOICE_ID in secrets.toml also works.
 voice_id = ""
 # Python sidecar script and interpreter
-listener_python = "/opt/homepot/listener/.venv/bin/python"
-listener_script = "/opt/homepot/listener/listener.py"
-wake_model = "/var/lib/homepot/models/dexa.tflite"
-# Sound Guard (glass break, smoke alarm, ...) listens while the speaker is idle
+listener_python = "/opt/homepod/listener/.venv/bin/python"
+listener_script = "/opt/homepod/listener/listener.py"
+wake_model = "/var/lib/homepod/models/dexa.tflite"
+# Sound Guard (glass break, smoke alarm, ...) listens while the speaker is idle; its alerts go to the phone through [ntfy]
 # sound_guard = false
 # Microphone loudness (RMS) that counts as speech
 # vad_threshold = 450.0
@@ -29,8 +29,9 @@ wake_model = "/var/lib/homepot/models/dexa.tflite"
 power = 17
 mute = 27
 mode = 22
-# Second mode button (aux deck / Desktop Mode)
-aux_mode = 6
+# ACTION button (the 4th one): what it does is chosen on the device in Settings > Modes (default: change the knob
+# mode). An older config's `aux_mode` still sets this pin.
+action = 6
 active_low = true
 # Hold time for a long press, in milliseconds
 # long_press_ms = 700
@@ -59,20 +60,7 @@ host = "imap.gmail.com"
 port = 993
 username = "you@example.com"
 mailbox = "INBOX"
-# Replies (SMTP over implicit TLS). "" = replies are not set up. Password: SMTP_PASSWORD in secrets.toml.
-# smtp_host = ""
-# smtp_port = 465
-# Sender address of replies ("" = username)
-# from_address = ""
-# Where "archive" moves a message
-# archive_mailbox = "Archive"
 # App password goes in secrets.toml as IMAP_PASSWORD
-
-[telegram]
-# Numeric Telegram chat IDs allowed to send recipe links and receive Sound Guard alerts
-allowed_chat_ids = []
-poll_timeout_s = 25
-# Bot token goes in secrets.toml as TELEGRAM_BOT_TOKEN
 
 [presence]
 # Wi-Fi "Welcome Home" detection via phone IP/MAC in /proc/net/arp
@@ -97,7 +85,7 @@ pc_url = ""
 
 [display]
 # Official 7" Touch Display 2: 720x1280 native portrait, rotated to 1280x720 landscape by the compositor.
-# HOMEPOT_SCREEN=WxH overrides it.
+# HOMEPOD_SCREEN=WxH overrides it.
 width = 1280
 height = 720
 
@@ -143,7 +131,7 @@ usb_idle_off = true
 # ReSpeaker and the Pi's PWR / ACT LEDs off on battery
 leds_off_on_battery = true
 wifi_iface = "wlan0"
-# The CPU caps themselves (battery 1.2-1.5 GHz, School Carry Mode 1.0 GHz) live in /etc/homepot/power.env,
+# The CPU caps themselves (battery 1.2-1.5 GHz, School Carry Mode 1.0 GHz) live in /etc/homepod/power.env,
 # read by /usr/local/bin/homepod-power: CPU_BATTERY_KHZ=1500000  CPU_SCHOOL_KHZ=1000000
 
 [school]
@@ -226,9 +214,9 @@ brightness = 8
 [offline_voice]
 # Local speech when the internet is down: Vosk (speech-to-text) and Piper (text-to-speech).
 enabled = true
-vosk_model = "/opt/homepot/models/vosk-model-small-en-us-0.15"
+vosk_model = "/opt/homepod/models/vosk-model-small-en-us-0.15"
 piper_bin = "piper"
-piper_model = "/opt/homepot/models/en_US-lessac-medium.onnx"
+piper_model = "/opt/homepod/models/en_US-lessac-medium.onnx"
 # python = "python3"
 # Empty = look for listener/offline_stt.py in the usual places
 # stt_script = ""
@@ -267,7 +255,6 @@ piper_model = "/opt/homepot/models/en_US-lessac-medium.onnx"
 # meeting_auto_stop = true
 # hold_notifications = true
 # sleep_sound_auto_off = true
-# bed_check = true
 # break_nudger = true
 # adaptive_volume = false
 # pet_log = true
@@ -315,7 +302,7 @@ piper_model = "/opt/homepot/models/en_US-lessac-medium.onnx"
 # time = "03:30"
 # # "git" | "tailscale_rsync" | "local" (compressed archives on this device only)
 # mode = "git"
-# # git: "git@github.com:you/homepot-backup.git"; tailscale_rsync: "you@your-pc:/home/you/homepot-backup/"
+# # git: "git@github.com:you/homepod-backup.git"; tailscale_rsync: "you@your-pc:/home/you/homepod-backup/"
 # remote = ""
 # # Written by the app after each run (RFC 3339; "" = never run); leave them as they are
 # last_run = ""
@@ -381,8 +368,8 @@ piper_model = "/opt/homepot/models/en_US-lessac-medium.onnx"
 # model_3b = "qwen"
 
 # [movies]
-# movies_dir = "/var/lib/homepot/Movies"
-# series_dir = "/var/lib/homepot/Series"
+# movies_dir = "/var/lib/homepod/Movies"
+# series_dir = "/var/lib/homepod/Series"
 # # mpv video output: "" = mpv's default, "drm" (straight to the screen), "gpu", ...
 # vo = ""
 # # Which screen mpv fills: "auto" | "hdmi" | "dsi"
@@ -444,27 +431,16 @@ piper_model = "/opt/homepot/models/en_US-lessac-medium.onnx"
 # refresh_minutes = 5
 
 # [hotspot]
-# # Wi-Fi hotspot name and password (8-63 characters) used by the on-device switch; /etc/homepot/hotspot.env
+# # Wi-Fi hotspot name and password (8-63 characters) used by the on-device switch; /etc/homepod/hotspot.env
 # # is read by `homepod-hotspot` itself
 # ssid = ""
 # password = ""
-
-# [codes]
-# # Login code card: codes found in new emails
-# enabled = true
-# poll_secs = 30
-# show_secs = 60
 
 # [guest_wifi]
 # ssid = ""
 # password = ""
 # # "WPA" | "WEP" | "nopass" (open network)
 # security = "WPA"
-
-# [pricewatch]
-# enabled = true
-# # Hour of the day (0-23) of the daily check
-# check_hour = 9
 
 # [receipts]
 # # Warranty alert this many days before the end
@@ -499,10 +475,6 @@ piper_model = "/opt/homepot/models/en_US-lessac-medium.onnx"
 # # Also go soft when the radar's camera says the room is dark
 # when_dark = true
 
-# [voice_notes]
-# # Keep each dictated note as a trimmed WAV (long pauses cut short) in <data dir>/notes/audio/
-# keep_audio = true
-
 # [terminal]
 # # On-device terminal (locked by the privacy lock's "terminal" area)
 # enabled = true
@@ -514,38 +486,9 @@ piper_model = "/opt/homepot/models/en_US-lessac-medium.onnx"
 # # SSH tunnels: trust a host on first contact (StrictHostKeyChecking=accept-new). Off: the host must be in known_hosts.
 # accept_new_host_keys = false
 
-# [qrscan]
-# # How long the camera looks for a code, in seconds
-# timeout_s = 15
-
-# [wiki]
-# # Offline wiki packs and man pages. "" = <data dir>/wiki
-# dir = ""
-
-# [nettest]
-# speed_url = "https://speed.cloudflare.com"
-# down_bytes = 25000000
-# up_bytes = 8000000
-# max_seconds = 15
-# eth_iface = "eth0"
-# ping_sweep = true
-
-# [dbmeter]
-# # Set by the on-device calibration ("the room is really N dB(A) now"); leave it out until then
-# calibration_db = 0.0
-
 # [mixer]
 # # Names of the PC monitors the mixer page controls through the PC link (as the companion knows them)
 # pc_outputs = []
-
-# [audio]
-# # Music to the Bluetooth headphone, alerts and alarms on the speaker
-# split_routing = false
-# # Part of the sink's name or description ("" = the first non-Bluetooth sink)
-# speaker_sink = ""
-# headphone_sink = ""
-# # Part of our program name in PipeWire
-# app_name = "homepot"
 
 # [music]
 # # Offline music library. "" = <data dir>/music
@@ -586,9 +529,7 @@ piper_model = "/opt/homepot/models/en_US-lessac-medium.onnx"
 # ELEVENLABS_API_KEY = ""
 # ELEVENLABS_VOICE_ID = ""
 # DEEPGRAM_API_KEY = ""        # meeting recorder transcripts (nova-3)
-# TELEGRAM_BOT_TOKEN = ""
 # IMAP_PASSWORD = ""
-# SMTP_PASSWORD = ""           # email replies
 # CALENDAR_PASSWORD = ""
 # DEXA_LINK_TOKEN = ""         # pairing token of the PC link (the same text goes into the PC companion's config)
 # MATRIX_ACCESS_TOKEN = ""

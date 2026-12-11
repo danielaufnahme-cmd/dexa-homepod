@@ -1,0 +1,33 @@
+// The lock and video layers of the main window: the privacy PIN pad, the touch test and the video player.
+
+import { TouchTestOverlay } from "extras.slint";
+import { PinPad } from "lock.slint";
+import { Theme } from "theme.slint";
+import { HandoverView } from "tools.slint";
+
+export component LockLayer inherits Rectangle {
+    in property <bool> pin-shown;
+    in property <bool> touch-test-shown;
+    in property <bool> handover-shown;
+
+    // Privacy lock PIN pad
+    PinPad {
+        x: 0px;
+        y: 0px;
+        opacity: pin-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Theme.dur-fast; }
+    }
+
+    // #25 Touch test overlay
+    if touch-test-shown: TouchTestOverlay {
+        x: 0px;
+        y: 0px;
+    }
+
+    // The video player owns the screen: plain black
+    if handover-shown: HandoverView {
+        x: 0px;
+        y: 0px;
+    }
+}

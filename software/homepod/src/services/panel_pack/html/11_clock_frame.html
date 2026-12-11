@@ -1,0 +1,39 @@
+<!-- Clock & Frame -->
+<section id="tab-clock" class="stack" hidden>
+  <div class="card">
+    <h2>Clock face</h2>
+    <p>The face shown on the Dexa HomePod home screen.</p>
+    <div class="chips" id="face_chips"></div>
+  </div>
+  <div class="card">
+    <h2>Photo frame</h2>
+    <div class="row">
+      <span class="label">Slideshow when idle<small>Fades through your photos with a small clock and weather badge</small></span>
+      <label class="switch"><input id="pref_slideshow" type="checkbox" aria-label="Slideshow when idle"><span></span></label>
+    </div>
+    <div class="row">
+      <label class="label" for="pref_slideshow_interval_s">Change photo every</label>
+      <select id="pref_slideshow_interval_s">
+        <option value="8">8 seconds</option><option value="12">12 seconds</option><option value="20">20 seconds</option>
+        <option value="60">1 minute</option><option value="300">5 minutes</option>
+      </select>
+    </div>
+    <label class="drop" id="frame_drop">
+      <b>Add photos</b><span>Drop pictures here or tap to choose (JPG, PNG, WebP, up to 6 MB each)</span>
+      <input id="frame_file" type="file" accept="image/*" multiple hidden>
+    </label>
+    <div class="walls" id="frame_grid"></div>
+  </div>
+  <div class="card">
+    <h2>Alarms</h2>
+    <div class="list" id="alarm_list"></div>
+  </div>
+  <div class="card">
+    <h2>Travel</h2>
+    <div class="row">
+      <span class="label">Auto location<small>On a new network, set timezone and weather from the rough location of the internet address. A city you type yourself is kept.</small></span>
+      <label class="switch"><input id="pref_auto_location" type="checkbox" aria-label="Auto location"><span></span></label>
+    </div>
+  </div>
+</section>
+

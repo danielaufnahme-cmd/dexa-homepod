@@ -1,0 +1,179 @@
+// Notifications slide: the capped list of alerts.
+
+import { EmptyState, PillButton, ScrollBar, SlideTitle } from "widgets.slint";
+import { IconPaths, VecIcon } from "icons.slint";
+import { NoteRow, Pack } from "pack.slint";
+import { Theme } from "theme.slint";
+
+component NoteIcon inherits Rectangle {
+    in property <string> kind;
+    property <color> tint: Theme.night-mode ? Theme.night-accent
+        : root.kind == "urgent" ? #ff8a80
+        : root.kind == "alert" || root.kind == "watchdog" ? #f0b45e
+        : root.kind == "reminder" ? Theme.accent
+        : root.kind == "package" ? #c9a27a
+        : root.kind == "price" ? #7bc47f
+        : root.kind == "matrix" || root.kind == "chat" ? #8fb4e0
+        : root.kind == "call" ? #8fd493
+        : root.kind == "pc" ? #a9b8c9
+        : Theme.fg-muted;
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    background: root.tint.with-alpha(0.18);
+    VecIcon {
+        icon-size: 17px;
+        even-odd: true;
+        icon-color: root.tint;
+        path-data: root.kind == "urgent" || root.kind == "alert" ? IconPaths.warning
+            : root.kind == "reminder" ? IconPaths.bell
+            : root.kind == "package" ? IconPaths.parcel
+            : root.kind == "price" ? IconPaths.chart
+            : root.kind == "matrix" || root.kind == "chat" ? IconPaths.chat
+            : root.kind == "call" ? IconPaths.phone
+            : root.kind == "pc" ? IconPaths.monitor
+            : root.kind == "watchdog" || root.kind == "net" ? IconPaths.server
+            : IconPaths.info;
+    }
+}
+
+component NoteCard inherits Rectangle {
+    in property <NoteRow> note;
+    border-radius: Theme.radius;
+    background: root.note.kind == "urgent" ? (Theme.night-mode ? #3a0e0ee8 : #3a1512e0) : Theme.card-bg;
+    border-width: 1px;
+    border-color: root.note.kind == "urgent" ? #ff8a8066 : Theme.card-border;
+    HorizontalLayout {
+        padding: 9px;
+        padding-right: 12px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: start;
+            NoteIcon { kind: root.note.kind; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.note.title != "" ? root.note.title : root.note.kind;
+                    font-family: Theme.font-display;
+                    font-size: Theme.text-md + 0.5px;
+                    font-weight: 700;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.note.time;
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-sm;
+                    font-weight: 600;
+                    color: Theme.fg-faint;
+                }
+            }
+            if root.note.body != "": Text {
+                text: root.note.body;
+                font-family: Theme.font-body;
+                font-size: Theme.text-md - 0.5px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+export component NotificationsSlide inherits Rectangle {
+    in property <bool> active;
+    property <bool> confirm: false;
+    changed active => {
+        if !self.active {
+            self.confirm = false;
+            flick.content-y = 0px;
+        }
+    }
+
+    SlideTitle {
+        x: 16px;
+        y: Theme.header-y;
+        width: root.width - 32px - 140px - 8px;
+        height: Theme.header-h;
+        icon: IconPaths.bell;
+        title: "Notifications";
+    }
+    if Pack.notes.length > 0: PillButton {
+        x: root.width - 16px - self.width;
+        y: Theme.header-y + 2px;
+        icon: IconPaths.trash;
+        text: root.confirm ? "Tap again to clear" : "Clear all";
+        danger: root.confirm;
+        clicked => {
+            if root.confirm {
+                Pack.notes-clear();
+                root.confirm = false;
+            } else {
+                root.confirm = true;
+            }
+        }
+    }
+
+    flick := Flickable {
+        x: Theme.pad;
+        y: Theme.content-y - 2px;
+        width: root.width - 2 * Theme.pad;
+        height: root.height - self.y - Theme.dots-h;
+        content-width: self.width;
+        content-height: col.preferred-height;
+        // Knob: scroll the feed; at either end the knob moves to the next / previous slide.
+        property <int> knob-seq: Pack.knob-scroll-seq;
+        changed knob-seq => {
+            if root.active {
+                if Pack.knob-scroll-delta > 0 && self.content-y <= self.height - self.content-height + 0.5px {
+                    Pack.slide = mod(Pack.slide + 1, Pack.slide-count);
+                } else if Pack.knob-scroll-delta < 0 && self.content-y >= -0.5px {
+                    Pack.slide = mod(Pack.slide - 1 + Pack.slide-count, Pack.slide-count);
+                } else {
+                    self.content-y = max(min(0px, self.height - self.content-height), min(0px, self.content-y - Pack.knob-scroll-delta * 40px));
+                }
+            }
+        }
+        col := VerticalLayout {
+            width: flick.width - 8px;
+            spacing: 6px;
+            padding-bottom: 4px;
+            for n in Pack.notes: NoteCard { note: n; }
+        }
+    }
+    // More below: the list fades out instead of ending in a cut row.
+    Rectangle {
+        x: flick.x;
+        y: flick.y + flick.height - 26px;
+        width: flick.width - 8px;
+        height: 26px;
+        opacity: flick.content-y > flick.height - flick.content-height + 2px ? 1.0 : 0.0;
+        animate opacity { duration: Theme.dur-fast; }
+        background: @linear-gradient(180deg, (Theme.night-mode ? #180707 : #0b0f09).with-alpha(0.0) 0%, (Theme.night-mode ? #180707 : #0b0f09).with-alpha(0.94) 100%);
+    }
+    ScrollBar {
+        x: root.width - Theme.pad - 3px;
+        y: flick.y + 4px + (self.view-height - 8px - self.height) * clamp(-flick.content-y / max(1px, flick.content-height - flick.height), 0.0, 1.0);
+        view-height: flick.height;
+        content-height: flick.content-height;
+        content-y: flick.content-y;
+    }
+    if Pack.notes.length == 0: EmptyState {
+        x: 30px;
+        y: Theme.content-y;
+        width: root.width - 60px;
+        height: root.height - Theme.content-y - Theme.dots-h - 20px;
+        icon: IconPaths.bell;
+        title: "All caught up";
+        hint: "Reminders, alerts, parcels, price moves and messages show up here.";
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Slide 4: Cheat sheets
+// ---------------------------------------------------------------------------------------------

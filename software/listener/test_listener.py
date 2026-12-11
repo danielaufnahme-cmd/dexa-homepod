@@ -1,4 +1,4 @@
-"""Unit tests for the Dexa Homepot wake-word listener sidecar."""
+"""Unit tests for the Dexa HomePod wake-word listener sidecar."""
 
 from __future__ import annotations
 

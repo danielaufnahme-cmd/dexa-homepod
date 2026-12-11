@@ -1,0 +1,22 @@
+<style>
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: none; cursor: pointer; font-size: 14px; transition: background var(--speed), color var(--speed), border-color var(--speed); }
+.chip:hover { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.list { display: grid; margin-top: 10px; }
+.item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
+.item .main { flex: 1; min-width: 0; }
+.item .main b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .main small { display: block; color: var(--faint); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .now { color: var(--accent); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+.actions input[type=text] { flex: 1 1 220px; min-width: 0; }
+.bar { height: 3px; background: var(--line-strong); border-radius: 2px; overflow: hidden; margin-top: 12px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 300ms var(--ease); }
+.chart { margin-top: 14px; }
+.chart h3 { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.chart canvas { display: block; width: 100%; height: 150px; }
+textarea { font: inherit; color: inherit; width: 100%; min-height: 110px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); resize: vertical; }
+:is(#tab-meetings, #tab-voice, #tab-camera, #tab-music, #tab-parcels, #tab-travel, #tab-study, #tab-backup) :is(input[type=search], input[type=text], input[type=time], input[type=number], input[type=datetime-local], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+</style>
+

@@ -1,0 +1,125 @@
+// Small reusable controls: icon, button, slider, metric bar and titled card.
+
+import { Theme } from "theme.slint";
+
+export component Icon inherits Rectangle {
+    in property <string> path-data;
+    in property <color> icon-color: Theme.text;
+    in property <length> size: 24px;
+    width: size;
+    height: size;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: root.icon-color;
+        fill-rule: evenodd;
+        commands: root.path-data;
+    }
+}
+
+export component Btn inherits Rectangle {
+    in property <string> text;
+    in property <length> font-size: 24px;
+    in property <bool> active: false;
+    in property <color> fill: Theme.key;
+    callback clicked();
+    border-radius: Theme.radius-sm;
+    background: ta.pressed ? Theme.key-down : (root.active ? Theme.accent : root.fill);
+    animate background { duration: 120ms; }
+    Text {
+        text: root.text;
+        color: root.active ? Theme.on-accent : Theme.text;
+        font-size: root.font-size;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Sld inherits Rectangle {
+    in-out property <float> value;
+    in property <color> accent: Theme.accent;
+    callback released(float);
+    height: 64px;
+    Rectangle {
+        x: 0px;
+        y: (root.height - 10px) / 2;
+        height: 10px;
+        border-radius: 5px;
+        background: Theme.key;
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            width: max(10px, (root.width - 44px) * root.value + 22px);
+            height: 100%;
+            border-radius: 5px;
+            background: root.accent;
+        }
+    }
+    Rectangle {
+        x: (root.width - 40px) * root.value + 2px;
+        y: (root.height - 40px) / 2;
+        width: 40px;
+        height: 40px;
+        border-radius: 20px;
+        background: Theme.text;
+    }
+    TouchArea {
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                root.value = clamp((self.mouse-x - 22px) / (root.width - 44px), 0.0, 1.0);
+            } else if (e.kind == PointerEventKind.up) {
+                root.released(root.value);
+            }
+        }
+        moved => { root.value = clamp((self.mouse-x - 22px) / (root.width - 44px), 0.0, 1.0); }
+    }
+}
+
+export component Metric inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <float> fill: -1;
+    in property <color> bar-color: Theme.accent;
+    height: 118px;
+    Text { x: 0px; y: 4px; text: root.label; color: Theme.muted; font-size: 21px; }
+    Text { x: 0px; y: 32px; text: root.value; color: Theme.text; font-size: 42px; font-family: Theme.font-display; }
+    if root.fill >= 0: Rectangle {
+        x: 0px;
+        y: root.height - 18px;
+        height: 8px;
+        border-radius: 4px;
+        background: Theme.key;
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            width: max(8px, parent.width * min(root.fill, 1.0));
+            height: 100%;
+            border-radius: 4px;
+            background: root.bar-color;
+        }
+    }
+}
+
+export component Card inherits Rectangle {
+    in property <string> title;
+    in property <string> note;
+    in property <color> note-color: Theme.muted;
+    background: Theme.surface;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+    Text { x: 24px; y: 20px; text: root.title; color: Theme.text; font-size: 28px; font-family: Theme.font-display; }
+    Text {
+        x: 24px;
+        y: 24px;
+        width: root.width - 48px;
+        text: root.note;
+        color: root.note-color;
+        font-size: 21px;
+        horizontal-alignment: right;
+    }
+}

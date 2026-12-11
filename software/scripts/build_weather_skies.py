@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build the sky backgrounds of the Homepot weather slide.
+"""Build the sky backgrounds of the HomePod weather slide.
 
 Everything is generated (fractal noise, gradients, glow), so there are no photo licences to track.
-Writes to software/homepot/assets/weather/:
+Writes to software/homepod/assets/weather/:
 
 - 13 skies, 1280x720 JPEG: clear / partly / overcast / fog / rain / snow, each `_day` and `_night`, and `storm`
 - `drift.png`   soft cloud wisps, tiles left-right (drifts across the cloudy scenes and the fog)
@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-OUT = Path(__file__).resolve().parents[1] / "homepot" / "assets" / "weather"
+OUT = Path(__file__).resolve().parents[1] / "homepod" / "assets" / "weather"
 W, H = 1280, 720
 SUN = (0.80, 0.21)  # centre of the sun / moon, as a fraction of the picture
 

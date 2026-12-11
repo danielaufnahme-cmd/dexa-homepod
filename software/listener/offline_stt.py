@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline speech-to-text for Dexa Homepot (Vosk small model).
+"""Offline speech-to-text for Dexa HomePod (Vosk small model).
 
     offline_stt.py --model <vosk model dir> <16 kHz mono 16-bit wav>
 

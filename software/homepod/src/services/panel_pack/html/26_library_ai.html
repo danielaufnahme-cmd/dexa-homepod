@@ -1,0 +1,94 @@
+<!-- Library & AI: privacy lock, NVMe music library, summary language, offline AI, PC screen (services/web_media.rs) -->
+<style>
+:is(#tab-lib) :is(input[type=text], input[type=password], input[type=number], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+#tab-lib .pin { width: 6ch; letter-spacing: .3em; text-align: center; }
+#tab-lib .areas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+#tab-lib .answer { white-space: pre-wrap; line-height: 1.5; margin-top: 10px; }
+</style>
+<section id="tab-lib" class="stack" hidden>
+  <div class="card">
+    <h2>Privacy lock</h2>
+    <p id="ml_lock_state"></p>
+    <div class="actions" id="ml_lock_unlock_row">
+      <input type="password" class="pin" id="ml_pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN" aria-label="4-digit PIN">
+      <button class="btn" id="ml_unlock" type="button">Unlock</button>
+    </div>
+    <div class="actions">
+      <button class="btn quiet" id="ml_lock_now" type="button">Lock now</button>
+      <button class="btn quiet" id="ml_guest_on" type="button">Guest mode</button>
+      <button class="btn quiet" id="ml_guest_off" type="button">End guest mode</button>
+    </div>
+    <h3>PIN</h3>
+    <div class="actions">
+      <input type="password" class="pin" id="ml_old_pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Old" aria-label="Old PIN">
+      <input type="password" class="pin" id="ml_new_pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="New" aria-label="New PIN">
+      <button class="btn" id="ml_set_pin" type="button">Set or change PIN</button>
+      <button class="btn quiet" id="ml_clear_pin" type="button">Remove PIN</button>
+    </div>
+    <p class="note">The old PIN is only needed while the lock is closed. Five wrong tries block the pad for a minute, then two, four ... up to 15 minutes. The PIN is never saved, only a salted hash.</p>
+    <h3>What is locked</h3>
+    <div class="areas" id="ml_areas"></div>
+    <div class="actions">
+      <label>Lock after <input type="number" id="ml_auto" min="0" max="1440" style="width:80px"> minutes idle (0 = never)</label>
+      <label><input type="checkbox" id="ml_face"> Face ID unlocks</label>
+      <label><input type="checkbox" id="ml_unknown"> Lock when an unknown face appears</label>
+    </div>
+    <div class="actions"><input type="text" id="ml_names" placeholder="Allowed faces, comma separated (empty = every enrolled face)" aria-label="Allowed faces"><button class="btn" id="ml_save_opts" type="button">Save</button></div>
+  </div>
+  <div class="card">
+    <h2>Music library</h2>
+    <p id="ml_lib_state"></p>
+    <div class="bar"><i id="ml_lib_bar"></i></div>
+    <p class="note" id="ml_lib_dl"></p>
+    <div class="actions">
+      <input type="text" id="ml_pl_url" placeholder="Playlist link to keep offline" aria-label="Playlist link">
+      <button class="btn" id="ml_pl_pin" type="button">Keep offline</button>
+      <button class="btn quiet" id="ml_play" type="button">Play offline library</button>
+    </div>
+    <div class="actions">
+      <button class="btn quiet" id="ml_sync" type="button">Sync music server</button>
+      <button class="btn quiet" id="ml_retry" type="button">Retry failed</button>
+      <button class="btn quiet" id="ml_cancel" type="button">Clear download queue</button>
+    </div>
+    <p class="note" id="ml_server"></p>
+    <h3>Download queue</h3>
+    <div class="empty" id="ml_q_none">Nothing waiting.</div>
+    <div class="list" id="ml_q_list"></div>
+    <h3>Pinned playlists</h3>
+    <div class="list" id="ml_pls"></div>
+    <h3>Songs</h3>
+    <div class="empty" id="ml_t_none">No songs saved yet. Every song you play is saved here.</div>
+    <div class="list" id="ml_t_list"></div>
+  </div>
+  <div class="card">
+    <h2>Meeting summary language</h2>
+    <div class="actions">
+      <select id="ml_lang" aria-label="Summary language"><option value="EN">English</option><option value="DE">Deutsch</option><option value="CS">Cesky</option><option value="ES">Espanol</option></select>
+    </div>
+    <p class="note">Summaries are written in this language, whatever language was spoken. One meeting can differ: set it in the summary of that meeting.</p>
+  </div>
+  <div class="card">
+    <h2>Offline AI</h2>
+    <p class="note">A small model on the device answers when the internet is down (no tools). It loads when needed and leaves memory after 5 idle minutes.</p>
+    <div class="actions">
+      <label><input type="radio" name="ml_ai" value="off"> Off</label>
+      <label><input type="radio" name="ml_ai" value="2b"> 2B Fast</label>
+      <label><input type="radio" name="ml_ai" value="3b"> 3B Smarter</label>
+    </div>
+    <p id="ml_ai_state"></p>
+    <div class="bar"><i id="ml_ai_bar"></i></div>
+    <div class="actions">
+      <button class="btn" id="ml_ai_dl" type="button">Download</button>
+      <button class="btn quiet" id="ml_ai_cancel" type="button">Cancel</button>
+      <button class="btn quiet" id="ml_ai_del" type="button">Delete model</button>
+    </div>
+    <p class="note" id="ml_ai_note"></p>
+  </div>
+  <div class="card">
+    <h2>Look at my PC screen</h2>
+    <p class="note">Takes a picture of the active window on the paired PC and explains it. The picture is only advice material: nothing in it is ever run. Needs the unlocked privacy lock.</p>
+    <div class="actions"><input type="text" id="ml_pc_q" placeholder="What should I look at? (e.g. why does the build fail)" aria-label="Question"><button class="btn" id="ml_pc_go" type="button">Look</button></div>
+    <div class="answer" id="ml_pc_a"></div>
+  </div>
+</section>
+

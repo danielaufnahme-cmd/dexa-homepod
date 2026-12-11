@@ -1,0 +1,273 @@
+// Quick commands: list, rows and the add / edit form (Tools area).
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { EmptyState, PillButton } from "slides.slint";
+import { Theme } from "theme.slint";
+import { FieldBox, KnobFlick, MiniKeyboard, ToolHeader } from "toolbase.slint";
+import { QuickCmdUi, Tools } from "toolstate.slint";
+
+// One quick command in the list: name and command line; a saved one has its edit button.
+component QuickRow inherits Rectangle {
+    in property <QuickCmdUi> c;
+    property <bool> sel: Tools.qc-sel == root.c.id;
+    height: 44px;
+    border-radius: Theme.radius-sm;
+    background: root.sel ? Theme.accent.with-alpha(0.14) : Theme.card-bg;
+    border-width: 1px;
+    border-color: root.sel ? Theme.accent.with-alpha(0.7) : Theme.card-border;
+    animate background, border-color { duration: Theme.dur-fast; }
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    Rectangle { border-radius: parent.border-radius; background: ta.pressed ? Theme.press-tint : transparent; }
+    ta := TouchArea {
+        width: parent.width - (root.c.saved ? 40px : 0px);
+        clicked => { Tools.qc-run(root.c.id); }
+    }
+    VerticalLayout {
+        x: 11px;
+        width: parent.width - 22px - (root.c.saved ? 34px : 0px);
+        alignment: center;
+        spacing: 1px;
+        Text {
+            text: root.c.name;
+            font-family: Theme.font-display;
+            font-size: Theme.text-md + 0.5px;
+            font-weight: 700;
+            color: Theme.fg;
+            overflow: elide;
+        }
+        Text {
+            text: root.c.line;
+            font-family: Theme.font-mono;
+            font-size: Theme.text-xs;
+            color: Theme.fg-faint;
+            overflow: elide;
+        }
+    }
+    if root.c.saved: Rectangle {
+        x: parent.width - self.width - 6px;
+        y: (parent.height - self.height) / 2;
+        width: 32px;
+        height: 32px;
+        border-radius: Theme.radius-xs;
+        background: edit-ta.pressed ? Theme.press-tint : transparent;
+        edit-ta := TouchArea { clicked => { Tools.qc-edit-cmd(root.c.id); } }
+        VecIcon { icon-size: 15px; path-data: IconPaths.settings; icon-color: Theme.fg-muted; }
+    }
+}
+
+// Quick commands of one server: the commands on the left, the last result on the right.
+export component QuickView inherits Rectangle {
+    property <length> list-w: clamp(root.width * 0.34, 186px, 270px);
+    property <length> body-h: root.height - Theme.content-y - 10px;
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: IconPaths.bolt;
+        title: Tools.qc-title;
+        note: Tools.qc-route;
+        right-w: 128px;
+        back => { Tools.qc-close(); }
+    }
+    PillButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        icon: IconPaths.terminal;
+        text: "Terminal";
+        clicked => { Tools.qc-terminal(); }
+    }
+    // ---- the commands ----
+    KnobFlick {
+        x: 14px;
+        y: Theme.content-y;
+        width: root.list-w;
+        height: root.body-h;
+        active: false;
+        content-height: (Tools.qc-cmds.length + 1) * 48px;
+        for c[i] in Tools.qc-cmds: QuickRow {
+            y: i * 48px;
+            width: parent.width;
+            c: c;
+        }
+        Rectangle {
+            y: Tools.qc-cmds.length * 48px;
+            width: parent.width;
+            height: 40px;
+            border-radius: Theme.radius-sm;
+            border-width: 1px;
+            border-color: Theme.accent.with-alpha(0.45);
+            background: add-ta.pressed ? Theme.accent.with-alpha(0.18) : transparent;
+            animate background { duration: Theme.dur-press; }
+            add-ta := TouchArea { clicked => { Tools.qc-new(); } }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 6px;
+                VerticalLayout { alignment: center; VecIcon { icon-size: 14px; path-data: IconPaths.plus; icon-color: Theme.accent; } }
+                Text {
+                    text: "New command";
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-md;
+                    font-weight: 700;
+                    color: Theme.accent;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+    // ---- the result ----
+    panel := Rectangle {
+        x: 14px + root.list-w + 10px;
+        y: Theme.content-y;
+        width: root.width - self.x - 14px;
+        height: root.body-h;
+        background: #060906d8;
+        border-radius: Theme.radius-sm;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        clip: true;
+        property <bool> has-result: Tools.qc-sel != "";
+        if panel.has-result: HorizontalLayout {
+            x: 12px;
+            y: 6px;
+            width: parent.width - 18px;
+            height: 36px;
+            spacing: 8px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                alignment: center;
+                Text {
+                    text: Tools.qc-result-title;
+                    font-family: Theme.font-display;
+                    font-size: Theme.text-md + 1px;
+                    font-weight: 700;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+                Text {
+                    text: Tools.qc-running ? "Running " + Tools.qc-line : Tools.qc-meta;
+                    font-family: Theme.font-mono;
+                    font-size: Theme.text-xs;
+                    color: Tools.qc-running ? Theme.fg-faint : Tools.qc-failed ? #ff8a80 : #8fd493;
+                    overflow: elide;
+                }
+            }
+            PillButton {
+                y: 1px;
+                text: "Re-run";
+                icon: IconPaths.restart;
+                enabled: !Tools.qc-running;
+                clicked => { Tools.qc-rerun(); }
+            }
+        }
+        if panel.has-result: Rectangle {
+            x: 0px;
+            y: 46px;
+            width: parent.width;
+            height: 1px;
+            background: Theme.card-border;
+        }
+        out-flick := Flickable {
+            property <int> rev: Tools.qc-rev;
+            changed rev => { self.content-y = 0px; self.content-x = 0px; }
+            x: 10px;
+            y: 50px;
+            width: parent.width - 16px;
+            height: parent.height - 54px;
+            visible: panel.has-result && !Tools.qc-running;
+            content-width: max(self.width, out-text.preferred-width + 8px);
+            content-height: max(self.height, out-text.preferred-height + 10px);
+            out-text := Text {
+                x: 0px;
+                y: 2px;
+                text: Tools.qc-out != "" ? Tools.qc-out : "(no output)";
+                font-family: Theme.font-mono;
+                font-size: 12.5px;
+                color: Tools.qc-out != "" ? #e6ece2 : Theme.fg-faint;
+            }
+        }
+        // Running: three dots pulse while the server answers.
+        if panel.has-result && Tools.qc-running: HorizontalLayout {
+            y: 50px;
+            height: parent.height - 60px;
+            alignment: center;
+            spacing: 8px;
+            for i in 3: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    property <float> ph: Theme.animations-enabled ? 0.5 + 0.5 * sin(360deg * (mod(animation-tick(), 900ms) / 900ms) - i * 70deg) : 0.6;
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: Theme.accent;
+                    opacity: 0.25 + 0.75 * self.ph;
+                }
+            }
+        }
+        if !panel.has-result: EmptyState {
+            x: 20px;
+            width: parent.width - 40px;
+            height: parent.height;
+            icon: IconPaths.bolt;
+            title: "Tap a command";
+            hint: "It runs once on " + Tools.qc-title + " with your SSH key. The output, exit code and time show here.";
+        }
+    }
+}
+
+// Add / edit one saved quick command: name, command line, the keyboard.
+export component QuickForm inherits Rectangle {
+    property <length> kb-h: 5 * 30px + 4 * 4px;
+    ToolHeader {
+        x: 14px;
+        y: 6px;
+        width: root.width - 28px;
+        icon: IconPaths.bolt;
+        title: Tools.qc-edit == "" ? "New command" : "Edit command";
+        note: Tools.qc-error;
+        right-w: Tools.qc-edit == "" ? 150px : 236px;
+        back => { Tools.qc-cancel(); }
+    }
+    HorizontalLayout {
+        x: root.width - 14px - self.preferred-width;
+        y: 8px;
+        height: 30px;
+        spacing: 6px;
+        if Tools.qc-edit != "": PillButton {
+            text: Tools.qc-confirm ? "Delete?" : "Delete";
+            danger: true;
+            clicked => { Tools.qc-delete(); }
+        }
+        PillButton { text: "Cancel"; clicked => { Tools.qc-cancel(); } }
+        PillButton { text: "Save"; primary: true; clicked => { Tools.qc-save(); } }
+    }
+    property <length> nw: clamp((root.width - 28px) * 0.3, 140px, 220px);
+    FieldBox { x: 14px; y: 44px; width: parent.nw; label: "NAME"; value: Tools.qc-name; target: "qc-name"; hint: "Restart app"; }
+    FieldBox {
+        x: 14px + parent.nw + 6px;
+        y: 44px;
+        width: root.width - 28px - parent.nw - 6px;
+        label: "COMMAND (RUNS ON " + Tools.qc-title + ")";
+        value: Tools.qc-cmd;
+        target: "qc-cmd";
+        hint: "systemctl --user restart app";
+    }
+    Text {
+        x: 14px;
+        y: 84px;
+        width: root.width - 28px;
+        text: "One line. It runs in your login shell on the server, without a terminal, for at most 20 seconds.";
+        font-family: Theme.font-body;
+        font-size: Theme.text-xs + 1px;
+        font-weight: 600;
+        color: Theme.fg-faint;
+        overflow: elide;
+    }
+    MiniKeyboard {
+        x: 14px;
+        y: root.height - root.kb-h - 6px;
+        width: root.width - 28px;
+        key(c) => { Tools.kb-key(c); }
+    }
+}

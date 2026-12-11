@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Started by MangoWC (exec_once= in mango.conf) when Desktop Mode begins. Installed in /opt/homepot/desktop/.
+# Started by MangoWC (exec_once= in mango.conf) when Desktop Mode begins. Installed in /opt/homepod/desktop/.
 set -u
 
 # Clipboard history for cliphist (Super+V)
@@ -15,7 +15,7 @@ done
 
 # External monitor on a Micro-HDMI port: give the aux deck (touch keyboard, touchpad, control deck) the built-in DSI screen.
 # `--output DSI-1` asks for fullscreen on that output; see README.md for the MangoWC window rule as a fallback.
-AUX=/opt/homepot/bin/homepod-aux
+AUX=/opt/homepod/bin/homepod-aux
 hdmi_connected() {
   local f
   for f in /sys/class/drm/card*-HDMI-A-*/status; do

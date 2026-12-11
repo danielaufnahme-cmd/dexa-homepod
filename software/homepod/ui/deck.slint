@@ -1,0 +1,187 @@
+// Stream Deck slide: the tile grid.
+
+import { DeckTileRow, Pack } from "pack.slint";
+import { EmptyState, PillButton, SlideTitle } from "widgets.slint";
+import { IconPaths, VecIcon } from "icons.slint";
+import { Theme } from "theme.slint";
+
+component DeckIcon inherits VecIcon {
+    in property <string> name;
+    even-odd: true;
+    path-data: root.name == "screenshot" ? IconPaths.screenshot
+        : root.name == "power" ? IconPaths.power
+        : root.name == "restart" ? IconPaths.restart
+        : root.name == "audio" ? IconPaths.volume
+        : root.name == "lock" ? IconPaths.lock
+        : root.name == "play" ? IconPaths.play
+        : root.name == "terminal" ? IconPaths.terminal
+        : root.name == "bolt" ? IconPaths.bolt
+        : root.name == "moon" ? IconPaths.moon
+        : root.name == "star" ? IconPaths.star
+        : root.name == "globe" ? IconPaths.globe
+        : root.name == "mic" ? IconPaths.mic
+        : "";
+}
+
+component DeckTileView inherits Rectangle {
+    in property <DeckTileRow> tile;
+    callback tapped();
+    property <bool> known-icon: icon.path-data != "";
+    border-radius: Theme.radius;
+    // Neutral tiles: the tile colour only tints the icon (and the press flash).
+    background: ta.pressed ? root.tile.tint.with-alpha(0.42) : Theme.card-bg;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    border-width: 1px;
+    border-color: Theme.card-border;
+    animate background { duration: Theme.dur-fast; }
+    ta := TouchArea { clicked => { root.tapped(); } }
+    icon := DeckIcon {
+        x: (parent.width - self.width) / 2;
+        y: parent.height * 0.5 - self.height - 4px;
+        icon-size: min(40px, parent.height * 0.3);
+        name: root.tile.icon;
+        icon-color: Theme.night-mode ? Theme.night-accent : root.tile.tint.mix(#ffffff, 0.55);
+        visible: root.known-icon;
+    }
+    if !root.known-icon: Text {
+        x: 0px;
+        y: parent.height * 0.5 - 40px;
+        width: parent.width;
+        height: 36px;
+        text: root.tile.icon;
+        font-size: 28px;
+        font-weight: 700;
+        color: Theme.night-mode ? Theme.night-accent : root.tile.tint.mix(#ffffff, 0.55);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        x: 6px;
+        y: parent.height * 0.5 + 8px;
+        width: parent.width - 12px;
+        text: root.tile.label;
+        font-family: Theme.font-body;
+        font-size: Theme.text-md + 1.5px;
+        font-weight: 700;
+        color: Theme.fg;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+}
+
+export component DeckSlide inherits Rectangle {
+    in property <bool> active;
+    property <string> confirm-id: "";
+    property <string> confirm-label: "";
+    changed active => {
+        if !self.active { self.confirm-id = ""; }
+    }
+    property <int> n: Pack.deck.length;
+    property <int> cols: root.n <= 4 ? max(1, root.n) : root.n <= 8 ? 4 : root.n <= 10 ? 5 : 6;
+    property <int> rows: max(1, ceil(root.n / root.cols));
+    property <length> area-y: Theme.content-y;
+    property <length> area-h: root.height - root.area-y - Theme.dots-h;
+    property <length> tile-w: (root.width - 2 * Theme.pad - (root.cols - 1) * Theme.gap) / root.cols;
+    property <length> tile-h: min(150px, (root.area-h - (root.rows - 1) * Theme.gap) / root.rows);
+
+    SlideTitle {
+        x: 16px;
+        y: Theme.header-y;
+        width: root.width - 32px;
+        height: Theme.header-h;
+        icon: IconPaths.grid;
+        title: "Stream Deck";
+        // Only the problem is said: an offline PC.
+        note: Pack.pc-online ? "" : "PC offline";
+    }
+
+    for t[i] in Pack.deck: DeckTileView {
+        // A short last row is centred.
+        x: Theme.pad + mod(i, root.cols) * (root.tile-w + Theme.gap)
+            + (i >= (root.rows - 1) * root.cols ? (root.rows * root.cols - root.n) * (root.tile-w + Theme.gap) / 2 : 0px);
+        y: root.area-y + (root.area-h - root.rows * root.tile-h - (root.rows - 1) * Theme.gap) / 2 + floor(i / root.cols) * (root.tile-h + Theme.gap);
+        width: root.tile-w;
+        height: root.tile-h;
+        tile: t;
+        tapped => {
+            Pack.activity();
+            if t.confirm {
+                root.confirm-id = t.id;
+                root.confirm-label = t.label;
+            } else {
+                Pack.deck-tap(t.id);
+            }
+        }
+    }
+    if Pack.deck.length == 0: EmptyState {
+        x: 30px;
+        y: Theme.content-y;
+        width: root.width - 60px;
+        height: root.area-h;
+        icon: IconPaths.grid;
+        title: "No tiles";
+        hint: "Add tiles in the web panel (Stream Deck).";
+    }
+
+    // On-screen confirm for tiles that cannot be undone (Restart PC)
+    if root.confirm-id != "": Rectangle {
+        background: #000000b8;
+        TouchArea { clicked => { root.confirm-id = ""; } }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: min(parent.width - 60px, 420px);
+            height: 160px;
+            border-radius: Theme.radius;
+            background: Theme.card-bg-solid;
+            border-width: 1px;
+            border-color: #ff8a8066;
+            TouchArea { }
+            VerticalLayout {
+                padding: 20px;
+                spacing: 8px;
+                Text {
+                    text: root.confirm-label + "?";
+                    font-family: Theme.font-display;
+                    font-size: Theme.text-lg + 1px;
+                    font-weight: 700;
+                    color: Theme.fg;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "Unsaved work on the PC will be lost.";
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-md;
+                    font-weight: 500;
+                    color: Theme.fg-muted;
+                    horizontal-alignment: center;
+                }
+                Rectangle { height: 4px; }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 10px;
+                    PillButton {
+                        text: "Cancel";
+                        clicked => { root.confirm-id = ""; }
+                    }
+                    PillButton {
+                        text: root.confirm-label;
+                        icon: IconPaths.restart;
+                        danger: true;
+                        clicked => {
+                            Pack.deck-tap(root.confirm-id);
+                            root.confirm-id = "";
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Slide 6: Currency & stocks
+// ---------------------------------------------------------------------------------------------

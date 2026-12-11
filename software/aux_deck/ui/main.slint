@@ -1,168 +1,20 @@
 // Dexa HomePod aux touch deck: 1280x720 landscape, touch only.
-// Look: the HomePot theme (homepot/ui/theme.slint). The token values are copied here (the aux deck runs at
-// scale 1 on the same 1280x720 screen); the font files are shared with HomePot by path.
+// Look: the HomePod theme (homepod/ui/theme.slint). The token values are copied into theme.slint (the aux deck
+// runs at scale 1 on the same 1280x720 screen). Each page and the tab bar live in their own file.
 
-import "../../homepot/assets/fonts/Archivo.ttf";
-import "../../homepot/assets/fonts/PublicSans.ttf";
-import "../../homepot/assets/fonts/LiberationMono-Regular.ttf";
+import { Theme } from "theme.slint";
+import { ClipRow, DeckTileView, KeyView, MixRow, SymView } from "structs.slint";
+import { ClipboardPage } from "clipboard_page.slint";
+import { DeckPage } from "deck_page.slint";
+import { KeyboardPage } from "keyboard_page.slint";
+import { MixerPage } from "mixer_page.slint";
+import { TabBar } from "tab_bar.slint";
+import { TempsPage } from "temps_page.slint";
+import { Toast } from "toast.slint";
+import { WorkspacesPage } from "workspaces_page.slint";
 
-export global Theme {
-    in-out property <bool> night-mode: false;
-
-    out property <string> font-display: "Archivo SemiBold";
-    out property <string> font-body: "Public Sans Thin";
-    // Only for key caps, symbols and clipboard text.
-    out property <string> font-mono: "Liberation Mono";
-
-    // Forest pine palette (theme.slint) and the warm deep-red night palette.
-    out property <color> bg: night-mode ? #180707 : #11160f;
-    out property <color> bar: night-mode ? #1f0909 : #192017;
-    out property <color> surface: night-mode ? #260c0c : #1e261b;
-    out property <color> key: night-mode ? #2e0f0f : #252f22;
-    out property <color> key-dim: night-mode ? #220b0b : #1e261b;
-    out property <color> key-down: night-mode ? #381212 : #33402f;
-    out property <color> border: night-mode ? #ff7b5438 : #dce6d62b;
-    out property <color> text: night-mode ? #ff7b54 : #f2f4ee;
-    out property <color> muted: night-mode ? #c86552 : #c4ccc0;
-    out property <color> faint: night-mode ? #9e483c : #9eb097;
-    out property <color> accent: night-mode ? #ff7b54 : #d99b5e;
-    out property <color> on-accent: night-mode ? #180707 : #14100a;
-    out property <color> warn: #f0c674;
-    out property <color> bad: night-mode ? #d9534f : #ff8a80;
-    out property <color> good: #8fd493;
-
-    out property <length> radius: 12px;
-    out property <length> radius-sm: 8px;
-    out property <length> radius-xs: 6px;
-}
-
-export struct KeyView { label: string, x: float, y: float, w: float, h: float, level: int, kind: int }
-export struct DeckTileView { label: string, tint: color, has-tint: bool, icon: string, danger: bool, confirm: bool }
-export struct MixRow { name: string, volume: float, muted: bool }
-export struct ClipRow { text: string }
-export struct SymView { label: string }
-
-component Icon inherits Rectangle {
-    in property <string> path-data;
-    in property <color> icon-color: Theme.text;
-    in property <length> size: 24px;
-    width: size;
-    height: size;
-    Path {
-        width: 100%;
-        height: 100%;
-        viewbox-width: 24;
-        viewbox-height: 24;
-        fill: root.icon-color;
-        fill-rule: evenodd;
-        commands: root.path-data;
-    }
-}
-
-component Btn inherits Rectangle {
-    in property <string> text;
-    in property <length> font-size: 24px;
-    in property <bool> active: false;
-    in property <color> fill: Theme.key;
-    callback clicked();
-    border-radius: Theme.radius-sm;
-    background: ta.pressed ? Theme.key-down : (root.active ? Theme.accent : root.fill);
-    animate background { duration: 120ms; }
-    Text {
-        text: root.text;
-        color: root.active ? Theme.on-accent : Theme.text;
-        font-size: root.font-size;
-        font-weight: 600;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-    ta := TouchArea { clicked => { root.clicked(); } }
-}
-
-component Sld inherits Rectangle {
-    in-out property <float> value;
-    in property <color> accent: Theme.accent;
-    callback released(float);
-    height: 64px;
-    Rectangle {
-        x: 0px;
-        y: (root.height - 10px) / 2;
-        height: 10px;
-        border-radius: 5px;
-        background: Theme.key;
-        Rectangle {
-            x: 0px;
-            y: 0px;
-            width: max(10px, (root.width - 44px) * root.value + 22px);
-            height: 100%;
-            border-radius: 5px;
-            background: root.accent;
-        }
-    }
-    Rectangle {
-        x: (root.width - 40px) * root.value + 2px;
-        y: (root.height - 40px) / 2;
-        width: 40px;
-        height: 40px;
-        border-radius: 20px;
-        background: Theme.text;
-    }
-    TouchArea {
-        pointer-event(e) => {
-            if (e.kind == PointerEventKind.down) {
-                root.value = clamp((self.mouse-x - 22px) / (root.width - 44px), 0.0, 1.0);
-            } else if (e.kind == PointerEventKind.up) {
-                root.released(root.value);
-            }
-        }
-        moved => { root.value = clamp((self.mouse-x - 22px) / (root.width - 44px), 0.0, 1.0); }
-    }
-}
-
-component Metric inherits Rectangle {
-    in property <string> label;
-    in property <string> value;
-    in property <float> fill: -1;
-    in property <color> bar-color: Theme.accent;
-    height: 118px;
-    Text { x: 0px; y: 4px; text: root.label; color: Theme.muted; font-size: 21px; }
-    Text { x: 0px; y: 32px; text: root.value; color: Theme.text; font-size: 42px; font-family: Theme.font-display; }
-    if root.fill >= 0: Rectangle {
-        x: 0px;
-        y: root.height - 18px;
-        height: 8px;
-        border-radius: 4px;
-        background: Theme.key;
-        Rectangle {
-            x: 0px;
-            y: 0px;
-            width: max(8px, parent.width * min(root.fill, 1.0));
-            height: 100%;
-            border-radius: 4px;
-            background: root.bar-color;
-        }
-    }
-}
-
-component Card inherits Rectangle {
-    in property <string> title;
-    in property <string> note;
-    in property <color> note-color: Theme.muted;
-    background: Theme.surface;
-    border-radius: Theme.radius;
-    border-width: 1px;
-    border-color: Theme.border;
-    Text { x: 24px; y: 20px; text: root.title; color: Theme.text; font-size: 28px; font-family: Theme.font-display; }
-    Text {
-        x: 24px;
-        y: 24px;
-        width: root.width - 48px;
-        text: root.note;
-        color: root.note-color;
-        font-size: 21px;
-        horizontal-alignment: right;
-    }
-}
+export { Theme } from "theme.slint";
+export { ClipRow, DeckTileView, KeyView, MixRow, SymView } from "structs.slint";
 
 export component MainWindow inherits Window {
     title: "homepod-aux";
@@ -223,15 +75,7 @@ export component MainWindow inherits Window {
     callback clip-refresh();
     callback page-changed(int);
 
-    property <float> key-fade: pad-mode ? 0.2 : 1.0;
-    animate key-fade { duration: 220ms; easing: ease-out; }
-    // Controls that inject input are dimmed and disabled without /dev/uinput.
-    property <float> input-fade: input-ok ? 1.0 : 0.32;
-    animate input-fade { duration: 200ms; }
-
     property <length> bar-h: 64px;
-    property <length> tab-w: 158px;
-    property <[string]> titles: ["Keyboard", "Deck", "Workspaces", "Temps", "Mixer", "Clipboard"];
 
     // ---- content area below the top bar ----
     Rectangle {
@@ -240,594 +84,79 @@ export component MainWindow inherits Window {
         width: root.width;
         clip: true;
 
-        // Page 0: keyboard + touchpad
-        if root.page == 0: page0 := Rectangle {
-            property <length> pad-h: 104px;
-            property <length> kb-top: pad-h + 16px;
-            property <length> kb-h: parent.height - kb-top - 8px;
-            property <length> uw: (parent.width - 16px) / 15;
-            property <length> uh: kb-h / 5;
-
-            // touchpad bar
-            Rectangle {
-                x: 8px;
-                y: 8px;
-                width: parent.width - 16px - 3 * 128px - 3 * 8px;
-                height: parent.pad-h - 8px;
-                border-radius: Theme.radius;
-                border-width: 1px;
-                border-color: Theme.border;
-                background: bar-ta.pressed ? Theme.key-down : Theme.surface;
-                animate background { duration: 120ms; }
-                Text {
-                    text: !root.input-ok ? "Input unavailable: no access to /dev/uinput" : root.scroll-mode ? "Scroll: drag with one finger" : "Touchpad: drag to move, tap to click, two fingers to scroll or pinch";
-                    color: root.input-ok ? Theme.muted : Theme.bad;
-                    font-size: 21px;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-                bar-ta := TouchArea {
-                    enabled: root.input-ok;
-                    pointer-event(e) => {
-                        if (e.kind == PointerEventKind.down) {
-                            root.pad-event(0, 0, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
-                        } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
-                            root.pad-event(2, 0, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
-                        }
-                    }
-                    moved => {
-                        root.pad-event(1, 0, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
-                    }
-                }
-            }
-            for name[i] in ["Left", "Right", "Scroll"]: Rectangle {
-                x: parent.width - 8px - (3 - i) * 128px - (2 - i) * 8px;
-                y: 8px;
-                width: 128px;
-                height: parent.pad-h - 8px;
-                border-radius: Theme.radius;
-                opacity: root.input-fade;
-                background: bt.pressed ? Theme.key-down : ((i == 2 && root.scroll-mode) ? Theme.accent : Theme.key);
-                animate background { duration: 120ms; }
-                Text {
-                    text: name;
-                    color: (i == 2 && root.scroll-mode) ? Theme.on-accent : Theme.text;
-                    font-size: 23px;
-                    font-weight: 600;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-                bt := TouchArea {
-                    enabled: root.input-ok;
-                    clicked => {
-                        if (i == 2) {
-                            root.scroll-mode = !root.scroll-mode;
-                            root.scroll-mode-changed(root.scroll-mode);
-                        }
-                    }
-                    pointer-event(e) => {
-                        if (i < 2) {
-                            if (e.kind == PointerEventKind.down) {
-                                root.mouse-button(i, true);
-                            } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
-                                root.mouse-button(i, false);
-                            }
-                        }
-                    }
-                }
-            }
-
-            // keys
-            if !root.sym-open: Rectangle {
-                y: parent.kb-top;
-                height: parent.kb-h;
-                opacity: root.key-fade * root.input-fade;
-                for k[i] in root.keys: Rectangle {
-                    x: 8px + k.x * page0.uw + 3px;
-                    y: k.y * page0.uh + 3px;
-                    width: k.w * page0.uw - 6px;
-                    height: k.h * page0.uh - 6px;
-                    border-radius: Theme.radius-sm;
-                    background: kt.pressed ? Theme.key-down : (k.level == 2 ? Theme.accent : (k.kind == 0 ? Theme.key : Theme.key-dim));
-                    border-width: k.level == 1 ? 2px : 0px;
-                    border-color: Theme.accent;
-                    animate background { duration: 100ms; }
-                    Text {
-                        text: k.label;
-                        color: k.level == 2 ? Theme.on-accent : (k.kind == 0 ? Theme.text : Theme.muted);
-                        // One glyph = a key cap in mono; word labels (Shift, Enter) in the body font.
-                        font-family: k.label.character-count > 1 ? Theme.font-body : Theme.font-mono;
-                        font-size: k.label.character-count > 1 ? 20px : 30px;
-                        font-weight: k.kind == 0 ? 500 : 600;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    kt := TouchArea {
-                        enabled: root.input-ok;
-                        pointer-event(e) => {
-                            if (e.kind == PointerEventKind.down) {
-                                root.key-down(i);
-                            } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
-                                root.key-up(i);
-                            }
-                        }
-                    }
-                }
-            }
-
-            // centre zone: touch and drag here, the whole screen becomes the touchpad
-            if !root.sym-open: Rectangle {
-                width: 76px;
-                height: 76px;
-                // between G, H, B and V: where a ThinkPad has its TrackPoint
-                x: 8px + 6.75 * page0.uw - self.width / 2;
-                y: parent.kb-top + 3 * page0.uh - self.height / 2;
-                opacity: root.input-fade;
-                border-radius: 38px;
-                background: root.pad-mode ? Theme.accent : Theme.bar;
-                border-width: 2px;
-                border-color: Theme.accent;
-                animate background { duration: 200ms; }
-                Rectangle {
-                    width: 22px;
-                    height: 22px;
-                    border-radius: 11px;
-                    background: root.pad-mode ? Theme.on-accent : Theme.accent;
-                }
-                nub := TouchArea {
-                    enabled: root.input-ok;
-                    pointer-event(e) => {
-                        if (e.kind == PointerEventKind.down) {
-                            root.pad-mode = true;
-                            root.pad-event(0, 1, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
-                        } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
-                            root.pad-mode = false;
-                            root.pad-event(2, 1, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
-                        }
-                    }
-                    moved => {
-                        root.pad-event(1, 1, (self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
-                    }
-                }
-            }
-
-            // symbols sub-page
-            if root.sym-open: Rectangle {
-                y: parent.kb-top;
-                height: parent.kb-h;
-                property <length> cw: (parent.width - 16px) / 10;
-                property <length> ch: self.height / 4;
-                for s[i] in root.sym-keys: Rectangle {
-                    x: 8px + mod(i, 10) * parent.cw + 3px;
-                    y: floor(i / 10) * parent.ch + 3px;
-                    width: parent.cw - 6px;
-                    height: parent.ch - 6px;
-                    border-radius: Theme.radius-sm;
-                    opacity: root.input-fade;
-                    background: st.pressed ? Theme.key-down : Theme.key;
-                    animate background { duration: 100ms; }
-                    Text {
-                        text: s.label;
-                        color: Theme.text;
-                        font-family: Theme.font-mono;
-                        font-size: 40px;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    st := TouchArea {
-                        enabled: root.input-ok;
-                        clicked => { root.sym-tap(i); }
-                    }
-                }
-                Btn {
-                    x: 8px + 3px;
-                    y: 3 * parent.ch + 3px;
-                    width: 3 * parent.cw - 6px;
-                    height: parent.ch - 6px;
-                    text: "Back to keys";
-                    fill: Theme.key-dim;
-                    clicked => { root.sym-open = false; }
-                }
-                Text {
-                    x: 3 * parent.cw + 24px;
-                    y: 3 * parent.ch;
-                    height: parent.ch;
-                    text: "Typed with " + root.unicode-note;
-                    color: Theme.muted;
-                    font-size: 21px;
-                    vertical-alignment: center;
-                }
-            }
+        if root.page == 0: KeyboardPage {
+            input-ok: root.input-ok;
+            pad-mode <=> root.pad-mode;
+            sym-open <=> root.sym-open;
+            scroll-mode <=> root.scroll-mode;
+            unicode-note: root.unicode-note;
+            keys: root.keys;
+            sym-keys: root.sym-keys;
+            key-down(i) => { root.key-down(i); }
+            key-up(i) => { root.key-up(i); }
+            sym-tap(i) => { root.sym-tap(i); }
+            pad-event(kind, source, x, y) => { root.pad-event(kind, source, x, y); }
+            mouse-button(button, down) => { root.mouse-button(button, down); }
+            scroll-mode-changed(on) => { root.scroll-mode-changed(on); }
         }
-
-        // Page 1: stream deck. Tiles are neutral; colour is only on the icon. Tiles that ask to confirm
-        // (destructive) carry the danger colour on the icon and a "Confirm" tag.
-        if root.page == 1: Rectangle {
-            property <int> cols: 4;
-            property <int> rows: max(3, ceil(root.deck-tiles.length / 4));
-            property <length> gap: 12px;
-            property <length> tw: (parent.width - 16px - (cols - 1) * gap) / cols;
-            property <length> th: (parent.height - 16px - (rows - 1) * gap) / rows;
-            for t[i] in root.deck-tiles: Rectangle {
-                x: 8px + mod(i, parent.cols) * (parent.tw + parent.gap);
-                y: 8px + floor(i / parent.cols) * (parent.th + parent.gap);
-                width: parent.tw;
-                height: parent.th;
-                property <color> icon-color: t.danger ? Theme.bad : (t.has-tint ? t.tint.mix(Theme.text, 0.55) : Theme.accent);
-                border-radius: Theme.radius;
-                border-width: t.confirm ? 2px : 1px;
-                border-color: t.confirm ? Theme.bad : Theme.border;
-                background: dt.pressed ? Theme.key-down : (t.confirm ? Theme.bad.with-alpha(0.16) : Theme.surface);
-                animate background, border-color { duration: 120ms; }
-                Icon {
-                    x: (parent.width - self.width) / 2;
-                    y: parent.height / 2 - 52px;
-                    size: 52px;
-                    path-data: t.icon;
-                    icon-color: parent.icon-color;
-                }
-                Text {
-                    x: 12px;
-                    y: parent.height / 2 + 12px;
-                    width: parent.width - 24px;
-                    text: t.confirm ? "Tap again to confirm" : t.label;
-                    color: t.confirm ? Theme.bad : Theme.text;
-                    font-size: 24px;
-                    font-weight: 600;
-                    horizontal-alignment: center;
-                    wrap: word-wrap;
-                }
-                if t.danger && !t.confirm: Rectangle {
-                    x: parent.width - self.width - 12px;
-                    y: 12px;
-                    width: confirm-tag.preferred-width + 20px;
-                    height: 30px;
-                    border-radius: Theme.radius-xs;
-                    border-width: 1px;
-                    border-color: Theme.bad.with-alpha(0.6);
-                    confirm-tag := Text {
-                        text: "Confirm";
-                        color: Theme.bad;
-                        font-size: 17px;
-                        font-weight: 600;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                }
-                dt := TouchArea { clicked => { root.deck-tap(i); } }
-            }
+        if root.page == 1: DeckPage {
+            deck-tiles: root.deck-tiles;
+            deck-tap(i) => { root.deck-tap(i); }
         }
-
-        // Page 2: workspaces
-        if root.page == 2: Rectangle {
-            property <length> gap: 14px;
-            property <length> tw: (parent.width - 16px - 2 * gap) / 3;
-            property <length> th: (parent.height - 16px - 44px - 2 * gap) / 3;
-            for n[i] in [1, 2, 3, 4, 5, 6, 7, 8, 9]: tile := Rectangle {
-                // Held long enough for "move the window here" (same 600 ms as WORKSPACE_LONG_PRESS_MS in app.rs).
-                property <bool> held: false;
-                property <bool> current: root.ws-known && root.ws-active == n;
-                property <int> windows: root.ws-known ? root.ws-windows[i] : 0;
-                x: 8px + mod(i, 3) * (parent.tw + parent.gap);
-                y: 8px + floor(i / 3) * (parent.th + parent.gap);
-                width: parent.tw;
-                height: parent.th;
-                opacity: root.input-fade;
-                border-radius: Theme.radius;
-                border-width: tile.current && !tile.held && !wt.pressed ? 2px : 1px;
-                border-color: tile.current ? Theme.accent : Theme.border;
-                background: tile.held ? Theme.good : wt.pressed ? Theme.accent : Theme.surface;
-                animate background, border-color { duration: 120ms; }
-                Timer {
-                    interval: 600ms;
-                    running: wt.pressed && !tile.held;
-                    triggered => { tile.held = true; }
-                }
-                Text {
-                    y: (parent.height - self.height) / 2 - 8px;
-                    width: parent.width;
-                    text: n;
-                    color: wt.pressed || tile.held ? Theme.on-accent : (!root.ws-known || tile.current || tile.windows > 0) ? (tile.current ? Theme.accent : Theme.text) : Theme.faint.with-alpha(0.55);
-                    font-family: Theme.font-display;
-                    font-size: 76px;
-                    horizontal-alignment: center;
-                }
-                // Status line: current / window count. Empty and "no data" tiles show nothing here.
-                if root.ws-known && !tile.held && !wt.pressed && (tile.current || tile.windows > 0): Text {
-                    y: parent.height - 50px;
-                    width: parent.width;
-                    text: (tile.current ? "Current" : "") + (tile.current && tile.windows > 0 ? "  ·  " : "") + (tile.windows == 1 ? "1 window" : tile.windows > 1 ? tile.windows + " windows" : "");
-                    color: tile.current ? Theme.accent : Theme.muted;
-                    font-size: 20px;
-                    font-weight: 600;
-                    horizontal-alignment: center;
-                }
-                if tile.held: Text {
-                    y: parent.height - 50px;
-                    width: parent.width;
-                    text: "Move window here";
-                    color: Theme.on-accent;
-                    font-size: 21px;
-                    font-weight: 600;
-                    horizontal-alignment: center;
-                }
-                wt := TouchArea {
-                    enabled: root.input-ok;
-                    pointer-event(e) => {
-                        if (e.kind == PointerEventKind.down) {
-                            root.ws-event(n, true);
-                        } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
-                            root.ws-event(n, false);
-                            tile.held = false;
-                        }
-                    }
-                }
-            }
-            Text {
-                y: parent.height - 44px;
-                width: parent.width;
-                height: 36px;
-                text: "Tap: go to workspace.   Hold: move the focused window there." + (root.ws-known ? "" : "   Workspace status unavailable.");
-                color: Theme.muted;
-                font-size: 21px;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
+        if root.page == 2: WorkspacesPage {
+            input-ok: root.input-ok;
+            ws-known: root.ws-known;
+            ws-active: root.ws-active;
+            ws-windows: root.ws-windows;
+            ws-event(n, down) => { root.ws-event(n, down); }
         }
-
-        // Page 3: temps and build monitor
-        if root.page == 3: Rectangle {
-            Card {
-                x: 8px;
-                y: 8px;
-                width: (parent.width - 24px) / 2;
-                height: parent.height - 16px;
-                title: "PC";
-                note: root.pc-status;
-                note-color: root.pc-ok ? Theme.good : Theme.muted;
-                Metric { x: 24px; y: 84px; width: parent.width - 48px; label: "CPU temperature"; value: root.pc-cpu; fill: root.pc-cpu-v; bar-color: root.pc-cpu-v > 0.8 ? Theme.bad : Theme.accent; }
-                Metric { x: 24px; y: 214px; width: parent.width - 48px; label: "GPU temperature"; value: root.pc-gpu; fill: root.pc-gpu-v; bar-color: root.pc-gpu-v > 0.8 ? Theme.bad : Theme.accent; }
-                Metric { x: 24px; y: 344px; width: parent.width - 48px; label: "Build"; value: root.pc-build; }
-            }
-            Card {
-                x: 16px + (parent.width - 24px) / 2;
-                y: 8px;
-                width: (parent.width - 24px) / 2;
-                height: parent.height - 16px;
-                title: "HomePod";
-                note: "this device";
-                Metric { x: 24px; y: 84px; width: parent.width - 48px; label: "CPU temperature"; value: root.pi-temp; fill: root.pi-temp-v; bar-color: root.pi-temp-v > 0.85 ? Theme.bad : (root.pi-temp-v > 0.7 ? Theme.warn : Theme.accent); }
-                Metric { x: 24px; y: 214px; width: parent.width - 48px; label: "Load (1 min)"; value: root.pi-load; fill: root.pi-load-v; bar-color: root.pi-load-v > 0.9 ? Theme.warn : Theme.accent; }
-                Metric { x: 24px; y: 344px; width: parent.width - 48px; label: "Memory"; value: root.pi-ram; fill: root.pi-ram-v; bar-color: root.pi-ram-v > 0.9 ? Theme.warn : Theme.accent; }
-            }
+        if root.page == 3: TempsPage {
+            pc-status: root.pc-status;
+            pc-ok: root.pc-ok;
+            pc-cpu: root.pc-cpu;
+            pc-cpu-v: root.pc-cpu-v;
+            pc-gpu: root.pc-gpu;
+            pc-gpu-v: root.pc-gpu-v;
+            pc-build: root.pc-build;
+            pi-temp: root.pi-temp;
+            pi-temp-v: root.pi-temp-v;
+            pi-load: root.pi-load;
+            pi-load-v: root.pi-load-v;
+            pi-ram: root.pi-ram;
+            pi-ram-v: root.pi-ram-v;
         }
-
-        // Page 4: mixer and monitor
-        if root.page == 4: Rectangle {
-            Card {
-                x: 8px;
-                y: 8px;
-                width: parent.width * 0.6 - 12px;
-                height: parent.height - 16px;
-                title: "Applications";
-                note: root.mix-note;
-                Btn {
-                    x: parent.width - 24px - 140px;
-                    y: parent.height - 24px - 64px;
-                    width: 140px;
-                    height: 64px;
-                    text: "Refresh";
-                    font-size: 23px;
-                    clicked => { root.mix-refresh(); }
-                }
-                for r[i] in root.mix-rows: Rectangle {
-                    x: 24px;
-                    y: 80px + i * 86px;
-                    width: parent.width - 48px;
-                    height: 80px;
-                    Text {
-                        x: 0px;
-                        y: 0px;
-                        width: parent.width - 120px;
-                        text: r.name;
-                        color: r.muted ? Theme.muted : Theme.text;
-                        font-size: 23px;
-                        font-weight: 600;
-                        overflow: elide;
-                    }
-                    Text {
-                        x: parent.width - 110px;
-                        y: 0px;
-                        width: 110px;
-                        text: r.muted ? "muted" : Math.round(r.volume * 100) + "%";
-                        color: Theme.muted;
-                        font-size: 23px;
-                        horizontal-alignment: right;
-                    }
-                    Sld {
-                        y: 22px;
-                        width: parent.width;
-                        value: r.volume;
-                        released(v) => { root.mix-set(i, v); }
-                    }
-                }
-                if root.mix-rows.length == 0: Text {
-                    x: 24px;
-                    y: 100px;
-                    width: parent.width - 48px;
-                    text: "No audio streams playing";
-                    color: Theme.muted;
-                    font-size: 24px;
-                }
-            }
-            Card {
-                x: parent.width * 0.6 + 4px;
-                y: 8px;
-                width: parent.width * 0.4 - 12px;
-                height: parent.height - 16px;
-                title: "External monitor";
-                Text { x: 24px; y: 92px; text: "Brightness"; color: Theme.muted; font-size: 21px; }
-                Text { x: 24px; y: 92px; width: parent.width - 48px; text: Math.round(root.brightness * 100) + "%"; color: Theme.text; font-size: 23px; horizontal-alignment: right; }
-                Sld {
-                    x: 24px;
-                    y: 124px;
-                    width: parent.width - 48px;
-                    value <=> root.brightness;
-                    released(v) => { root.brightness-set(v); }
-                }
-                Text { x: 24px; y: 250px; text: "Warm tint"; color: Theme.muted; font-size: 21px; }
-                Text { x: 24px; y: 250px; width: parent.width - 48px; text: (Math.round((2500 + root.tint * 4000) / 100) * 100) + " K"; color: Theme.text; font-size: 23px; horizontal-alignment: right; }
-                Sld {
-                    x: 24px;
-                    y: 284px;
-                    width: parent.width - 48px;
-                    accent: Theme.warn;
-                    value <=> root.tint;
-                    released(v) => { root.tint-set(v); }
-                }
-                Btn {
-                    x: 24px;
-                    y: 400px;
-                    width: parent.width - 48px;
-                    height: 72px;
-                    text: "Reset tint";
-                    clicked => { root.tint-reset(); }
-                }
-            }
+        if root.page == 4: MixerPage {
+            mix-rows: root.mix-rows;
+            mix-note: root.mix-note;
+            brightness <=> root.brightness;
+            tint <=> root.tint;
+            mix-set(i, v) => { root.mix-set(i, v); }
+            mix-refresh() => { root.mix-refresh(); }
+            brightness-set(v) => { root.brightness-set(v); }
+            tint-set(v) => { root.tint-set(v); }
+            tint-reset() => { root.tint-reset(); }
         }
-
-        // Page 5: clipboard history
-        if root.page == 5: Rectangle {
-            property <length> gap: 8px;
-            property <length> cw: (parent.width - 16px - gap) / 2;
-            property <length> ch: (parent.height - 16px - 9 * gap) / 10;
-            for c[i] in root.clip-rows: Rectangle {
-                x: 8px + floor(i / 10) * (parent.cw + parent.gap);
-                y: 8px + mod(i, 10) * (parent.ch + parent.gap);
-                width: parent.cw;
-                height: parent.ch;
-                border-radius: Theme.radius-sm;
-                background: ct.pressed ? Theme.key-down : Theme.surface;
-                animate background { duration: 100ms; }
-                Text {
-                    x: 16px;
-                    width: parent.width - 32px;
-                    height: parent.height;
-                    text: c.text;
-                    color: Theme.text;
-                    font-family: Theme.font-mono;
-                    font-size: 19px;
-                    overflow: elide;
-                    vertical-alignment: center;
-                }
-                ct := TouchArea { clicked => { root.clip-tap(i); } }
-            }
-            if root.clip-rows.length == 0: Text {
-                width: parent.width;
-                height: parent.height;
-                text: "Clipboard history is empty (is cliphist running?)";
-                color: Theme.muted;
-                font-size: 24px;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
+        if root.page == 5: ClipboardPage {
+            clip-rows: root.clip-rows;
+            clip-tap(i) => { root.clip-tap(i); }
         }
     }
 
-    // ---- top bar: page tabs (the one page indicator and the navigation) ----
-    Rectangle {
+    TabBar {
         x: 0px;
         y: 0px;
-        height: root.bar-h;
         width: root.width;
-        background: Theme.bar;
-
-        for title[i] in root.titles: Rectangle {
-            x: 8px + i * root.tab-w;
-            width: root.tab-w;
-            height: root.bar-h;
-            Rectangle {
-                x: 6px;
-                y: 8px;
-                width: parent.width - 12px;
-                height: parent.height - 16px;
-                border-radius: Theme.radius-sm;
-                background: tab-ta.pressed ? Theme.key-down : transparent;
-                animate background { duration: 100ms; }
-            }
-            Text {
-                text: title;
-                color: i == root.page ? Theme.text : Theme.muted;
-                font-size: 22px;
-                font-weight: i == root.page ? 700 : 500;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                animate color { duration: 150ms; }
-            }
-            tab-ta := TouchArea {
-                clicked => {
-                    if (root.page != i) {
-                        root.sym-open = false;
-                        root.page = i;
-                        root.page-changed(i);
-                    }
-                }
-            }
-        }
-        // active tab underline
-        Rectangle {
-            x: 8px + root.page * root.tab-w + 28px;
-            y: root.bar-h - 4px;
-            width: root.tab-w - 56px;
-            height: 3px;
-            border-radius: 1.5px;
-            background: Theme.accent;
-            animate x { duration: 200ms; easing: ease-out; }
-        }
-        // hairline under the bar
-        Rectangle {
-            y: root.bar-h - 1px;
-            height: 1px;
-            background: Theme.border;
-        }
-        if !root.input-ok: Rectangle {
-            x: root.width - self.width - 16px;
-            y: 14px;
-            width: no-input-text.preferred-width + 32px;
-            height: root.bar-h - 28px;
-            border-radius: Theme.radius-xs;
-            border-width: 1px;
-            border-color: Theme.bad.with-alpha(0.7);
-            background: Theme.bad.with-alpha(0.12);
-            no-input-text := Text {
-                text: "Input unavailable";
-                color: Theme.bad;
-                font-size: 19px;
-                font-weight: 700;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-        }
+        bar-h: root.bar-h;
+        input-ok: root.input-ok;
+        page <=> root.page;
+        sym-open <=> root.sym-open;
+        page-changed(i) => { root.page-changed(i); }
     }
 
-    // ---- toast ----
-    Rectangle {
+    Toast {
         visible: root.toast != "";
         x: (root.width - self.width) / 2;
         y: root.height - 90px;
-        width: min(900px, toast-text.preferred-width + 64px);
-        height: 56px;
-        border-radius: 28px;
-        background: Theme.key-down;
-        border-width: 1px;
-        border-color: Theme.border;
-        toast-text := Text {
-            text: root.toast;
-            color: Theme.text;
-            font-size: 23px;
-            font-weight: 600;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
+        text: root.toast;
     }
 }

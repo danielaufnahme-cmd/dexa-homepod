@@ -1,0 +1,54 @@
+// The slides right of Home in the top-level carousel: notifications, weather, PC, stream deck and tools. A slide is
+// only built while it is on screen or next to it. Placed inside the carousel track by `MainWindow`.
+
+import { DeckSlide, NotificationsSlide, PcSlide } from "slides.slint";
+import { ToolsSlide } from "tools.slint";
+import { WeatherSlide } from "weather_slide.slint";
+
+export component SlideStack inherits Rectangle {
+    in property <bool> screen-off;
+    in property <int> slide;
+    in property <bool> carousel-live;
+    in property <bool> swiping;
+    in property <length> screen-w;
+    in property <length> screen-h;
+    in property <string> weather-temp;
+    in property <string> weather-cond;
+    in property <string> weather-city;
+    in property <string> weather-hilo;
+
+    if !screen-off && root.slide <= 2: NotificationsSlide {
+        x: root.screen-w;
+        width: root.screen-w;
+        height: root.screen-h;
+        active: root.carousel-live && root.slide == 1;
+    }
+    if !screen-off && root.slide >= 1 && root.slide <= 3: WeatherSlide {
+        x: root.screen-w * 2;
+        width: root.screen-w;
+        height: root.screen-h;
+        active: root.carousel-live && root.slide == 2 && !root.swiping;
+        temp: root.weather-temp;
+        cond: root.weather-cond;
+        city: root.weather-city;
+        hilo: root.weather-hilo;
+    }
+    if !screen-off && root.slide >= 2 && root.slide <= 4: PcSlide {
+        x: root.screen-w * 3;
+        width: root.screen-w;
+        height: root.screen-h;
+        active: root.carousel-live && root.slide == 3;
+    }
+    if !screen-off && root.slide >= 3: DeckSlide {
+        x: root.screen-w * 4;
+        width: root.screen-w;
+        height: root.screen-h;
+        active: root.carousel-live && root.slide == 4;
+    }
+    if !screen-off && root.slide >= 4: ToolsSlide {
+        x: root.screen-w * 5;
+        width: root.screen-w;
+        height: root.screen-h;
+        active: root.carousel-live && root.slide == 5;
+    }
+}

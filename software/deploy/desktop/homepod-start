@@ -20,10 +20,10 @@ pgrep -x mango >/dev/null 2>&1 && pkill -KILL -x mango 2>/dev/null || true
 # Anything still holding the desktop apps after a grace period
 for a in "${APPS[@]}"; do pkill -KILL -x "$a" 2>/dev/null || true; done
 
-echo "Starting homepot..."
+echo "Starting homepod..."
 if [[ $EUID -eq 0 ]]; then
-  systemctl start homepot
+  systemctl start homepod
 else
-  sudo systemctl start homepot
+  sudo systemctl start homepod
 fi
 echo "Dexa HomePod is back."

@@ -1,0 +1,44 @@
+// Page 5: clipboard history, two columns of ten entries; tap pastes one.
+
+import { Theme } from "theme.slint";
+import { ClipRow } from "structs.slint";
+
+export component ClipboardPage inherits Rectangle {
+    in property <[ClipRow]> clip-rows;
+
+    callback clip-tap(int);
+
+    property <length> gap: 8px;
+    property <length> cw: (root.width - 16px - gap) / 2;
+    property <length> ch: (root.height - 16px - 9 * gap) / 10;
+    for c[i] in root.clip-rows: Rectangle {
+        x: 8px + floor(i / 10) * (parent.cw + parent.gap);
+        y: 8px + mod(i, 10) * (parent.ch + parent.gap);
+        width: parent.cw;
+        height: parent.ch;
+        border-radius: Theme.radius-sm;
+        background: ct.pressed ? Theme.key-down : Theme.surface;
+        animate background { duration: 100ms; }
+        Text {
+            x: 16px;
+            width: parent.width - 32px;
+            height: parent.height;
+            text: c.text;
+            color: Theme.text;
+            font-family: Theme.font-mono;
+            font-size: 19px;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        ct := TouchArea { clicked => { root.clip-tap(i); } }
+    }
+    if root.clip-rows.length == 0: Text {
+        width: parent.width;
+        height: parent.height;
+        text: "Clipboard history is empty (is cliphist running?)";
+        color: Theme.muted;
+        font-size: 24px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

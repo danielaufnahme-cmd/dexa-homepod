@@ -1,0 +1,157 @@
+//! Periodic table of the elements and its rows for the Study Hub.
+
+use crate::services::schooltypes::HubBlock;
+
+/// (Z, symbol, name, standard atomic mass, group). Group 0 = f-block (lanthanides and actinides).
+pub const ELEMENTS: [(u8, &str, &str, f32, u8); 118] = [
+    (1, "H", "Hydrogen", 1.008, 1),
+    (2, "He", "Helium", 4.0026, 18),
+    (3, "Li", "Lithium", 6.94, 1),
+    (4, "Be", "Beryllium", 9.0122, 2),
+    (5, "B", "Boron", 10.81, 13),
+    (6, "C", "Carbon", 12.011, 14),
+    (7, "N", "Nitrogen", 14.007, 15),
+    (8, "O", "Oxygen", 15.999, 16),
+    (9, "F", "Fluorine", 18.998, 17),
+    (10, "Ne", "Neon", 20.180, 18),
+    (11, "Na", "Sodium", 22.990, 1),
+    (12, "Mg", "Magnesium", 24.305, 2),
+    (13, "Al", "Aluminium", 26.982, 13),
+    (14, "Si", "Silicon", 28.085, 14),
+    (15, "P", "Phosphorus", 30.974, 15),
+    (16, "S", "Sulfur", 32.06, 16),
+    (17, "Cl", "Chlorine", 35.45, 17),
+    (18, "Ar", "Argon", 39.948, 18),
+    (19, "K", "Potassium", 39.098, 1),
+    (20, "Ca", "Calcium", 40.078, 2),
+    (21, "Sc", "Scandium", 44.956, 3),
+    (22, "Ti", "Titanium", 47.867, 4),
+    (23, "V", "Vanadium", 50.942, 5),
+    (24, "Cr", "Chromium", 51.996, 6),
+    (25, "Mn", "Manganese", 54.938, 7),
+    (26, "Fe", "Iron", 55.845, 8),
+    (27, "Co", "Cobalt", 58.933, 9),
+    (28, "Ni", "Nickel", 58.693, 10),
+    (29, "Cu", "Copper", 63.546, 11),
+    (30, "Zn", "Zinc", 65.38, 12),
+    (31, "Ga", "Gallium", 69.723, 13),
+    (32, "Ge", "Germanium", 72.630, 14),
+    (33, "As", "Arsenic", 74.922, 15),
+    (34, "Se", "Selenium", 78.971, 16),
+    (35, "Br", "Bromine", 79.904, 17),
+    (36, "Kr", "Krypton", 83.798, 18),
+    (37, "Rb", "Rubidium", 85.468, 1),
+    (38, "Sr", "Strontium", 87.62, 2),
+    (39, "Y", "Yttrium", 88.906, 3),
+    (40, "Zr", "Zirconium", 91.224, 4),
+    (41, "Nb", "Niobium", 92.906, 5),
+    (42, "Mo", "Molybdenum", 95.95, 6),
+    (43, "Tc", "Technetium", 98.0, 7),
+    (44, "Ru", "Ruthenium", 101.07, 8),
+    (45, "Rh", "Rhodium", 102.91, 9),
+    (46, "Pd", "Palladium", 106.42, 10),
+    (47, "Ag", "Silver", 107.87, 11),
+    (48, "Cd", "Cadmium", 112.41, 12),
+    (49, "In", "Indium", 114.82, 13),
+    (50, "Sn", "Tin", 118.71, 14),
+    (51, "Sb", "Antimony", 121.76, 15),
+    (52, "Te", "Tellurium", 127.60, 16),
+    (53, "I", "Iodine", 126.90, 17),
+    (54, "Xe", "Xenon", 131.29, 18),
+    (55, "Cs", "Caesium", 132.91, 1),
+    (56, "Ba", "Barium", 137.33, 2),
+    (57, "La", "Lanthanum", 138.91, 0),
+    (58, "Ce", "Cerium", 140.12, 0),
+    (59, "Pr", "Praseodymium", 140.91, 0),
+    (60, "Nd", "Neodymium", 144.24, 0),
+    (61, "Pm", "Promethium", 145.0, 0),
+    (62, "Sm", "Samarium", 150.36, 0),
+    (63, "Eu", "Europium", 151.96, 0),
+    (64, "Gd", "Gadolinium", 157.25, 0),
+    (65, "Tb", "Terbium", 158.93, 0),
+    (66, "Dy", "Dysprosium", 162.50, 0),
+    (67, "Ho", "Holmium", 164.93, 0),
+    (68, "Er", "Erbium", 167.26, 0),
+    (69, "Tm", "Thulium", 168.93, 0),
+    (70, "Yb", "Ytterbium", 173.05, 0),
+    (71, "Lu", "Lutetium", 174.97, 0),
+    (72, "Hf", "Hafnium", 178.49, 4),
+    (73, "Ta", "Tantalum", 180.95, 5),
+    (74, "W", "Tungsten", 183.84, 6),
+    (75, "Re", "Rhenium", 186.21, 7),
+    (76, "Os", "Osmium", 190.23, 8),
+    (77, "Ir", "Iridium", 192.22, 9),
+    (78, "Pt", "Platinum", 195.08, 10),
+    (79, "Au", "Gold", 196.97, 11),
+    (80, "Hg", "Mercury", 200.59, 12),
+    (81, "Tl", "Thallium", 204.38, 13),
+    (82, "Pb", "Lead", 207.2, 14),
+    (83, "Bi", "Bismuth", 208.98, 15),
+    (84, "Po", "Polonium", 209.0, 16),
+    (85, "At", "Astatine", 210.0, 17),
+    (86, "Rn", "Radon", 222.0, 18),
+    (87, "Fr", "Francium", 223.0, 1),
+    (88, "Ra", "Radium", 226.0, 2),
+    (89, "Ac", "Actinium", 227.0, 0),
+    (90, "Th", "Thorium", 232.04, 0),
+    (91, "Pa", "Protactinium", 231.04, 0),
+    (92, "U", "Uranium", 238.03, 0),
+    (93, "Np", "Neptunium", 237.0, 0),
+    (94, "Pu", "Plutonium", 244.0, 0),
+    (95, "Am", "Americium", 243.0, 0),
+    (96, "Cm", "Curium", 247.0, 0),
+    (97, "Bk", "Berkelium", 247.0, 0),
+    (98, "Cf", "Californium", 251.0, 0),
+    (99, "Es", "Einsteinium", 252.0, 0),
+    (100, "Fm", "Fermium", 257.0, 0),
+    (101, "Md", "Mendelevium", 258.0, 0),
+    (102, "No", "Nobelium", 259.0, 0),
+    (103, "Lr", "Lawrencium", 266.0, 0),
+    (104, "Rf", "Rutherfordium", 267.0, 4),
+    (105, "Db", "Dubnium", 268.0, 5),
+    (106, "Sg", "Seaborgium", 269.0, 6),
+    (107, "Bh", "Bohrium", 270.0, 7),
+    (108, "Hs", "Hassium", 277.0, 8),
+    (109, "Mt", "Meitnerium", 278.0, 9),
+    (110, "Ds", "Darmstadtium", 281.0, 10),
+    (111, "Rg", "Roentgenium", 282.0, 11),
+    (112, "Cn", "Copernicium", 285.0, 12),
+    (113, "Nh", "Nihonium", 286.0, 13),
+    (114, "Fl", "Flerovium", 289.0, 14),
+    (115, "Mc", "Moscovium", 290.0, 15),
+    (116, "Lv", "Livermorium", 293.0, 16),
+    (117, "Ts", "Tennessine", 294.0, 17),
+    (118, "Og", "Oganesson", 294.0, 18),
+];
+
+/// Period (row) of an element by its atomic number.
+pub fn period_of(z: u8) -> u8 {
+    match z {
+        0..=2 => 1,
+        3..=10 => 2,
+        11..=18 => 3,
+        19..=36 => 4,
+        37..=54 => 5,
+        55..=86 => 6,
+        _ => 7,
+    }
+}
+
+/// Table rows of the elements of one period (`0` = all 118), each `Z \t symbol \t name \t mass \t group \t period`.
+pub fn element_rows(period: u8) -> Vec<HubBlock> {
+    ELEMENTS
+        .iter()
+        .filter(|e| period == 0 || period_of(e.0) == period)
+        .map(|&(z, sym, name, mass, group)| {
+            let g = if group == 0 {
+                "f".to_string()
+            } else {
+                group.to_string()
+            };
+            HubBlock::new(
+                "row",
+                format!("{z}\t{sym}\t{name}\t{mass}\t{g}\t{}", period_of(z)),
+            )
+        })
+        .collect()
+}

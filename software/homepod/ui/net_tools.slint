@@ -1,0 +1,245 @@
+// Eject USB and Hotspot (Tools area).
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { Card, EmptyState, IconButton, PillButton } from "slides.slint";
+import { Theme } from "theme.slint";
+import { Chip, KnobFlick, ToolHeader } from "toolbase.slint";
+import { TIcons, Tools } from "toolstate.slint";
+
+// ---------------------------------------------------------------- Eject USB
+export component UsbView inherits Rectangle {
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: TIcons.usb;
+        title: "Eject USB";
+        note: Tools.usb-drives.length == 1 ? "1 drive" : Tools.usb-drives.length + " drives";
+        right-w: 200px;
+        back => { Tools.back(); }
+    }
+    HorizontalLayout {
+        x: root.width - 14px - self.preferred-width;
+        y: Theme.header-y + 2px;
+        height: 30px;
+        spacing: 6px;
+        // Copy the videos of a drive into Movies & TV (the import screen).
+        if Tools.usb-drives.length > 0: PillButton { icon: TIcons.film; text: "Import movies"; clicked => { Tools.open-tool("usbimport"); } }
+        IconButton { icon: TIcons.refresh; clicked => { Tools.usb-refresh(); } }
+    }
+    KnobFlick {
+        x: 14px;
+        y: Theme.content-y;
+        width: root.width - 28px;
+        height: root.height - Theme.content-y - 10px - (Tools.usb-result != "" ? 30px : 0px);
+        step: 62px;
+        content-height: Tools.usb-drives.length * 62px;
+        for d[i] in Tools.usb-drives: Rectangle {
+            y: i * 62px;
+            height: 56px;
+            width: parent.width;
+            border-radius: Theme.radius-sm;
+            background: Theme.card-bg;
+            border-width: 1px;
+            border-color: Theme.card-border;
+            VecIcon {
+                x: 12px;
+                y: (parent.height - self.height) / 2;
+                icon-size: 22px;
+                path-data: TIcons.usb;
+                even-odd: true;
+                icon-color: Theme.accent;
+            }
+            VerticalLayout {
+                x: 46px;
+                width: parent.width - 46px - 110px;
+                alignment: center;
+                spacing: 1px;
+                Text {
+                    text: d.label;
+                    font-family: Theme.font-display;
+                    font-size: Theme.text-md + 1px;
+                    font-weight: 700;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+                Text {
+                    text: d.detail;
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-xs + 0.5px;
+                    font-weight: 600;
+                    color: Theme.fg-muted;
+                    overflow: elide;
+                }
+                Text {
+                    text: d.mount;
+                    font-family: Theme.font-mono;
+                    font-size: Theme.text-xs;
+                    color: Theme.fg-faint;
+                    overflow: elide;
+                }
+            }
+            PillButton {
+                x: parent.width - self.width - 10px;
+                y: (parent.height - self.height) / 2;
+                icon: TIcons.eject;
+                text: "Eject";
+                primary: true;
+                clicked => { Tools.usb-eject(d.device); }
+            }
+        }
+    }
+    if Tools.usb-drives.length == 0: EmptyState {
+        x: 30px;
+        y: Theme.content-y;
+        width: root.width - 60px;
+        height: root.height - Theme.content-y - 20px;
+        icon: TIcons.usb;
+        title: "No USB drives";
+        hint: "Plug a stick in and it shows up here.";
+    }
+    if Tools.usb-result != "": Text {
+        x: 14px;
+        y: root.height - 34px;
+        width: root.width - 28px;
+        height: 24px;
+        text: Tools.usb-result;
+        font-family: Theme.font-display;
+        font-size: Theme.text-md;
+        font-weight: 700;
+        color: Tools.usb-result-ok ? #8fd493 : #ff8a80;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+// ---------------------------------------------------------------- Hotspot
+export component HotspotView inherits Rectangle {
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: TIcons.hotspot;
+        title: "Hotspot";
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    IconButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        icon: TIcons.refresh;
+        clicked => { Tools.hs-refresh(); }
+    }
+    Card {
+        x: 14px;
+        y: Theme.content-y;
+        width: root.width - 28px;
+        height: root.height - Theme.content-y - 10px;
+        if !Tools.hs-available: EmptyState {
+            icon: TIcons.hotspot;
+            title: "Not available on this machine";
+            hint: "The hotspot helper (homepod-hotspot) was not found.";
+        }
+        if Tools.hs-available && !Tools.hs-on: EmptyState {
+            icon: TIcons.hotspot;
+            title: "Hotspot is off";
+            hint: Tools.hs-error != "" ? Tools.hs-error : "Turn it on from the web panel or the PC.";
+        }
+        if Tools.hs-available && Tools.hs-on: HorizontalLayout {
+            padding: 16px;
+            spacing: 16px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 6px;
+                Text {
+                    text: "HOTSPOT ON";
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-xs + 0.5px;
+                    font-weight: 700;
+                    letter-spacing: 1.1px;
+                    color: #8fd493;
+                }
+                Text {
+                    text: Tools.hs-ssid != "" ? Tools.hs-ssid : "(no name)";
+                    font-family: Theme.font-display;
+                    font-size: Theme.text-xl;
+                    font-weight: 800;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+                Text {
+                    text: Tools.hs-clients == 1 ? "1 device connected" : Tools.hs-clients + " devices connected";
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-lg;
+                    font-weight: 600;
+                    color: Theme.fg-soft;
+                }
+                for c[i] in Tools.hs-client-list: Text {
+                    visible: i < 4;
+                    height: i < 4 ? self.preferred-height : 0px;
+                    text: (c.name != "" ? c.name + "  " : "") + c.ip + (c.ip == "" ? c.mac : "");
+                    font-family: Theme.font-mono;
+                    font-size: Theme.text-sm;
+                    color: Theme.fg-muted;
+                    overflow: elide;
+                }
+                if Tools.hs-client-list.length > 4: Text {
+                    text: "+ " + (Tools.hs-client-list.length - 4) + " more";
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-sm;
+                    color: Theme.fg-faint;
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Chip {
+                        text: "Ad-block " + (Tools.hs-adblock < 0 ? "unknown" : Tools.hs-adblock == 1 ? "on" : "off");
+                        tint: Tools.hs-adblock == 1 ? #8fd493 : Theme.fg-muted;
+                    }
+                    Chip {
+                        text: "Exit node " + (Tools.hs-exit < 0 ? "unknown" : Tools.hs-exit == 1 ? "on" : "off");
+                        tint: Tools.hs-exit == 1 ? #8fd493 : Theme.fg-muted;
+                    }
+                }
+                if Tools.hs-error != "": Text {
+                    text: Tools.hs-error;
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-sm;
+                    font-weight: 600;
+                    color: #ff8a80;
+                    wrap: word-wrap;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 150px;
+                    height: 84px;
+                    border-radius: Theme.radius;
+                    background: offta.pressed ? #ff6b5e66 : #ff6b5e3a;
+                    border-width: 2px;
+                    border-color: #ff8a80;
+                    offta := TouchArea { clicked => { Tools.hs-off(); } }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        HorizontalLayout {
+                            alignment: center;
+                            VecIcon { icon-size: 26px; path-data: IconPaths.power; even-odd: true; icon-color: #ff8a80; }
+                        }
+                        Text {
+                            text: "OFF";
+                            font-family: Theme.font-display;
+                            font-size: 24px;
+                            font-weight: 800;
+                            color: #ff8a80;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

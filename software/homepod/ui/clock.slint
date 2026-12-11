@@ -1,0 +1,539 @@
+// Clock home screen: the clock card (faces, timer countdown, status pills), the Today and Now Playing cards and the
+// mini player bar, swiped through vertically. State comes in as properties and from `Pack`.
+
+import { NowPlayingCard, TodayCard } from "cards.slint";
+import { CornerButton, GlanceChip, IconPill, MiniPlayerBar, StatusPill } from "clock_parts.slint";
+import { TimerCountdown } from "clock_timer.slint";
+import { MeetingPill } from "extras.slint";
+import { AnalogFace, WeatherRow } from "faces.slint";
+import { IconPaths, VecIcon } from "icons.slint";
+import { LockPill } from "lock.slint";
+import { Pack } from "pack.slint";
+import { Theme } from "theme.slint";
+import { Tools } from "toolstate.slint";
+
+export component ClockHome inherits Rectangle {
+    in property <string> clock-time: "09:42";
+    in property <string> clock-ampm: "";
+    in property <string> clock-date: "Monday, Dec 7";
+    in property <float> wallpaper-dim: 0.45;
+    in property <bool> night-mode: false;
+    in property <float> sunrise-progress: 0.0;
+    in property <image> custom-wallpaper;
+    in property <bool> has-custom-wallpaper: false;
+
+    in property <string> weather-temp: "--°";
+    in property <string> weather-cond: "Loading";
+    in property <string> weather-hilo: "";
+    in property <string> weather-city: "Prague";
+    in property <int> weather-icon: 0;
+    in property <string> morning-badge: "";
+
+    in property <bool> has-track: false;
+    in property <bool> player-expanded: false;
+    in property <string> track-title;
+    in property <string> track-artist;
+    in property <string> track-album;
+    in property <image> cover-image;
+    in property <image> mini-cover-image;
+    in property <bool> has-cover-image;
+    in property <bool> playing;
+    in property <float> track-progress;
+    in property <color> player-accent: Theme.accent;
+
+    // Timer countdown state
+    in property <int> timers-count: 0;
+    in property <string> timer-label: "";
+    in property <string> timer-remaining: "00:00";
+    in property <bool> timer-long: false;
+    in property <float> timer-progress: 0.0;
+    in property <string> second-timer-label: "";
+    in property <string> second-timer-remaining: "";
+
+    // Subtle status badges
+    in property <bool> muted: false;
+    in property <bool> offline: false;
+    in property <string> bt-device: "";
+
+    callback touched();
+    callback toggle-night-mode();
+    callback open-settings();
+    callback expand-player();
+    callback prev-track();
+    callback toggle-play();
+    callback next-track();
+
+    // #9 Home cards: 0 clock, 1 today (calendar, tasks, deliveries, trips), 2 now playing.
+    // The forecast is the Weather slide; battery and system stats are a tool of the Tools / Info slide.
+    private property <int> page: Pack.home-page;
+    private property <int> last-page: 2;
+    // The Now Playing card already shows the track, so the mini bar steps aside there.
+    private property <bool> mini-bar-shown: has-track && !player-expanded && (page != 2 || Pack.in-call);
+    // The cards start near the top edge (no top bar there) and end above the mini player / the page dots.
+    // A running recording keeps its REC pill above the cards (one pill per recording, on every page).
+    private property <length> card-y: rec-on-cards ? 48px : 14px;
+    private property <length> card-h: (mini-bar-shown ? root.height - 102px : root.height - 38px) - (card-y - 14px);
+    // Today at a glance under the clock: the next event, the first delivery and the first trip.
+    private property <bool> has-glance: Pack.agenda-events.length > 0 || Pack.parcels.length > 0 || Pack.trips.length > 0;
+    private property <color> warn: Theme.night-mode ? Theme.night-crimson : #ff8a80;
+    private property <string> face: Pack.clock-face;
+    private property <bool> compact-clock: timers-count > 0;
+    private property <bool> trip-late: Pack.trips.length > 0 && Pack.trips[0].late;
+    // The moon, the status pills and the gear belong to the clock card only.
+    private property <bool> top-bar: page == 0;
+    // Something is in the status lane (main.slint): on the clock card it takes the row of the status pills.
+    in property <bool> lane-busy: false;
+    // Status pills, most important first; at most three show.
+    private property <bool> show-rec: Pack.meeting-recording || Pack.meeting-summarizing;
+    private property <bool> rec-on-cards: !top-bar && show-rec;
+    private property <bool> show-alarm: top-bar && Pack.next-alarm != "";
+    private property <int> n2: (show-rec ? 1 : 0) + (show-alarm ? 1 : 0);
+    private property <bool> show-muted: top-bar && muted && n2 < 3;
+    private property <int> n3: n2 + (show-muted ? 1 : 0);
+    private property <bool> show-offline: top-bar && offline && n3 < 3;
+    private property <int> n4: n3 + (show-offline ? 1 : 0);
+    private property <bool> show-dnd: top-bar && Pack.dnd && n4 < 3;
+    private property <int> n5: n4 + (show-dnd ? 1 : 0);
+    private property <bool> show-lock: top-bar && Tools.locked && n5 < 3;
+    private property <int> n6: n5 + (show-lock ? 1 : 0);
+    private property <bool> show-bt: top-bar && bt-device != "" && n6 < 3;
+    private property <int> n7: n6 + (show-bt ? 1 : 0);
+    private property <bool> show-power: top-bar && Pack.power-available && n7 < 3;
+    out property <int> pill-count: n7 + (show-power ? 1 : 0);
+    // The cards scroll vertically (left / right belongs to the top-level slide carousel).
+    // Inside the carousel one gesture handler drives both (nested swipe handlers would fight over the
+    // delayed press), so the carousel passes the vertical drag in and this handler stays off.
+    in property <bool> outer-swipe: false;
+    in property <length> card-drag: 0px;
+    in property <bool> card-swiping: false;
+    private property <bool> dragging: root.outer-swipe ? root.card-swiping : swipe.swiping;
+    private property <length> drag: root.outer-swipe ? root.card-drag : swipe.swiping
+        ? clamp(swipe.current-position.y - swipe.pressed-position.y, -root.height, root.height)
+        : 0px;
+
+    // Wallpaper
+    Image {
+        width: 100%;
+        height: 100%;
+        source: root.has-custom-wallpaper ? root.custom-wallpaper : @image-url("../assets/wallpaper.jpg");
+        image-fit: cover;
+    }
+
+    // Day dim scrim / Night warm deep-red filter
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: night-mode
+            ? #180707d9
+            : @linear-gradient(180deg, #0d120b.with-alpha(clamp(wallpaper-dim * 0.72, 0.12, 0.88)) 0%, #0d120b.with-alpha(clamp(wallpaper-dim + 0.14, 0.25, 0.94)) 100%);
+        animate background { duration: Theme.dur-slow; easing: ease-in-out; }
+    }
+
+    // Sunrise wake-up glow: the warm colour from `Pack.sunrise-color` grows from the bottom edge and brightens
+    // with the progress and `Pack.sunrise-brightness`; it stays low-contrast enough for the clock on top.
+    if sunrise-progress > 0.0: Rectangle {
+        private property <float> sp: clamp(root.sunrise-progress, 0.0, 1.0);
+        private property <float> br: 0.55 + 0.45 * clamp(Pack.sunrise-brightness, 0.0, 1.0);
+        private property <color> warm: Pack.sunrise-color;
+        x: 0px;
+        width: root.width;
+        height: root.height * (0.38 + 0.62 * sp);
+        y: root.height - self.height;
+        background: @linear-gradient(
+            180deg,
+            #2c1016.with-alpha(0.0) 0%,
+            warm.darker(0.35).with-alpha(0.34 * sp * br) 52%,
+            warm.with-alpha((0.20 + 0.34 * sp) * br) 100%
+        );
+        animate height { duration: Theme.dur-slow; easing: ease-in-out; }
+    }
+
+    // Vertical swipe cycles the home cards (up = next); taps still reach the page content.
+    swipe := SwipeGestureHandler {
+        width: 100%;
+        height: 100%;
+        enabled: !root.outer-swipe;
+        handle-swipe-up: root.page < root.last-page;
+        handle-swipe-down: root.page > 0;
+        swiped => {
+            if self.current-position.y - self.pressed-position.y < -36px && root.page < root.last-page {
+                Pack.home-page = root.page + 1;
+            } else if self.current-position.y - self.pressed-position.y > 36px && root.page > 0 {
+                Pack.home-page = root.page - 1;
+            }
+            Pack.activity();
+        }
+
+        // Background touch surface: wakes TouchWake and does nothing else
+        TouchArea {
+            clicked => { root.touched(); }
+        }
+
+        Rectangle {
+            x: 0px;
+            y: -root.page * root.height + root.drag;
+            width: root.width;
+            height: root.height * (root.last-page + 1);
+            animate y {
+                duration: root.dragging ? 0ms : Theme.dur-med;
+                easing: cubic-bezier(0.2, 0.7, 0.2, 1.0);
+            }
+
+            // ---- Page 0: clock (or the timer countdown) ----
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: root.width;
+                height: root.height;
+
+                // === Mode A: Clock faces (no active timers) ===
+                if timers-count == 0 && root.face != "analog": VerticalLayout {
+                    x: 16px;
+                    y: 52px;
+                    width: root.width - 32px;
+                    height: mini-bar-shown ? root.height - 138px : root.height - 84px;
+                    alignment: center;
+                    spacing: 0px;
+                    animate y, height { duration: Theme.dur-med; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+
+                    // Big crisp Archivo Clock
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        Text {
+                            text: root.clock-time;
+                            font-family: Theme.font-display;
+                            font-size: Pack.glance-mode ? 132px : 104px;
+                            font-weight: 800;
+                            letter-spacing: -2.8px;
+                            animate font-size { duration: Theme.dur-med; easing: ease-in-out; }
+                            color: Theme.fg;
+                            vertical-alignment: center;
+                            animate color { duration: Theme.dur-slow; easing: ease-in-out; }
+                        }
+                        if root.clock-ampm != "": VerticalLayout {
+                            alignment: end;
+                            padding-bottom: 22px;
+                            Text {
+                                text: root.clock-ampm;
+                                font-family: Theme.font-body;
+                                font-size: 18px;
+                                font-weight: 700;
+                                letter-spacing: 0.8px;
+                                color: Theme.fg-muted;
+                            }
+                        }
+                    }
+
+                    // Date
+                    Text {
+                        text: root.clock-date;
+                        font-family: Theme.font-body;
+                        font-size: 18px;
+                        font-weight: 500;
+                        letter-spacing: 0.3px;
+                        color: Theme.fg-muted;
+                        horizontal-alignment: center;
+                    }
+
+                    Rectangle { height: 10px; }
+
+
+                    // Borderless Open-Meteo Weather line directly below the date
+                    WeatherRow {
+                        icon: root.weather-icon;
+                        temp: root.weather-temp;
+                        cond: root.weather-cond;
+                        hilo: root.weather-hilo;
+                        city: root.weather-city;
+                        night-mode: root.night-mode;
+                    }
+
+                    if root.has-glance && !Pack.glance-mode: Rectangle { height: 22px; }
+                    if root.has-glance && !Pack.glance-mode: HorizontalLayout {
+                        alignment: center;
+                        spacing: 10px;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        if Pack.agenda-events.length > 0: GlanceChip {
+                            icon: IconPaths.calendar;
+                            lead: Pack.agenda-events[0].label;
+                            text: Pack.agenda-events[0].value + (Pack.agenda-events.length > 1 ? "  +" + (Pack.agenda-events.length - 1) : "");
+                            clicked => { Pack.home-page = 1; Pack.activity(); }
+                        }
+                        // Two chips at most, so both stay readable: the next event, then a late trip, else a parcel
+                        // (else a trip).
+                        if Pack.parcels.length > 0 && !root.trip-late: GlanceChip {
+                            icon: IconPaths.parcel;
+                            lead: Pack.parcels[0].status;
+                            lead-color: Pack.parcels[0].tone == 3 ? root.warn : Pack.parcels[0].tone == 1 ? Theme.accent : Theme.fg-muted;
+                            text: Pack.parcels[0].label;
+                            clicked => { Pack.home-page = 1; Pack.activity(); }
+                        }
+                        if Pack.trips.length > 0 && (root.trip-late || Pack.parcels.length == 0): GlanceChip {
+                            icon: IconPaths.globe;
+                            lead: Pack.trips[0].title;
+                            lead-color: Theme.fg;
+                            text: Pack.trips[0].late ? Pack.trips[0].status : Pack.trips[0].countdown != "" ? Pack.trips[0].countdown : Pack.trips[0].time;
+                            clicked => { Pack.home-page = 1; Pack.activity(); }
+                        }
+                    }
+                }
+
+                if timers-count == 0 && root.face == "analog": AnalogFace {
+                    x: 16px;
+                    y: 52px;
+                    width: root.width - 32px;
+                    height: mini-bar-shown ? root.height - 138px : root.height - 84px;
+                    time: root.clock-time;
+                    ampm: root.clock-ampm;
+                    date: root.clock-date;
+                    weather-icon: root.weather-icon;
+                    weather-temp: root.weather-temp;
+                    weather-cond: root.weather-cond;
+                    weather-city: root.weather-city;
+                    night-mode: root.night-mode;
+                }
+
+                // Subtle Morning Reminder Badge calmly anchored at bottom when no mini bar
+                if timers-count == 0 && !mini-bar-shown && root.morning-badge != "": Rectangle {
+                    x: (root.width - self.width) / 2;
+                    y: root.height - 62px;
+                    height: 32px;
+                    width: min(root.width - 60px, mb-row.preferred-width + 22px);
+                    border-radius: Theme.radius-sm;
+                    background: Theme.card-bg;
+                    border-width: 1px;
+                    border-color: (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.38);
+
+                    mb-row := HorizontalLayout {
+                        padding-left: 11px;
+                        padding-right: 11px;
+                        spacing: 6px;
+                        alignment: center;
+
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 6px;
+                                height: 6px;
+                                border-radius: 3px;
+                                background: night-mode ? Theme.night-accent : Theme.accent;
+                            }
+                        }
+                        Text {
+                            text: root.morning-badge;
+                            font-family: Theme.font-body;
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: Theme.fg-soft;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
+
+                // === Mode B: Timer Countdown View ===
+                if timers-count > 0: TimerCountdown {
+                    x: 0px;
+                    y: 0px;
+                    width: root.width;
+                    height: mini-bar-shown ? root.height - 86px : root.height - 30px;
+                    screen-h: root.height;
+                    timers-count: root.timers-count;
+                    timer-label: root.timer-label;
+                    timer-remaining: root.timer-remaining;
+                    timer-long: root.timer-long;
+                    timer-progress: root.timer-progress;
+                    second-timer-label: root.second-timer-label;
+                    second-timer-remaining: root.second-timer-remaining;
+                    night-mode: root.night-mode;
+                    mini-bar-shown: root.mini-bar-shown;
+                }
+            }
+
+            // ---- Page 1: Today (calendar, tasks, deliveries, trips) ----
+            if root.page <= 2: TodayCard {
+                x: 14px;
+                y: root.height * 1 + root.card-y;
+                width: root.width - 28px;
+                height: root.card-h;
+                date: root.clock-date;
+            }
+
+            // ---- Page 2: Now Playing ----
+            if root.page >= 1: NowPlayingCard {
+                x: 14px;
+                y: root.height * 2 + root.card-y;
+                width: root.width - 28px;
+                height: root.card-h;
+                has-track: root.has-track;
+                title: root.track-title;
+                artist: root.track-artist;
+                album: root.track-album;
+                cover: root.cover-image;
+                has-cover: root.has-cover-image;
+                playing: root.playing;
+                progress: root.track-progress;
+                accent-color: root.player-accent;
+                expand => { root.expand-player(); }
+                prev => { root.prev-track(); }
+                toggle-play => { root.toggle-play(); }
+                next => { root.next-track(); }
+            }
+        }
+    }
+
+    // Top bar: Night toggle (top-left), centered status pills, Settings gear (top-right)
+    CornerButton {
+        x: 12px;
+        shown: root.top-bar;
+        night-mode: root.night-mode;
+        icon: night-mode ? IconPaths.sun : IconPaths.moon;
+        clicked => { root.toggle-night-mode(); }
+    }
+
+    // Centered status row (clock card only): at most three pills, in order of importance. Only the
+    // recording time and the next alarm carry text; the rest are icons. The compact clock shows while a
+    // timer has the clock's place. It steps down a little while the Listening badge hangs from the top edge.
+    HorizontalLayout {
+        x: 60px;
+        y: Pack.listen-in ? 22px : 17px;
+        width: root.width - 120px;
+        height: 26px;
+        spacing: 6px;
+        alignment: center;
+        opacity: (root.top-bar || root.rec-on-cards) && !root.lane-busy ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Theme.dur-fast; }
+
+        if root.compact-clock && root.top-bar: Text {
+            text: root.clock-time + (root.clock-ampm != "" ? " " + root.clock-ampm : "");
+            font-family: Theme.font-display;
+            font-size: 18px;
+            font-weight: 700;
+            color: Theme.fg;
+            vertical-alignment: center;
+        }
+        if root.compact-clock && root.top-bar && root.pill-count == 0: Text {
+            text: "·  " + root.weather-temp + "  " + root.weather-city;
+            font-family: Theme.font-body;
+            font-size: 14px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        // Meeting recorder: "REC 04:12" (tap stops) / "Summarizing…"
+        if root.show-rec: MeetingPill { }
+        // Next alarm: a quiet "07:00" with the alarm icon; tap opens the Alarms screen.
+        if root.show-alarm: StatusPill {
+            width: al-row.preferred-width;
+            TouchArea {
+                y: (parent.height - self.height) / 2;
+                height: 40px;
+                clicked => { Pack.activity(); Tools.open-tool("alarms"); }
+            }
+            al-row := HorizontalLayout {
+                padding-left: 7px;
+                padding-right: 8px;
+                spacing: 4px;
+                VerticalLayout {
+                    alignment: center;
+                    VecIcon {
+                        icon-size: 12px;
+                        path-data: IconPaths.alarm;
+                        icon-color: Theme.fg-muted;
+                    }
+                }
+                Text {
+                    text: Pack.next-alarm;
+                    font-family: Theme.font-body;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: Theme.fg-muted;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        if root.show-muted: IconPill {
+            icon: IconPaths.mic-off;
+            tint: night-mode ? Theme.night-crimson : #ff8a80;
+            edge: night-mode ? #d9534f88 : #ff8a8066;
+        }
+        if root.show-offline: IconPill {
+            icon: IconPaths.offline;
+            tint: night-mode ? Theme.night-accent : Theme.accent;
+            edge: night-mode ? #ff7b5466 : #d99b5e66;
+        }
+        // Do Not Disturb: banners, nudges and greetings are held off (alarms and timers still ring).
+        if root.show-dnd: IconPill {
+            icon: IconPaths.dnd;
+            even-odd: true;
+            tint: night-mode ? Theme.night-accent : Theme.accent;
+            edge: (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.4);
+        }
+        if root.show-lock: LockPill { height: 26px; }
+        if root.show-bt: IconPill {
+            icon: IconPaths.bluetooth;
+            even-odd: true;
+            tint: Theme.fg-muted;
+        }
+        // #5 Power: the battery glyph only (the percent is in Tools / Info → System Info).
+        if root.show-power: StatusPill {
+            width: 34px;
+            VerticalLayout {
+                alignment: center;
+                padding-left: 8px;
+                padding-right: 8px;
+                Rectangle {
+                    height: 9px;
+                    border-radius: 2px;
+                    border-width: 1px;
+                    border-color: Theme.fg-muted;
+                    Rectangle {
+                        x: 2px;
+                        y: 2px;
+                        width: (parent.width - 4px) * clamp(Pack.power-percent / 100, 0.0, 1.0);
+                        height: parent.height - 4px;
+                        border-radius: 1px;
+                        background: Pack.power-percent <= 15 && !Pack.power-charging
+                            ? (night-mode ? Theme.night-crimson : #ff8a80)
+                            : (night-mode ? Theme.night-accent : Theme.accent);
+                    }
+                }
+            }
+        }
+    }
+
+    // Settings gear button (top-right)
+    CornerButton {
+        x: root.width - 52px;
+        shown: root.top-bar;
+        night-mode: root.night-mode;
+        icon: IconPaths.settings;
+        clicked => { root.open-settings(); }
+    }
+
+    // Full-width Mini Player Bar along the bottom (slides smoothly in/out)
+    MiniPlayerBar {
+        x: 14px;
+        y: mini-bar-shown ? root.height - 78px : root.height + 6px;
+        opacity: mini-bar-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        width: root.width - 28px;
+        animate opacity, y { duration: Theme.dur-med; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+
+        title: root.track-title;
+        artist: root.track-artist;
+        cover: root.mini-cover-image;
+        has-cover: root.has-cover-image;
+        playing: root.playing;
+        progress: root.track-progress;
+        accent-color: root.player-accent;
+        expand => { root.expand-player(); }
+        toggle-play => { root.toggle-play(); }
+        next => { root.next-track(); }
+    }
+}

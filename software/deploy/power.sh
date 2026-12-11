@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dexa HomePod power helper. Installed as /usr/local/bin/homepod-power.
 #
-# The root-only switches of the battery saver, School Carry Mode and Carry Mode. The Homepot service (user "homepot")
+# The root-only switches of the battery saver, School Carry Mode and Carry Mode. The HomePod service (user "homepod")
 # runs these as root through sudo, with exactly these argument forms and no others (/etc/sudoers.d/homepod-power,
 # written by deploy/lib.sh). The arguments are checked strictly here as well: anything else exits 2 before any
 # command runs. Every switch is a no-op when its hardware or tool is missing (exit 0), so a partial build still works.
@@ -18,7 +18,7 @@
 #   homepod-power aspm powersave|default        PCIe (NVMe) link power policy
 #   homepod-power poweroff                      sync, then systemctl poweroff
 #
-# Frequency caps come from /etc/homepot/power.env (shell syntax, root-owned), all optional:
+# Frequency caps come from /etc/homepod/power.env (shell syntax, root-owned), all optional:
 #   CPU_FULL_KHZ=2400000   CPU_BATTERY_KHZ=1500000 (1200000-1500000)   CPU_SCHOOL_KHZ=1000000
 #   WIFI_IFACE=wlan0   ETH_IFACE=eth0   USB_IFACE=usb0
 #
@@ -35,7 +35,7 @@ CPU_SCHOOL_KHZ=1000000
 WIFI_IFACE=wlan0
 ETH_IFACE=eth0
 USB_IFACE=usb0
-ENV_FILE=/etc/homepot/power.env
+ENV_FILE=/etc/homepod/power.env
 # Only a root-owned file that group and others cannot write may change the values.
 if [[ -f "$ENV_FILE" ]] && find "$ENV_FILE" -maxdepth 0 -user root ! -perm /022 2>/dev/null | grep -q .; then
   # shellcheck disable=SC1090

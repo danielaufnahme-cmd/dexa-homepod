@@ -75,22 +75,22 @@ build_mangowc() {
 }
 
 setup_vision_venv() {
-  mkdir -p /opt/homepot/vision
-  if [[ ! -x /opt/homepot/vision/.venv/bin/python ]]; then
-    python3 -m venv --system-site-packages /opt/homepot/vision/.venv
+  mkdir -p /opt/homepod/vision
+  if [[ ! -x /opt/homepod/vision/.venv/bin/python ]]; then
+    python3 -m venv --system-site-packages /opt/homepod/vision/.venv
   fi
-  /opt/homepot/vision/.venv/bin/pip install --upgrade pip
-  /opt/homepot/vision/.venv/bin/pip install opencv-python-headless mediapipe numpy
-  chown -R homepot:homepot /opt/homepot/vision 2>/dev/null || true
+  /opt/homepod/vision/.venv/bin/pip install --upgrade pip
+  /opt/homepod/vision/.venv/bin/pip install opencv-python-headless mediapipe numpy
+  chown -R homepod:homepod /opt/homepod/vision 2>/dev/null || true
 }
 
 download_models() {
-  local dir=/var/lib/homepot/models
+  local dir=/var/lib/homepod/models
   mkdir -p "$dir"
   [[ -s "$dir/efficientdet_lite0.tflite" ]] && return 0
   curl -fsSL -o "$dir/efficientdet_lite0.tflite" \
     https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float32/latest/efficientdet_lite0.tflite
-  chown homepot:homepot "$dir/efficientdet_lite0.tflite" 2>/dev/null || true
+  chown homepod:homepod "$dir/efficientdet_lite0.tflite" 2>/dev/null || true
 }
 
 # 4 GB zram swap through zram-tools (/etc/default/zramswap). SIZE is in MiB.
@@ -102,9 +102,9 @@ configure_zram() {
   systemctl restart zramswap 2>/dev/null || true
 }
 
-# Desktop Mode files and the sudo rule that lets the desktop user stop/start homepot.
+# Desktop Mode files and the sudo rule that lets the desktop user stop/start homepod.
 install_desktop_files() {
-  local src="$SCRIPT_DIR/desktop" dst=/opt/homepot/desktop
+  local src="$SCRIPT_DIR/desktop" dst=/opt/homepod/desktop
   mkdir -p "$dst"
   install -m 0644 "$src/mango.conf" "$dst/mango.conf"
   install -m 0755 "$src/autostart.sh" "$src/game-stream.sh" "$src/powermenu-action.sh" "$src/focused-output.sh" "$dst/"
@@ -113,7 +113,7 @@ install_desktop_files() {
   if [[ -n "$u" && "$u" != root ]]; then
     local f=/etc/sudoers.d/homepod-desktop tmp
     tmp="$(mktemp)"
-    printf '%s ALL=(root) NOPASSWD: /usr/bin/systemctl start homepot, /usr/bin/systemctl stop homepot, /usr/bin/openvt\n' "$u" >"$tmp"
+    printf '%s ALL=(root) NOPASSWD: /usr/bin/systemctl start homepod, /usr/bin/systemctl stop homepod, /usr/bin/openvt\n' "$u" >"$tmp"
     if visudo -cf "$tmp" >/dev/null 2>&1; then install -m 0440 "$tmp" "$f"; else warn "sudoers rule for $u not installed"; fi
     rm -f "$tmp"
     printf '%s\n' "$u" >"$dst/user" && chmod 0644 "$dst/user"
@@ -125,16 +125,16 @@ install_desktop_files() {
   install_aux_deck
 }
 
-# Tools -> Desktop in the speaker UI: the homepot service user may run exactly one command as root,
+# Tools -> Desktop in the speaker UI: the homepod service user may run exactly one command as root,
 # `/usr/local/bin/homepod-desktop --from-service`, and nothing else. Checked with visudo -cf, mode 0440 root:root.
-# Needs NoNewPrivileges=false in homepot.service (see install_hotspot_sudoers).
+# Needs NoNewPrivileges=false in homepod.service (see install_hotspot_sudoers).
 install_desktop_service_sudoers() {
   local f=/etc/sudoers.d/homepod-desktop-service tmp
   command -v visudo >/dev/null 2>&1 || { warn "visudo not found: Desktop Mode sudoers rule not installed"; return 1; }
   tmp="$(mktemp)"
   {
-    echo "# Written by deploy/lib.sh. The homepot service user may start Desktop Mode, nothing else."
-    echo "homepot ALL=(root) NOPASSWD: /usr/local/bin/homepod-desktop --from-service"
+    echo "# Written by deploy/lib.sh. The homepod service user may start Desktop Mode, nothing else."
+    echo "homepod ALL=(root) NOPASSWD: /usr/local/bin/homepod-desktop --from-service"
   } >"$tmp"
   if visudo -cf "$tmp" >/dev/null 2>&1; then
     install -m 0440 -o root -g root "$tmp" "$f"
@@ -147,14 +147,12 @@ install_desktop_service_sudoers() {
 }
 
 # Packages that the newer code calls (all optional: a missing one disables just that feature).
-#   kiwix-tools (kiwix-serve, offline wiki packs), udisks2 (USB eject), pipewire-bin (pw-dump, pw-cli: mixer and the
-#   microphone watch), pulseaudio-utils (pactl), ddcutil (monitor brightness), gammastep (night light), rsync
-#   (music server sync and the Tailscale backup), man-db (man pages in the wiki), qrencode (screenshot QR window),
-#   libnotify-bin (notify-send), python3-opencv + python3-pyzbar (QR scanner, optional), tailscale is installed by hand.
+#   udisks2 (USB eject and movie import), pipewire-bin (pw-dump, pw-cli: mixer and the microphone watch),
+#   pulseaudio-utils (pactl), ddcutil (monitor brightness), gammastep (night light), rsync (music server sync and the
+#   Tailscale backup), qrencode (screenshot QR window), libnotify-bin (notify-send); tailscale is installed by hand.
 install_new_code_packages() {
   local pkg
-  for pkg in kiwix-tools udisks2 pipewire-bin pulseaudio-utils ddcutil gammastep rsync man-db qrencode libnotify-bin \
-             python3-opencv python3-pyzbar; do
+  for pkg in udisks2 pipewire-bin pulseaudio-utils ddcutil gammastep rsync qrencode libnotify-bin; do
     apt_optional "$pkg"
   done
   # llama.cpp (offline AI, `[offline_ai]`) has no Debian Bookworm package: build it yourself (cmake, then
@@ -180,12 +178,12 @@ build_aux_deck() {
 
 install_aux_deck() {
   local bin="${SOFTWARE_DIR:-$SCRIPT_DIR/..}/target/release/homepod-aux"
-  mkdir -p /opt/homepot/bin
+  mkdir -p /opt/homepod/bin
   build_aux_deck
   if [[ -f "$bin" ]]; then
-    install -m 0755 "$bin" /opt/homepot/bin/homepod-aux
+    install -m 0755 "$bin" /opt/homepod/bin/homepod-aux
   else
-    echo "    Note: aux deck not built (cargo build --release -p aux_deck); /opt/homepot/bin/homepod-aux not installed."
+    echo "    Note: aux deck not built (cargo build --release -p aux_deck); /opt/homepod/bin/homepod-aux not installed."
   fi
   printf 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"\n' >/etc/udev/rules.d/99-homepod-uinput.rules
   printf 'uinput\n' >/etc/modules-load.d/homepod-uinput.conf
@@ -194,16 +192,16 @@ install_aux_deck() {
   udevadm trigger --name-match=uinput 2>/dev/null || true
 }
 
-# The Homepot service may run exactly these homepod-hotspot commands as root, nothing else (exact argument forms).
+# The HomePod service may run exactly these homepod-hotspot commands as root, nothing else (exact argument forms).
 # The rule is checked with visudo -cf on a temporary file before it is installed (mode 0440, root:root).
-# Needs NoNewPrivileges=false in homepot.service (sudo is a setuid program); see deploy/README.md.
+# Needs NoNewPrivileges=false in homepod.service (sudo is a setuid program); see deploy/README.md.
 install_hotspot_sudoers() {
   local f=/etc/sudoers.d/homepod-hotspot tmp bin=/usr/local/bin/homepod-hotspot
   command -v visudo >/dev/null 2>&1 || { warn "visudo not found: hotspot sudoers rule not installed"; return 1; }
   tmp="$(mktemp)"
   {
-    echo "# Written by deploy/lib.sh. The homepot service user may run these homepod-hotspot commands as root."
-    printf 'homepot ALL=(root) NOPASSWD: %s status, \\\n' "$bin"
+    echo "# Written by deploy/lib.sh. The homepod service user may run these homepod-hotspot commands as root."
+    printf 'homepod ALL=(root) NOPASSWD: %s status, \\\n' "$bin"
     printf '    %s adblock on, %s adblock off, %s adblock refresh, \\\n' "$bin" "$bin" "$bin"
     printf '    %s exit-node on, %s exit-node off\n' "$bin" "$bin"
   } >"$tmp"
@@ -217,12 +215,12 @@ install_hotspot_sudoers() {
   rm -f "$tmp"
 }
 
-# Root-owned folder of the ad-block list (outside /var/lib/homepot, which the homepot user owns).
+# Root-owned folder of the ad-block list (outside /var/lib/homepod, which the homepod user owns).
 prepare_hotspot_dirs() {
   install -d -m 0755 -o root -g root /var/lib/homepod-adblock
 }
 
-# The Homepot service may run exactly these homepod-power commands as root, nothing else (see deploy/power.sh).
+# The HomePod service may run exactly these homepod-power commands as root, nothing else (see deploy/power.sh).
 # Same rules as the hotspot helper: visudo -cf on a temporary file first, mode 0440, root:root.
 install_power_sudoers() {
   local f=/etc/sudoers.d/homepod-power tmp bin=/usr/local/bin/homepod-power c first=1
@@ -242,8 +240,8 @@ install_power_sudoers() {
   command -v visudo >/dev/null 2>&1 || { warn "visudo not found: power sudoers rule not installed"; return 1; }
   tmp="$(mktemp)"
   {
-    echo "# Written by deploy/lib.sh. The homepot service user may run these homepod-power commands as root."
-    printf 'homepot ALL=(root) NOPASSWD: '
+    echo "# Written by deploy/lib.sh. The homepod service user may run these homepod-power commands as root."
+    printf 'homepod ALL=(root) NOPASSWD: '
     for c in "${cmds[@]}"; do
       if [[ $first -eq 1 ]]; then first=0; else printf ', \\\n    '; fi
       printf '%s %s' "$bin" "$c"
@@ -265,9 +263,9 @@ install_power_sudoers() {
 #  * kernel command line: pcie_aspm=force (the NVMe link may enter ASPM L1.2, about 0.05 W asleep)
 #  * bootloader EEPROM: POWER_OFF_ON_HALT=1 (about 0.01 W after a shutdown instead of about 1.3 W)
 # Each step is skipped when it is already in place or its file / tool is missing. cmdline.txt and the EEPROM config are
-# copied to a .bak-homepot file before the first change. log2ram itself is installed by install.sh (apt).
+# copied to a .bak-homepod file before the first change. log2ram itself is installed by install.sh (apt).
 configure_power_saving() {
-  local sysctl_file=/etc/sysctl.d/90-homepot-power.conf cmdline="" f cur tmp
+  local sysctl_file=/etc/sysctl.d/90-homepod-power.conf cmdline="" f cur tmp
   printf '# Dexa HomePod: let the NVMe sleep (write dirty pages back every 10 minutes).\nvm.dirty_writeback_centisecs = 60000\n' >"$sysctl_file"
   sysctl -q -p "$sysctl_file" 2>/dev/null || warn "sysctl dirty_writeback not applied now (it applies at the next boot)"
 
@@ -279,13 +277,13 @@ configure_power_saving() {
   elif grep -qw 'pcie_aspm=force' "$cmdline"; then
     echo "    pcie_aspm=force is already on the kernel command line"
   else
-    [[ -f "$cmdline.bak-homepot" ]] || cp -p "$cmdline" "$cmdline.bak-homepot"
+    [[ -f "$cmdline.bak-homepod" ]] || cp -p "$cmdline" "$cmdline.bak-homepod"
     # cmdline.txt is ONE line: append to it, keep everything else as it is.
     tmp="$(mktemp)"
     { tr -d '\n' <"$cmdline"; printf ' pcie_aspm=force\n'; } >"$tmp"
     if [[ "$(wc -l <"$tmp")" -eq 1 ]] && grep -q 'root=' "$tmp"; then
       cat "$tmp" >"$cmdline"
-      echo "    added pcie_aspm=force to $cmdline (backup: $cmdline.bak-homepot); it applies at the next boot"
+      echo "    added pcie_aspm=force to $cmdline (backup: $cmdline.bak-homepod); it applies at the next boot"
     else
       warn "$cmdline does not look like a kernel command line: left alone, add pcie_aspm=force yourself"
     fi
@@ -302,11 +300,11 @@ configure_power_saving() {
   elif grep -q '^POWER_OFF_ON_HALT=1' <<<"$cur"; then
     echo "    POWER_OFF_ON_HALT=1 is already set in the bootloader"
   else
-    [[ -f /etc/homepot/eeprom.conf.bak-homepot ]] || printf '%s\n' "$cur" >/etc/homepot/eeprom.conf.bak-homepot
+    [[ -f /etc/homepod/eeprom.conf.bak-homepod ]] || printf '%s\n' "$cur" >/etc/homepod/eeprom.conf.bak-homepod
     tmp="$(mktemp)"
     { grep -v '^POWER_OFF_ON_HALT=' <<<"$cur"; echo 'POWER_OFF_ON_HALT=1'; } >"$tmp"
     if rpi-eeprom-config --apply "$tmp" >/dev/null 2>&1; then
-      echo "    bootloader: POWER_OFF_ON_HALT=1 set (backup: /etc/homepot/eeprom.conf.bak-homepot); it applies at the next boot"
+      echo "    bootloader: POWER_OFF_ON_HALT=1 set (backup: /etc/homepod/eeprom.conf.bak-homepod); it applies at the next boot"
     else
       warn "rpi-eeprom-config --apply failed: set POWER_OFF_ON_HALT=1 yourself (sudo rpi-eeprom-config --edit)"
     fi
@@ -343,6 +341,6 @@ print_boot_config() {
     # 10 minute write-back. Optional hardware switches, both off until wired and set in [power]:
     #   amp_mute_gpio = 13   (pin 33 -> PAM8610 SD/MUTE)      radar_power_gpio = 4   (pin 7 -> LD2410C supply switch)
 
-    Then check /etc/homepot/config.toml has [display] width = 1280, height = 720 (the rotation itself is the dtoverlay above or the compositor; there is no dsi_rotate key).
+    Then check /etc/homepod/config.toml has [display] width = 1280, height = 720 (the rotation itself is the dtoverlay above or the compositor; there is no dsi_rotate key).
 TXT
 }

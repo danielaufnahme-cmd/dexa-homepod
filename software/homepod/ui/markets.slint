@@ -1,0 +1,391 @@
+// Markets slide: FX cards and the watchlist.
+
+import { Card, EmptyState, PillButton, SlideBack, SlideTitle, Sparkline } from "widgets.slint";
+import { IconPaths, VecIcon } from "icons.slint";
+import { Pack, QuoteRowUi } from "pack.slint";
+import { Theme } from "theme.slint";
+import { Tools } from "toolstate.slint";
+
+component ChangePill inherits Rectangle {
+    in property <QuoteRowUi> q;
+    property <color> tint: !root.q.has-data || root.q.flat ? Theme.fg-muted
+        : Theme.night-mode ? (root.q.up ? Theme.night-accent : Theme.night-crimson)
+        : root.q.up ? #8fd493 : #ff8a80;
+    height: 26px;
+    width: max(66px, ct.preferred-width + 16px);
+    border-radius: 13px;
+    background: root.tint.with-alpha(0.16);
+    ct := Text {
+        text: root.q.has-data ? root.q.change : "--";
+        font-family: Theme.font-body;
+        font-size: Theme.text-md;
+        font-weight: 700;
+        color: root.tint;
+    }
+}
+
+component FxCard inherits Card {
+    in property <QuoteRowUi> q;
+    Text {
+        x: 14px;
+        y: 11px;
+        text: root.q.symbol;
+        font-family: Theme.font-body;
+        font-size: Theme.text-md;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        color: Theme.fg-muted;
+    }
+    Text {
+        x: 14px;
+        y: 34px;
+        width: parent.width * 0.6;
+        text: root.q.has-data ? root.q.price : "--";
+        font-family: Theme.font-display;
+        font-size: Theme.text-xl + 4px;
+        font-weight: 800;
+        color: Theme.fg;
+        overflow: elide;
+    }
+    ChangePill {
+        x: parent.width - self.width - 11px;
+        y: 9px;
+        q: root.q;
+    }
+    if root.q.spark != "": Sparkline {
+        x: parent.width * 0.62;
+        y: 44px;
+        width: parent.width * 0.38 - 12px;
+        height: parent.height - 56px;
+        up: root.q.up || root.q.flat;
+        commands: root.q.spark;
+    }
+}
+
+component KeyCap inherits Rectangle {
+    in property <string> label;
+    in property <string> icon: "";
+    in property <string> key: root.label;
+    in property <bool> wide-key: false;
+    callback pressed-key(string);
+    border-radius: Theme.radius-xs;
+    background: ta.pressed ? Theme.accent.with-alpha(0.45) : Theme.lamp-hi.with-alpha(0.85);
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    border-width: 1px;
+    border-color: Theme.card-border;
+    ta := TouchArea { clicked => { root.pressed-key(root.key); } }
+    if root.icon == "": Text {
+        text: root.label;
+        font-family: Theme.font-display;
+        font-size: Theme.text-lg;
+        font-weight: 700;
+        color: Theme.fg;
+    }
+    if root.icon != "": VecIcon {
+        icon-size: 20px;
+        path-data: root.icon;
+        even-odd: true;
+        icon-color: Theme.fg;
+    }
+}
+
+export component MarketsSlide inherits Rectangle {
+    in property <bool> active;
+    // Shown as a tool of the Tools / Info slide: a back button, and the knob only scrolls.
+    in property <bool> tool: false;
+    callback back();
+    property <length> title-x: root.tool ? 62px : 16px;
+    in-out property <bool> keyboard: false;
+    in-out property <string> remove-symbol: "";
+    changed active => {
+        if !self.active {
+            self.keyboard = false;
+            self.remove-symbol = "";
+        }
+    }
+    property <length> left-w: min(230px, root.width * 0.32);
+    property <[string]> row1: ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"];
+    property <[string]> row2: ["A", "S", "D", "F", "G", "H", "J", "K", "L", "-"];
+    property <[string]> row3: ["Z", "X", "C", "V", "B", "N", "M", "."];
+    property <[string]> row0: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+
+    if root.tool: SlideBack {
+        x: 14px;
+        y: Theme.header-y - 1px;
+        clicked => { root.back(); }
+    }
+    SlideTitle {
+        x: root.title-x;
+        y: Theme.header-y;
+        width: root.width - root.title-x - 16px - 90px;
+        height: Theme.header-h;
+        icon: IconPaths.chart;
+        title: "Markets";
+        note: Pack.markets-note;
+    }
+    if !root.keyboard: PillButton {
+        x: root.width - 16px - self.width;
+        y: Theme.header-y + 2px;
+        icon: IconPaths.plus;
+        text: "Add";
+        clicked => {
+            Pack.ticker-key("clear");
+            root.remove-symbol = "";
+            root.keyboard = true;
+        }
+    }
+
+    // Left column: FX pairs
+    VerticalLayout {
+        alignment: start;
+        x: Theme.pad;
+        y: Theme.content-y;
+        width: root.left-w;
+        height: root.height - self.y - Theme.dots-h;
+        spacing: Theme.gap;
+        for fq in Pack.fx: FxCard {
+            height: clamp((root.height - Theme.content-y - Theme.dots-h - (Pack.fx.length - 1) * Theme.gap) / max(1, Pack.fx.length), 84px, 128px);
+            q: fq;
+        }
+    }
+
+    // Right column: watchlist
+    list := Card {
+        x: Theme.pad + root.left-w + Theme.gap;
+        y: Theme.content-y;
+        width: root.width - self.x - Theme.pad;
+        height: root.height - self.y - Theme.dots-h;
+        clip: true;
+        flick := Flickable {
+            content-height: Pack.stocks.length * 54px;
+            property <int> knob-seq: Pack.knob-scroll-seq;
+            changed knob-seq => {
+                if root.active && !root.keyboard {
+                    if !root.tool && Pack.knob-scroll-delta > 0 && self.content-y <= self.height - self.content-height + 0.5px {
+                        Pack.slide = mod(Pack.slide + 1, Pack.slide-count);
+                    } else if !root.tool && Pack.knob-scroll-delta < 0 && self.content-y >= -0.5px {
+                        Pack.slide = mod(Pack.slide - 1 + Pack.slide-count, Pack.slide-count);
+                    } else {
+                        self.content-y = max(min(0px, self.height - self.content-height), min(0px, self.content-y - Pack.knob-scroll-delta * 40px));
+                    }
+                }
+            }
+            for sq[i] in Pack.stocks: Rectangle {
+                y: i * 54px;
+                height: 54px;
+                width: flick.width;
+                background: sq.symbol == root.remove-symbol ? #ff6b5e24 : row-ta.pressed ? Theme.fg.with-alpha(0.06) : transparent;
+                row-ta := TouchArea {
+                    clicked => {
+                        Pack.activity();
+                        root.remove-symbol = root.remove-symbol == sq.symbol ? "" : sq.symbol;
+                    }
+                }
+                if i > 0: Rectangle {
+                    x: 14px;
+                    width: parent.width - 28px;
+                    height: 1px;
+                    y: 0px;
+                    background: Theme.hairline;
+                }
+                if sq.symbol != root.remove-symbol: HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 12px;
+                    spacing: 14px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 60px;
+                        alignment: center;
+                        Text {
+                            text: sq.symbol;
+                            font-family: Theme.font-display;
+                            font-size: Theme.text-lg;
+                            font-weight: 700;
+                            color: Theme.fg;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: sq.has-data ? sq.name : "Waiting for a quote";
+                            font-family: Theme.font-body;
+                            font-size: Theme.text-sm + 0.5px;
+                            font-weight: 500;
+                            color: Theme.fg-faint;
+                            overflow: elide;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        if sq.spark != "": Sparkline {
+                            width: min(130px, flick.width * 0.24);
+                            height: 28px;
+                            up: sq.up || sq.flat;
+                            commands: sq.spark;
+                        }
+                    }
+                    Text {
+                        min-width: 84px;
+                        text: sq.has-data ? sq.price : "--";
+                        font-family: Theme.font-display;
+                        font-size: Theme.text-lg;
+                        font-weight: 700;
+                        color: Theme.fg;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        ChangePill { q: sq; }
+                    }
+                }
+                if sq.symbol == root.remove-symbol: HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 10px;
+                    spacing: 8px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "Remove " + sq.symbol + "?";
+                        font-family: Theme.font-display;
+                        font-size: Theme.text-md + 0.5px;
+                        font-weight: 700;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        PillButton {
+                            text: "Keep";
+                            clicked => { root.remove-symbol = ""; }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        PillButton {
+                            text: "Remove";
+                            icon: IconPaths.trash;
+                            danger: true;
+                            clicked => {
+                                Pack.watch-remove(sq.symbol);
+                                root.remove-symbol = "";
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if Pack.stocks.length == 0: EmptyState {
+            x: 16px;
+            width: parent.width - 32px;
+            height: parent.height;
+            icon: IconPaths.chart;
+            title: "Watchlist is empty";
+            hint: "Tap Add to put a ticker here.";
+        }
+    }
+
+    // Mini keyboard: letters, digits, - and . to add a ticker
+    if root.keyboard: Rectangle {
+        background: Theme.night-mode ? #180707 : #10150e;
+        TouchArea { }
+        property <length> kx: Theme.pad;
+        property <length> kw: (root.width - 2 * Theme.pad - 9 * 5px) / 10;
+        property <length> kh: 56px;
+        property <length> ky: 62px;
+        HorizontalLayout {
+            x: Theme.pad;
+            y: Theme.header-y;
+            width: root.width - 2 * Theme.pad;
+            height: Theme.header-h + 2px;
+            spacing: Theme.gap;
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: Theme.radius-sm;
+                background: #00000066;
+                border-width: 1px;
+                border-color: Theme.accent.with-alpha(0.6);
+                Text {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    text: Pack.ticker-draft != "" ? Pack.ticker-draft : "Ticker, e.g. TSLA or BTC-USD";
+                    font-family: Pack.ticker-draft != "" ? Theme.font-display : Theme.font-body;
+                    font-size: Pack.ticker-draft != "" ? Theme.text-lg + 2px : Theme.text-md;
+                    font-weight: 700;
+                    letter-spacing: Pack.ticker-draft != "" ? 1px : 0px;
+                    color: Pack.ticker-draft != "" ? Theme.fg : Theme.fg-faint;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            PillButton {
+                y: 3px;
+                text: "Cancel";
+                clicked => { root.keyboard = false; }
+            }
+            PillButton {
+                y: 3px;
+                text: "Add";
+                icon: IconPaths.plus;
+                primary: true;
+                enabled: Pack.ticker-draft != "";
+                clicked => {
+                    Pack.watch-add();
+                    root.keyboard = false;
+                }
+            }
+        }
+        for k[i] in root.row0: KeyCap {
+            x: parent.kx + i * (parent.kw + 5px);
+            y: parent.ky;
+            width: parent.kw;
+            height: parent.kh;
+            label: k;
+            pressed-key(c) => { Pack.ticker-key(c); }
+        }
+        for k[i] in root.row1: KeyCap {
+            x: parent.kx + i * (parent.kw + 5px);
+            y: parent.ky + (parent.kh + 7px);
+            width: parent.kw;
+            height: parent.kh;
+            label: k;
+            pressed-key(c) => { Pack.ticker-key(c); }
+        }
+        for k[i] in root.row2: KeyCap {
+            x: parent.kx + i * (parent.kw + 5px);
+            y: parent.ky + 2 * (parent.kh + 7px);
+            width: parent.kw;
+            height: parent.kh;
+            label: k;
+            pressed-key(c) => { Pack.ticker-key(c); }
+        }
+        for k[i] in root.row3: KeyCap {
+            x: parent.kx + i * (parent.kw + 5px);
+            y: parent.ky + 3 * (parent.kh + 7px);
+            width: parent.kw;
+            height: parent.kh;
+            label: k;
+            pressed-key(c) => { Pack.ticker-key(c); }
+        }
+        KeyCap {
+            x: parent.kx + 8 * (parent.kw + 5px);
+            y: parent.ky + 3 * (parent.kh + 7px);
+            width: 2 * parent.kw + 5px;
+            height: parent.kh;
+            label: "";
+            key: "back";
+            icon: IconPaths.backspace;
+            pressed-key(c) => { Pack.ticker-key(c); }
+        }
+        Text {
+            x: Theme.pad;
+            y: parent.ky + 4 * (parent.kh + 7px) + 2px;
+            width: root.width - 2 * Theme.pad;
+            text: "Yahoo Finance symbols: AAPL, BRK-B, BTC-USD, SAP.DE";
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 500;
+            color: Theme.fg-faint;
+            horizontal-alignment: center;
+        }
+    }
+}

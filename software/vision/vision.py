@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Dexa Homepot Camera Sidecar (OpenCV + YuNet/SFace + MediaPipe Hands + QR).
+Dexa HomePod Camera Sidecar (OpenCV + YuNet/SFace + MediaPipe Hands + QR).
 
 - Dynamic FPS: runs at --idle-fps (default 10) at 160x120 when idle, bumps to --active-fps
   (default 30) at 320x240 when motion/person is detected, and snaps maximum-resolution frames on
   Peace Sign for Photo Preview / Claude Vision.
 - Camera: Picamera2 (Pi 5 CSI, Sony IMX219) when available, else an OpenCV capture device.
-- Emits newline-delimited JSON events on stdout for homepot's Rust VisionService:
+- Emits newline-delimited JSON events on stdout for homepod's Rust VisionService:
     presence, presence_beat, ambient_lux, gesture, qr_code, face_detected, finger_count, stats, verify
 - Takes small requests from Rust as flag files in --data-dir (a file counts while it is fresh):
     live.request     write live.jpg about 10x a second (smart mirror, MJPEG stream)
@@ -542,7 +542,7 @@ def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--check-face":
         sys.exit(check_face(sys.argv[2]))
     if len(sys.argv) >= 3 and sys.argv[1] == "--classify-target":
-        models = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.environ.get("HOMEPOT_DATA", ""), "models")
+        models = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.environ.get("HOMEPOD_DATA", ""), "models")
         sys.exit(classify_image(sys.argv[2], models))
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", required=True)

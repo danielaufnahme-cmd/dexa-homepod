@@ -1,0 +1,100 @@
+// Small always-there pieces of the School & Learning suite: the class recording pill, the POWER countdown and the
+// Home screen row (school mode chip + Ask Dexa bar). State lives in the `School` global (schoolstate.slint).
+
+import { Theme } from "theme.slint";
+import { School } from "schoolstate.slint";
+import { SchoolChip, AskBar, RecBar, BusyDots } from "study_widgets.slint";
+// Home screen: school mode on / off and the Ask Dexa bar.
+export component HomeSchoolRow inherits HorizontalLayout {
+    height: 28px;
+    spacing: 8px;
+    alignment: center;
+    SchoolChip { height: 28px; border-radius: 14px; }
+    AskBar { height: 28px; border-radius: 14px; width: 200px; }
+}
+
+// A class is being recorded (or its notes are being written): a pill that is always in sight. A tap opens the bar
+// with "Confused Here" and "Stop".
+export component RecPill inherits Rectangle {
+    height: 24px;
+    width: row.preferred-width;
+    border-radius: 12px;
+    background: #1a0e0cf0;
+    border-width: 1px;
+    border-color: School.rec ? #ff6b5e99 : Theme.card-border;
+    TouchArea { clicked => { School.rec-panel = !School.rec-panel; } }
+    row := HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 10px;
+        spacing: 6px;
+        if School.rec: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: #ff6b5e;
+                opacity: mod(animation-tick() / 1ms, 1400) < 900 ? 1.0 : 0.35;
+            }
+        }
+        if !School.rec: BusyDots { dot: 4px; }
+        Text {
+            text: School.rec
+                ? "REC " + School.rec-time + (School.rec-subject != "" ? "  " + School.rec-subject : "") + (School.rec-markers > 0 ? "  ? " + School.rec-markers : "")
+                : "Writing notes" + (School.rec-progress != "" ? "  " + School.rec-progress : "");
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            font-weight: 700;
+            color: School.rec ? #ff9b90 : Theme.fg-muted;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// The pill, opened: the recording bar on a solid card. It takes the pill's place; a tap outside its buttons
+// folds it back into the pill.
+export component RecPanel inherits Rectangle {
+    height: 48px;
+    border-radius: Theme.radius;
+    background: Theme.card-bg-solid;
+    border-width: 1px;
+    border-color: Theme.card-border;
+    drop-shadow-blur: 12px;
+    drop-shadow-color: #00000080;
+    TouchArea { clicked => { School.rec-panel = false; } }
+    RecBar {
+        x: 6px;
+        y: 6px;
+        width: parent.width - 12px;
+    }
+}
+
+// POWER is held: one huge number, 3 → 2 → 1 → 0. Over everything.
+export component CountdownOverlay inherits Rectangle {
+    background: #000000;
+    TouchArea { }
+    Text {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height - 56px;
+        text: "" + School.countdown;
+        font-family: Theme.font-display;
+        font-size: 190px;
+        font-weight: 700;
+        color: School.countdown == 0 ? #ff8a80 : #ffffff;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    Text {
+        x: 0px;
+        y: parent.height - 62px;
+        width: parent.width;
+        text: School.countdown == 0 ? "Powering off" : "Keep holding to power off · release to cancel";
+        font-family: Theme.font-body;
+        font-size: Theme.text-lg;
+        font-weight: 600;
+        color: #c9cfc6;
+        horizontal-alignment: center;
+    }
+}

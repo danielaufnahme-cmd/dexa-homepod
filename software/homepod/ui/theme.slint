@@ -1,0 +1,96 @@
+// Geonix design tokens & fonts for Dexa HomePod.
+// Sizes are logical px. The whole UI is laid out 400 logical px tall and the window scale maps that
+// to the screen: 1.8 on the 7" Touch Display 2 (1280x720, 711x400 logical), 1.2 at 800x480 and 0.8 at
+// 480x320 (`pack::scale_for`; the two small sizes are only for desktop testing). One layout for all
+// sizes: 1 logical px = 1.8 physical px = about 0.22 mm on the device.
+// Readability from 1.5 m: body text 13.5 px and up (24 physical px), nothing under 11 px.
+// Touch: every tap target is at least `touch` (44 px = 79 physical px, about 9.5 mm) in both
+// directions, even when the visible button is smaller (the TouchArea reaches past it).
+
+import "../assets/fonts/Archivo.ttf";
+import "../assets/fonts/PublicSans.ttf";
+import "../assets/fonts/LiberationMono-Regular.ttf";
+
+export global Theme {
+    in-out property <bool> night-mode: false;
+    in-out property <bool> animations-enabled: true;
+
+    // Animation durations (0ms during offscreen screenshot rendering)
+    out property <duration> dur-fast: animations-enabled ? 140ms : 0ms;
+    out property <duration> dur-med: animations-enabled ? 260ms : 0ms;
+    out property <duration> dur-slow: animations-enabled ? 380ms : 0ms;
+    // Motion tokens: every tap, sheet and overlay uses these, so the whole UI moves alike. With
+    // animations off (Settings, screenshots) nothing moves: durations are 0 and nothing shrinks or slides.
+    // Press feedback: a quick dip to 97 % plus a light highlight (the scale shows with the GPU renderer;
+    // the software renderer draws the highlight only).
+    out property <duration> dur-press: animations-enabled ? 110ms : 0ms;
+    out property <float> press-scale: animations-enabled ? 0.97 : 1.0;
+    out property <color> press-tint: night-mode ? #ff7b541f : #f2f4ee1a;
+    // Tools, overlays and dialogs: open / close in 240 ms, rising this far from below.
+    out property <duration> dur-enter: animations-enabled ? 240ms : 0ms;
+    out property <length> enter-rise: animations-enabled ? 22px : 0px;
+    // The carousel settling on a slide after a swipe.
+    out property <duration> dur-settle: animations-enabled ? 300ms : 0ms;
+    out property <easing> ease-out: cubic-bezier(0.2, 0.7, 0.2, 1.0);
+    out property <easing> ease-in-out: cubic-bezier(0.4, 0.0, 0.2, 1.0);
+
+    // Typography: match exact internal family names of the bundled variable TTFs.
+    out property <string> font-display: "Archivo SemiBold";
+    out property <string> font-body: "Public Sans Thin";
+    // Code blocks, tables and job command lines (Liberation Mono, SIL OFL; see assets/fonts).
+    out property <string> font-mono: "Liberation Mono";
+
+    // Type scale for the top-level slides (logical px).
+    out property <length> text-xs: 11px;
+    out property <length> text-sm: 12px;
+    out property <length> text-md: 13.5px;
+    out property <length> text-lg: 17px;
+    out property <length> text-xl: 23px;
+    out property <length> text-hero: 54px;
+    // Smallest tap target (see the top of this file).
+    out property <length> touch: 44px;
+    // Slide layout: side padding, gaps, the title row and where the content starts.
+    out property <length> pad: 16px;
+    out property <length> gap: 10px;
+    out property <length> header-y: 12px;
+    out property <length> header-h: 34px;
+    out property <length> content-y: 54px;
+    // Space kept free at the bottom for the carousel page dots.
+    out property <length> dots-h: 20px;
+
+    // Wallpaper-matched forest pine & cabin timber palette
+    out property <color> navy: #192017;
+    out property <color> navy-deep: #11160f;
+    out property <color> ice-light: #f2f4ee;
+    out property <color> lamp: #252f22;
+    out property <color> lamp-hi: #33402f;
+    out property <color> smoke: #4e5b49;
+    out property <color> faint: #788573;
+    out property <color> body-muted: #c4ccc0;
+    out property <color> faint-light: #9eb097;
+    out property <color> hairline: #f2f4ee24;
+
+    // Night mode warm deep-red / amber palette
+    out property <color> night-bg: #180707;
+    out property <color> night-surface: #260c0c;
+    out property <color> night-surface-hi: #381212;
+    out property <color> night-accent: #ff7b54;
+    out property <color> night-crimson: #d9534f;
+    out property <color> night-muted: #c86552;
+    out property <color> night-border: #ff7b5438;
+
+    // Adaptive surface & text tokens
+    out property <color> card-bg: night-mode ? #240909e8 : #151b13d9;
+    out property <color> card-bg-solid: night-mode ? night-surface : #1e261b;
+    out property <color> card-border: night-mode ? night-border : #dce6d62b;
+    out property <color> fg: night-mode ? night-accent : ice-light;
+    out property <color> fg-soft: night-mode ? #ff9e80 : ice-light;
+    out property <color> fg-muted: night-mode ? night-muted : body-muted;
+    out property <color> fg-faint: night-mode ? #9e483c : faint-light;
+    out property <color> accent: night-mode ? night-accent : #d99b5e;
+
+    // Concentric radii
+    out property <length> radius: 12px;
+    out property <length> radius-sm: 8px;
+    out property <length> radius-xs: 6px;
+}

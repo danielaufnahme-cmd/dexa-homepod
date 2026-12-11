@@ -1,0 +1,98 @@
+// Screen-wide layers of the main window: the sleep overlay, the start screen and the rounded bezel corners.
+
+import { Theme } from "theme.slint";
+import { Pack } from "pack.slint";
+
+// Screen Off / TouchWake sleep overlay: a black cover that fades in and wakes the screen on touch.
+export component SleepOverlay inherits Rectangle {
+    in property <bool> screen-off;
+    callback touched();
+
+    width: 100%;
+    height: 100%;
+    background: #000000;
+    opacity: screen-off ? 1.0 : 0.0;
+    visible: self.opacity > 0.01;
+    animate opacity { duration: Theme.dur-slow; easing: ease-in-out; }
+
+    TouchArea {
+        enabled: screen-off;
+        clicked => { root.touched(); }
+    }
+}
+
+// Start screen: the Dexa wordmark until the home slide has real data (Pack.booting, see src/ui/startup.rs).
+// It fades out; taps are swallowed while it shows.
+export component StartScreen inherits Rectangle {
+    opacity: Pack.booting ? 1.0 : 0.0;
+    visible: self.opacity > 0.01;
+    animate opacity { duration: Theme.dur-slow; easing: ease-out; }
+    background: @linear-gradient(180deg, Theme.navy-deep 0%, Theme.navy 100%);
+    TouchArea { enabled: Pack.booting; }
+    VerticalLayout {
+        alignment: center;
+        spacing: 6px;
+        Text {
+            text: "Dexa";
+            font-family: Theme.font-display;
+            font-size: 76px;
+            font-weight: 700;
+            letter-spacing: -2.4px;
+            color: Theme.ice-light;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: "HOMEPOD";
+            font-family: Theme.font-body;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 5px;
+            color: Theme.faint-light;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+// Rounded screen corners (bezel mask): 22.5 px = about 40 physical px on the 7" screen.
+export component ScreenCorners inherits Rectangle {
+    Path {
+        x: 0px;
+        y: 0px;
+        width: 22.5px;
+        height: 22.5px;
+        viewbox-width: 18;
+        viewbox-height: 18;
+        fill: #000000;
+        commands: "M 0 0 L 18 0 A 18 18 0 0 0 0 18 Z";
+    }
+    Path {
+        x: root.width - 22.5px;
+        y: 0px;
+        width: 22.5px;
+        height: 22.5px;
+        viewbox-width: 18;
+        viewbox-height: 18;
+        fill: #000000;
+        commands: "M 0 0 L 18 0 L 18 18 A 18 18 0 0 0 0 0 Z";
+    }
+    Path {
+        x: 0px;
+        y: root.height - 22.5px;
+        width: 22.5px;
+        height: 22.5px;
+        viewbox-width: 18;
+        viewbox-height: 18;
+        fill: #000000;
+        commands: "M 0 0 A 18 18 0 0 0 18 18 L 0 18 Z";
+    }
+    Path {
+        x: root.width - 22.5px;
+        y: root.height - 22.5px;
+        width: 22.5px;
+        height: 22.5px;
+        viewbox-width: 18;
+        viewbox-height: 18;
+        fill: #000000;
+        commands: "M 18 0 L 18 18 L 0 18 A 18 18 0 0 0 18 0 Z";
+    }
+}

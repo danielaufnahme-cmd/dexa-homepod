@@ -1,0 +1,109 @@
+// Page 4: per-application volume mixer and external monitor brightness / warm tint.
+
+import { Theme } from "theme.slint";
+import { Btn, Card, Sld } from "widgets.slint";
+import { MixRow } from "structs.slint";
+
+export component MixerPage inherits Rectangle {
+    in property <[MixRow]> mix-rows;
+    in property <string> mix-note;
+    in-out property <float> brightness: 0.7;
+    in-out property <float> tint: 1.0;
+
+    callback mix-set(int, float);
+    callback mix-refresh();
+    callback brightness-set(float);
+    callback tint-set(float);
+    callback tint-reset();
+
+    Card {
+        x: 8px;
+        y: 8px;
+        width: parent.width * 0.6 - 12px;
+        height: parent.height - 16px;
+        title: "Applications";
+        note: root.mix-note;
+        Btn {
+            x: parent.width - 24px - 140px;
+            y: parent.height - 24px - 64px;
+            width: 140px;
+            height: 64px;
+            text: "Refresh";
+            font-size: 23px;
+            clicked => { root.mix-refresh(); }
+        }
+        for r[i] in root.mix-rows: Rectangle {
+            x: 24px;
+            y: 80px + i * 86px;
+            width: parent.width - 48px;
+            height: 80px;
+            Text {
+                x: 0px;
+                y: 0px;
+                width: parent.width - 120px;
+                text: r.name;
+                color: r.muted ? Theme.muted : Theme.text;
+                font-size: 23px;
+                font-weight: 600;
+                overflow: elide;
+            }
+            Text {
+                x: parent.width - 110px;
+                y: 0px;
+                width: 110px;
+                text: r.muted ? "muted" : Math.round(r.volume * 100) + "%";
+                color: Theme.muted;
+                font-size: 23px;
+                horizontal-alignment: right;
+            }
+            Sld {
+                y: 22px;
+                width: parent.width;
+                value: r.volume;
+                released(v) => { root.mix-set(i, v); }
+            }
+        }
+        if root.mix-rows.length == 0: Text {
+            x: 24px;
+            y: 100px;
+            width: parent.width - 48px;
+            text: "No audio streams playing";
+            color: Theme.muted;
+            font-size: 24px;
+        }
+    }
+    Card {
+        x: parent.width * 0.6 + 4px;
+        y: 8px;
+        width: parent.width * 0.4 - 12px;
+        height: parent.height - 16px;
+        title: "External monitor";
+        Text { x: 24px; y: 92px; text: "Brightness"; color: Theme.muted; font-size: 21px; }
+        Text { x: 24px; y: 92px; width: parent.width - 48px; text: Math.round(root.brightness * 100) + "%"; color: Theme.text; font-size: 23px; horizontal-alignment: right; }
+        Sld {
+            x: 24px;
+            y: 124px;
+            width: parent.width - 48px;
+            value <=> root.brightness;
+            released(v) => { root.brightness-set(v); }
+        }
+        Text { x: 24px; y: 250px; text: "Warm tint"; color: Theme.muted; font-size: 21px; }
+        Text { x: 24px; y: 250px; width: parent.width - 48px; text: (Math.round((2500 + root.tint * 4000) / 100) * 100) + " K"; color: Theme.text; font-size: 23px; horizontal-alignment: right; }
+        Sld {
+            x: 24px;
+            y: 284px;
+            width: parent.width - 48px;
+            accent: Theme.warn;
+            value <=> root.tint;
+            released(v) => { root.tint-set(v); }
+        }
+        Btn {
+            x: 24px;
+            y: 400px;
+            width: parent.width - 48px;
+            height: 72px;
+            text: "Reset tint";
+            clicked => { root.tint-reset(); }
+        }
+    }
+}

@@ -1,0 +1,36 @@
+// Colour, font and radius tokens of the aux deck (HomePod theme values, day and night palettes).
+// The font files are shared with the HomePod UI by path.
+
+import "../../homepod/assets/fonts/Archivo.ttf";
+import "../../homepod/assets/fonts/PublicSans.ttf";
+import "../../homepod/assets/fonts/LiberationMono-Regular.ttf";
+
+export global Theme {
+    in-out property <bool> night-mode: false;
+
+    out property <string> font-display: "Archivo SemiBold";
+    out property <string> font-body: "Public Sans Thin";
+    // Only for key caps, symbols and clipboard text.
+    out property <string> font-mono: "Liberation Mono";
+
+    // Forest pine palette (theme.slint) and the warm deep-red night palette.
+    out property <color> bg: night-mode ? #180707 : #11160f;
+    out property <color> bar: night-mode ? #1f0909 : #192017;
+    out property <color> surface: night-mode ? #260c0c : #1e261b;
+    out property <color> key: night-mode ? #2e0f0f : #252f22;
+    out property <color> key-dim: night-mode ? #220b0b : #1e261b;
+    out property <color> key-down: night-mode ? #381212 : #33402f;
+    out property <color> border: night-mode ? #ff7b5438 : #dce6d62b;
+    out property <color> text: night-mode ? #ff7b54 : #f2f4ee;
+    out property <color> muted: night-mode ? #c86552 : #c4ccc0;
+    out property <color> faint: night-mode ? #9e483c : #9eb097;
+    out property <color> accent: night-mode ? #ff7b54 : #d99b5e;
+    out property <color> on-accent: night-mode ? #180707 : #14100a;
+    out property <color> warn: #f0c674;
+    out property <color> bad: night-mode ? #d9534f : #ff8a80;
+    out property <color> good: #8fd493;
+
+    out property <length> radius: 12px;
+    out property <length> radius-sm: 8px;
+    out property <length> radius-xs: 6px;
+}

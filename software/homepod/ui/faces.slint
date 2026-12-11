@@ -1,0 +1,246 @@
+// #7 Clock faces (analog) + the shared weather icon / weather row.
+// "modern" (the default look) stays in clock.slint.
+
+import { Theme } from "theme.slint";
+import { VecIcon, IconPaths } from "icons.slint";
+import { Pack } from "pack.slint";
+
+// One stroke layer of a weather icon (24x24 viewbox, round ends; nothing is filled).
+component WxStroke inherits Path {
+    in property <length> unit;
+    in property <float> weight: 1.6;
+    width: 100%;
+    height: 100%;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke-width: root.unit * root.weight;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+}
+
+// Weather icon: one clean line set in the theme's colours (`fg` lines, the accent only for the sun and
+// the lightning). Codes as `wmo_info` in src/ui/weather.rs:
+// 0 clear, 1 clear night, 2 partly cloudy, 3 cloudy, 4 fog, 5 rain, 6 snow, 7 thunderstorm,
+// 8 drizzle, 9 heavy rain, 10 sleet, 11 partly cloudy night, 12 wind.
+export component WeatherIcon inherits Rectangle {
+    in property <int> kind: 0;
+    in property <bool> night-mode: Theme.night-mode;
+    in property <length> size: 20px;
+    // Line colour; the weather slide draws white over its sky pictures.
+    in property <color> line-color: Theme.fg;
+    in property <color> accent: Theme.accent;
+    // Line weight in viewbox units (bolder on the weather slide's busy sky pictures).
+    in property <float> weight: 1.6;
+    private property <length> u: root.size / 24;
+    // The parts each icon is made of.
+    private property <bool> raised: kind == 4 || kind == 5 || kind == 6 || kind == 7 || kind == 8 || kind == 9 || kind == 10;
+    private property <string> below: kind == 4 ? IconPaths.wx-fog
+        : kind == 5 ? IconPaths.wx-rain
+        : kind == 6 ? IconPaths.wx-snow
+        : kind == 8 ? IconPaths.wx-drizzle
+        : kind == 9 ? IconPaths.wx-heavy-rain
+        : kind == 10 ? IconPaths.wx-sleet
+        : "";
+    width: size;
+    height: size;
+
+    if kind == 0: WxStroke { unit: root.u; weight: root.weight; stroke: root.accent; commands: IconPaths.wx-sun-core + " " + IconPaths.wx-sun-rays; }
+    if kind == 1: WxStroke { unit: root.u; weight: root.weight; stroke: root.line-color; commands: IconPaths.wx-moon; }
+    if kind == 2: WxStroke { unit: root.u; weight: root.weight; stroke: root.accent; commands: IconPaths.wx-sun-peek; }
+    if kind == 11: WxStroke { unit: root.u; weight: root.weight; stroke: root.line-color; commands: IconPaths.wx-moon-peek; }
+    if kind == 2 || kind == 11: WxStroke { unit: root.u; weight: root.weight; stroke: root.line-color; commands: IconPaths.wx-cloud-small; }
+    if kind == 3: WxStroke { unit: root.u; weight: root.weight; stroke: root.line-color; commands: IconPaths.wx-cloud; }
+    if root.raised: WxStroke { unit: root.u; weight: root.weight; stroke: root.line-color; commands: IconPaths.wx-cloud-up; }
+    if root.below != "": WxStroke { unit: root.u; weight: root.kind == 8 ? root.weight * 1.45 : root.weight; stroke: root.line-color; commands: root.below; }
+    if kind == 7: WxStroke { unit: root.u; weight: root.weight; stroke: root.accent; commands: IconPaths.wx-bolt; }
+    if kind == 12: WxStroke { unit: root.u; weight: root.weight; stroke: root.line-color; commands: IconPaths.wx-wind; }
+}
+
+// Borderless one-line weather summary: icon · temperature · condition · city.
+export component WeatherRow inherits HorizontalLayout {
+    in property <int> icon: 0;
+    in property <string> temp: "";
+    in property <string> cond: "";
+    in property <string> hilo: "";
+    in property <string> city: "";
+    in property <bool> night-mode: false;
+    in property <color> text-color: Theme.fg;
+
+    height: 30px;
+    alignment: center;
+    spacing: 9px;
+
+    VerticalLayout {
+        alignment: center;
+        WeatherIcon {
+            kind: root.icon;
+            size: 24px;
+            night-mode: root.night-mode;
+        }
+    }
+    Text {
+        text: root.temp;
+        font-family: Theme.font-display;
+        font-size: 18px;
+        font-weight: 700;
+        color: root.text-color;
+        vertical-alignment: center;
+        animate color { duration: Theme.dur-slow; easing: ease-in-out; }
+    }
+    if root.cond != "": Text {
+        text: "·  " + root.cond;
+        font-family: Theme.font-body;
+        font-size: 17px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        vertical-alignment: center;
+        overflow: elide;
+        animate color { duration: Theme.dur-slow; easing: ease-in-out; }
+    }
+    if root.hilo != "": Text {
+        text: "·  " + root.hilo;
+        font-family: Theme.font-body;
+        font-size: 16px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if root.city != "": Text {
+        text: "·  " + root.city;
+        font-family: Theme.font-body;
+        font-size: 16px;
+        font-weight: 500;
+        color: Theme.fg-faint;
+        vertical-alignment: center;
+        overflow: elide;
+        animate color { duration: Theme.dur-slow; easing: ease-in-out; }
+    }
+}
+
+// Minimal Analog: hands + 12 ticks, date and weather to the right.
+export component AnalogFace inherits HorizontalLayout {
+    in property <string> time: "";
+    in property <string> ampm: "";
+    in property <string> date: "";
+    in property <int> weather-icon: 0;
+    in property <string> weather-temp: "";
+    in property <string> weather-cond: "";
+    in property <string> weather-city: "";
+    in property <bool> night-mode: false;
+
+    private property <angle> a-hour: (Math.mod(Pack.clock-h, 12) * 30deg) + (Pack.clock-m * 0.5deg);
+    private property <angle> a-min: (Pack.clock-m * 6deg) + (Pack.clock-s * 0.1deg);
+    private property <angle> a-sec: Pack.clock-s * 6deg;
+    private property <length> dial: min(root.height - 8px, 250px);
+
+    alignment: center;
+    spacing: 40px;
+
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: root.dial;
+            height: root.dial;
+            border-radius: root.dial / 2;
+            background: Theme.card-bg;
+            border-width: 1.5px;
+            border-color: Theme.card-border;
+
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-width: 100;
+                viewbox-height: 100;
+                stroke: Theme.fg-muted;
+                stroke-width: 2px;
+                commands: "M 50.00 3.00 L 50.00 12.00 M 73.50 9.30 L 71.00 13.63 M 90.70 26.50 L 86.37 29.00 M 97.00 50.00 L 88.00 50.00 M 90.70 73.50 L 86.37 71.00 M 73.50 90.70 L 71.00 86.37 M 50.00 97.00 L 50.00 88.00 M 26.50 90.70 L 29.00 86.37 M 9.30 73.50 L 13.63 71.00 M 3.00 50.00 L 12.00 50.00 M 9.30 26.50 L 13.63 29.00 M 26.50 9.30 L 29.00 13.63";
+            }
+            // Hour hand
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-width: 100;
+                viewbox-height: 100;
+                stroke: Theme.fg;
+                stroke-width: 5px;
+                MoveTo { x: 50 - 6 * sin(root.a-hour); y: 50 + 6 * cos(root.a-hour); }
+                LineTo { x: 50 + 25 * sin(root.a-hour); y: 50 - 25 * cos(root.a-hour); }
+            }
+            // Minute hand
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-width: 100;
+                viewbox-height: 100;
+                stroke: Theme.fg;
+                stroke-width: 3px;
+                MoveTo { x: 50 - 7 * sin(root.a-min); y: 50 + 7 * cos(root.a-min); }
+                LineTo { x: 50 + 37 * sin(root.a-min); y: 50 - 37 * cos(root.a-min); }
+            }
+            // Second hand
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-width: 100;
+                viewbox-height: 100;
+                stroke: night-mode ? Theme.night-accent : Theme.accent;
+                stroke-width: 1.5px;
+                MoveTo { x: 50 - 9 * sin(root.a-sec); y: 50 + 9 * cos(root.a-sec); }
+                LineTo { x: 50 + 40 * sin(root.a-sec); y: 50 - 40 * cos(root.a-sec); }
+            }
+            Rectangle {
+                width: 9px;
+                height: 9px;
+                border-radius: 4.5px;
+                background: night-mode ? Theme.night-accent : Theme.accent;
+            }
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 6px;
+        Text {
+            text: root.time + (root.ampm != "" ? " " + root.ampm : "");
+            font-family: Theme.font-display;
+            font-size: 44px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: Theme.fg;
+        }
+        Text {
+            text: root.date;
+            font-family: Theme.font-body;
+            font-size: 18px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+        Rectangle { height: 4px; }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 7px;
+            VerticalLayout {
+                alignment: center;
+                WeatherIcon { kind: root.weather-icon; size: 24px; night-mode: root.night-mode; }
+            }
+            Text {
+                text: root.weather-temp;
+                font-family: Theme.font-display;
+                font-size: 18px;
+                font-weight: 700;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: root.weather-cond + (root.weather-city != "" ? "  ·  " + root.weather-city : "");
+            font-family: Theme.font-body;
+            font-size: 16px;
+            font-weight: 500;
+            color: Theme.fg-faint;
+            overflow: elide;
+        }
+    }
+}

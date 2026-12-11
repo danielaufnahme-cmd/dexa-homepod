@@ -1,0 +1,18 @@
+<!-- Backup -->
+<section id="tab-backup" class="stack" hidden>
+  <div class="card">
+    <h2>Backup</h2>
+    <div class="row"><span class="label">Back up every night</span><label class="switch"><input id="bk_enabled" type="checkbox" aria-label="Back up every night"><span></span></label></div>
+    <div class="row"><label class="label" for="bk_time">Time</label><input id="bk_time" type="time"></div>
+    <div class="row"><label class="label" for="bk_mode">Where to</label><select id="bk_mode"><option value="git">Git repository</option><option value="tailscale_rsync">Tailscale PC sync</option><option value="local">This device only (compressed copies)</option></select></div>
+    <div class="row"><label class="label" for="bk_remote">Target</label><input id="bk_remote" type="text" maxlength="300" placeholder="git@github.com:you/homepod-backup.git" autocomplete="off"></div>
+    <div class="row"><span class="label">Last backup<small id="bk_last"></small></span><b id="bk_status"></b></div>
+    <div class="actions">
+      <button class="btn primary" id="bk_save" type="button">Save</button>
+      <button class="btn" id="bk_run" type="button">Backup Now</button>
+    </div>
+    <div class="row"><span class="label">Space used<small>on this device</small></span><b id="bk_usage"></b></div>
+    <p class="note">secrets.toml and API keys are never included in a backup. Local copies are compressed, only new data makes a new copy, and the oldest are removed when the size limit is reached.</p>
+  </div>
+</section>
+

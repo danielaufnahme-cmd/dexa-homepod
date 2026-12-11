@@ -1,0 +1,103 @@
+<!-- Daily helpers: QR drop, PC inbox notes, receipts, guest Wi-Fi, birthdays, call sign, where is it, quick calc, news, wake-up (services/web_daily.rs) -->
+<style>
+:is(#tab-daily) :is(input[type=text], input[type=number], input[type=date], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+#dy_guest_qr { width: 168px; height: 168px; image-rendering: pixelated; background: #fff; border-radius: 8px; padding: 6px; }
+#dy_drop_qr { width: 200px; height: 200px; image-rendering: pixelated; background: #fff; border-radius: 8px; padding: 6px; }
+#tab-daily .digest { white-space: pre-wrap; line-height: 1.5; }
+</style>
+<section id="tab-daily" class="stack" hidden>
+  <div class="card">
+    <h2>Link or text as QR code</h2>
+    <div class="actions">
+      <input type="text" id="dy_drop_text" placeholder="https://… or any text" aria-label="Link or text" maxlength="1200">
+      <button class="btn" id="dy_drop_go" type="button">Show on screen</button>
+    </div>
+    <img id="dy_drop_qr" alt="QR code of the last drop" hidden>
+    <h3>Last drops</h3>
+    <div class="empty" id="dy_drop_none">Nothing yet.</div>
+    <div class="list" id="dy_drop_list"></div>
+    <h3>PC clipboard</h3>
+    <div class="empty" id="dy_clip_none">The PC clipboard history is empty.</div>
+    <div class="list" id="dy_clip_list"></div>
+  </div>
+  <div class="card">
+    <h2>Ideas and notes for the PC</h2>
+    <div class="actions">
+      <select id="dy_note_kind" aria-label="Kind"><option value="idea">Idea</option><option value="note">Note</option></select>
+      <input type="text" id="dy_note_text" placeholder="What should be saved?" aria-label="Note text" maxlength="4000">
+      <button class="btn" id="dy_note_go" type="button">Save</button>
+    </div>
+    <p id="dy_note_state" class="note"></p>
+  </div>
+  <div class="card">
+    <h2>Receipts and warranties</h2>
+    <div class="actions"><button class="btn" id="dy_rc_go" type="button">Scan receipt with the camera</button></div>
+    <div class="empty" id="dy_rc_none">No receipts yet.</div>
+    <div class="list" id="dy_rc_list"></div>
+    <p class="note">You get a message 14 days before a warranty ends. Receipt pictures are in the "receipts" folder of the data directory.</p>
+  </div>
+  <div class="card">
+    <h2>Guest Wi-Fi</h2>
+    <p id="dy_guest_state"></p>
+    <img id="dy_guest_qr" alt="Guest Wi-Fi QR code" hidden>
+    <div class="actions"><button class="btn" id="dy_guest_show" type="button">Show on the HomePod screen</button></div>
+  </div>
+  <div class="card">
+    <h2>Birthdays and friends</h2>
+    <div class="actions">
+      <input type="text" id="dy_bd_name" placeholder="Name" aria-label="Name" size="14" maxlength="60">
+      <input type="date" id="dy_bd_date" aria-label="Birthday">
+      <label><input type="checkbox" id="dy_bd_year"> year is right</label>
+      <input type="number" id="dy_bd_check" min="0" max="3650" placeholder="Check in after days" aria-label="Check in after days" style="width:150px">
+      <button class="btn" id="dy_bd_add" type="button">Add</button>
+    </div>
+    <div class="empty" id="dy_bd_none">Nobody yet.</div>
+    <div class="list" id="dy_bd_list"></div>
+    <p class="note">You are told 1 month, 2 weeks, 1 week, 3, 2 and 1 days before, and on the day.</p>
+  </div>
+  <div class="card">
+    <h2>On a call</h2>
+    <div class="row"><span class="label">Show the sign and hold notifications</span><label class="switch"><input id="dy_call" type="checkbox" aria-label="On a call"><span></span></label></div>
+    <div class="actions"><button class="btn quiet" id="dy_call_rec" type="button">Record in Meeting</button></div>
+    <p class="note" id="dy_call_note"></p>
+  </div>
+  <div class="card">
+    <h2>Where did I put it?</h2>
+    <div class="actions">
+      <input type="text" id="dy_wi_item" placeholder="Keys" aria-label="Item" size="14" maxlength="60">
+      <input type="text" id="dy_wi_place" placeholder="In the blue bowl" aria-label="Where" maxlength="120">
+      <label><input type="checkbox" id="dy_wi_photo"> with a camera picture</label>
+      <button class="btn" id="dy_wi_add" type="button">Remember</button>
+    </div>
+    <div class="empty" id="dy_wi_none">Nothing remembered yet.</div>
+    <div class="list" id="dy_wi_list"></div>
+  </div>
+  <div class="card">
+    <h2>Quick calculator</h2>
+    <div class="actions">
+      <input type="text" id="dy_q_text" placeholder="15% of 80, 5 miles to km, time in Tokyo" aria-label="Question" maxlength="200">
+      <button class="btn" id="dy_q_go" type="button">Answer</button>
+      <button class="btn quiet" id="dy_q_show" type="button">Show on screen</button>
+    </div>
+    <p id="dy_q_out"></p>
+  </div>
+  <div class="card">
+    <h2>News digest</h2>
+    <p id="dy_news_state" class="note"></p>
+    <p class="digest" id="dy_news_text"></p>
+    <div class="actions"><button class="btn" id="dy_news_go" type="button">Refresh now</button></div>
+    <p class="note" id="dy_news_topics"></p>
+  </div>
+  <div class="card">
+    <h2>Wake-up: sunrise and gentle alarm</h2>
+    <div class="empty" id="dy_aw_none">No alarms set.</div>
+    <div class="list" id="dy_aw_list"></div>
+    <p class="note">The screen brightens with a warm sunrise before the alarm. A gentle alarm fades the music up over 90 seconds and never gets louder than your volume.</p>
+  </div>
+  <div class="card">
+    <h2>Softer voice at night</h2>
+    <p id="dy_vn_state"></p>
+    <p class="note">Set in config.toml under [voice_night] (start_hour, end_hour, gain, speed, when_dark). Only the voice gets softer: the volume and the music are not limited.</p>
+  </div>
+</section>
+

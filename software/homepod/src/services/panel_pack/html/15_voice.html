@@ -1,0 +1,47 @@
+<!-- Voice -->
+<section id="tab-voice" class="stack" hidden>
+  <div class="card">
+    <h2>Intercom</h2>
+    <p>Say something through the Dexa HomePod speaker from wherever you are.</p>
+    <textarea id="ic_text" rows="2" maxlength="600" placeholder="Dinner is ready" aria-label="Message to speak"></textarea>
+    <div class="actions">
+      <button class="btn" id="ic_send" type="button">Speak it</button>
+      <button class="btn quiet" id="ic_rec" type="button">Hold to record</button>
+      <span id="ic_state"></span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Notes</h2>
+    <div class="list" id="note_list"></div>
+    <div id="note_editor" hidden>
+      <textarea id="note_text" rows="10" aria-label="Note text"></textarea>
+      <div class="actions">
+        <button class="btn" id="note_write" type="button">Save changes</button>
+        <button class="btn quiet" id="note_close" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Routine Builder</h2>
+    <p>One phrase, several actions in order. Routines run on the device, without the assistant.</p>
+    <div class="list" id="rt_list"></div>
+    <h3>New or changed routine</h3>
+    <div class="row"><label class="label" for="rt_name">Name</label><input id="rt_name" type="text" maxlength="40" placeholder="Good night"></div>
+    <div class="row"><label class="label" for="rt_phrases">Trigger phrases<small>One per line</small></label><textarea id="rt_phrases" rows="2" placeholder="good night"></textarea></div>
+    <div class="list" id="rt_actions"></div>
+    <div class="actions">
+      <select id="rt_kind" aria-label="Action to add">
+        <option value="night_mode">Night Mode</option><option value="brightness">Brightness</option><option value="volume">Volume</option>
+        <option value="sleep_sound">Sleep sound</option><option value="playlist">Playlist</option><option value="alarm">Alarm</option><option value="say">Spoken reply</option>
+      </select>
+      <button class="btn quiet" id="rt_add" type="button">Add action</button>
+      <button class="btn" id="rt_save" type="button">Save routine</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Face ID reminders</h2>
+    <div class="empty" id="rem_none" hidden>Say: remind me when I'm back to &hellip;</div>
+    <div class="list" id="rem_list"></div>
+  </div>
+</section>
+

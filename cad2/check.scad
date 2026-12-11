@@ -43,6 +43,10 @@ module thing(n) {
     if (n == "clips")   screen_clips();
     if (n == "shell")   screen_shell();
     if (n == "plate")   screen_plate();
+    if (n == "hero_knob") hero_knob();
+    // v3: the screen needs >= 1.2 mm of skin round it; the shell vs the outer body grown by 0.01
+    if (n == "skin12")  difference() { soft_body(); soft_body(1.2); }
+    if (n == "outside") difference() { translate([-50, -50, -50]) cube([W + 100, L + 100, T + 100]); soft_body(); }
     if (n == "pi_stack") { c_pi(); c_nvme(); c_cooler(); c_header(); c_hat(); c_ports(); c_plugs(); }
     if (n == "others_of_pi") { c_screen(); c_camera(); c_radar(); c_buck(); c_amp(); c_jack(); c_buttons();
                                c_encoder(); c_pigtails(); screen_clips(); }
@@ -55,6 +59,9 @@ module thing(n) {
     if (n == "clamp")   clamp_ring();
     if (n == "tub")     speaker_tub();
     if (n == "lid")     speaker_lid();
+    if (n == "panel")   grille_panel();
+    if (n == "fabric")  fabric_skin();
+    if (n == "hinge_hw") { knob(); rod_cap(); xcyl([L, T], rod_x[0], rod_x[1], 4); }
     if (n == "bay_parts") { c_cells(); c_ip2326(); c_bms(); c_rocker(); }
     // a 3.5 mm cable laid from block B, round the rod, into block A
     if (n == "wire") wire_path(3.5);

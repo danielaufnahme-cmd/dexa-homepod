@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wake-word listener sidecar for Dexa Homepot.
+"""Wake-word listener sidecar for Dexa HomePod.
 
 Reads 16 kHz mono signed 16-bit PCM from stdin in 10 ms chunks (320 bytes = 160 samples),
 extracts 40 micro-speech features via `pymicro_features.MicroFrontend`, runs a streaming
@@ -213,7 +213,7 @@ def _emit(payload: dict[str, Any]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Dexa Homepot wake-word listener sidecar")
+    parser = argparse.ArgumentParser(description="Dexa HomePod wake-word listener sidecar")
     parser.add_argument(
         "--model",
         type=Path,

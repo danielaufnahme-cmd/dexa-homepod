@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Build Homepot wallpaper presets from ~/Pictures/wallpapers.
+"""Build HomePod wallpaper presets from ~/Pictures/wallpapers.
 
 - Skips the `.originals` folder.
 - Removes duplicates: same file name with another extension AND visually identical
   images with different names (perceptual dHash, small Hamming distance).
 - Keeps the highest-resolution copy of each image.
 - Writes 1280x720 JPEGs (7" Touch Display 2, cover-cropped) + 240x144 thumbnails to
-  software/homepot/assets/wallpapers/ (and thumbs/), and the built-in default
-  software/homepot/assets/wallpaper.jpg from DEFAULT_WALLPAPER.
+  software/homepod/assets/wallpapers/ (and thumbs/), and the built-in default
+  software/homepod/assets/wallpaper.jpg from DEFAULT_WALLPAPER.
 - Never deletes: files with the same name are overwritten, other old files stay and are listed.
   The source images are only read.
 
@@ -21,7 +21,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 SRC = Path(sys.argv[1] if len(sys.argv) > 1 else "~/Pictures/wallpapers").expanduser()
-OUT = Path(__file__).resolve().parents[1] / "homepot" / "assets" / "wallpapers"
+OUT = Path(__file__).resolve().parents[1] / "homepod" / "assets" / "wallpapers"
 THUMBS = OUT / "thumbs"
 SCREEN = (1280, 720)
 DEFAULT_WALLPAPER = "dark-pine-forest-cabin-photo"

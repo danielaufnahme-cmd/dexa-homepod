@@ -3,6 +3,7 @@ name = "aux_deck"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 rust-version.workspace = true
 description = "Dexa HomePod aux touch deck: keyboard, touchpad and control deck on the 7-inch screen (Desktop Mode)"
 

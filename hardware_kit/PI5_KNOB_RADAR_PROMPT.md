@@ -7,22 +7,22 @@ Copy and paste the prompt below directly into **Claude Code** inside `/home/dani
 ```text
 Work in `/home/daniel/Projects/dexa_homepot/software`.
 
-First, make sure `cargo test` passes with zero errors (finish any remaining `bus::Event` match arms in `homepot/src/ui/mod.rs` if `PackagesUpdated`, `TravelUpdated`, or `StudyCard` are still unfinished from the previous prompt). Keep every hardware feature toggleable and gracefully degrading to a quiet no-op on desktop dev machines without Raspberry Pi hardware.
+First, make sure `cargo test` passes with zero errors (finish any remaining `bus::Event` match arms in `homepod/src/ui/mod.rs` if `PackagesUpdated`, `TravelUpdated`, or `StudyCard` are still unfinished from the previous prompt). Keep every hardware feature toggleable and gracefully degrading to a quiet no-op on desktop dev machines without Raspberry Pi hardware.
 
 Then implement the following six parts cleanly for our **Raspberry Pi 5 (4 GB)** build:
 
 ---
 
 ### Part 1 — Raspberry Pi 5 Linux GPIO cdev (`gpiochip`) Migration (Critical Fix)
-Right now `homepot/src/buttons.rs` and `homepot/src/services/power.rs` use legacy `/sys/class/gpio`, which does NOT work on Raspberry Pi 5 (Bookworm / RP1 controller).
+Right now `homepod/src/buttons.rs` and `homepod/src/services/power.rs` use legacy `/sys/class/gpio`, which does NOT work on Raspberry Pi 5 (Bookworm / RP1 controller).
 
-1. Create a shared `homepot/src/gpio.rs` helper module using the modern Linux GPIO character-device v2 API (`/dev/gpiochip*` via the `gpiocdev` crate or clean `libc` v2 ioctls):
+1. Create a shared `homepod/src/gpio.rs` helper module using the modern Linux GPIO character-device v2 API (`/dev/gpiochip*` via the `gpiocdev` crate or clean `libc` v2 ioctls):
    - Auto-detect the Raspberry Pi 5 `pinctrl-rp1` chip label first, falling back to `/dev/gpiochip4`, then `/dev/gpiochip0`.
    - On desktop Linux dev machines (or when `/dev/gpiochip*` is missing / permission denied), degrade quietly to a safe no-op without panicking or spamming logs.
    - Support:
      - **Input lines** with internal bias **Pull-Up** (for active-low buttons and EC11 encoder `CLK`/`DT`/`SW`) or **Pull-Down / None** (for `LD2410C` `OUT`), plus edge-event watching (`Rising` / `Falling` / `BothEdges`) and polling reads.
      - **Output lines** (initial high/low, `set_value`) for the `D4184` battery charge-cutoff MOSFET.
-2. Migrate `homepot/src/buttons.rs` (`POWER`, `MUTE`, `MODE` buttons) and `homepot/src/services/power.rs` (`charge_cutoff_gpio`) onto `crate::gpio`. Keep all existing unit tests (`ButtonTracker`, `cell_percent`, etc.) green.
+2. Migrate `homepod/src/buttons.rs` (`POWER`, `MUTE`, `MODE` buttons) and `homepod/src/services/power.rs` (`charge_cutoff_gpio`) onto `crate::gpio`. Keep all existing unit tests (`ButtonTracker`, `cell_percent`, etc.) green.
 
 ---
 
@@ -32,7 +32,7 @@ Add full support for an **EC11 rotary encoder with push switch** wired to:
 - `DT`  → `GPIO 24`
 - `SW`  → `GPIO 25`
 
-1. Add `[knob]` config section in `homepot/src/config.rs` (`KnobConfig` with `#[serde(default)]`):
+1. Add `[knob]` config section in `homepod/src/config.rs` (`KnobConfig` with `#[serde(default)]`):
    - `enabled: bool` (`true`)
    - `clk_gpio: u32` (`23`)
    - `dt_gpio: u32` (`24`)
@@ -40,14 +40,14 @@ Add full support for an **EC11 rotary encoder with push switch** wired to:
    - `step_pct: u8` (`4`, clamped `1..=15`)
    - `invert: bool` (`false`)
    - `long_press_ms: u64` (`700`)
-2. Create `homepot/src/knob.rs`:
+2. Create `homepod/src/knob.rs`:
    - Implement a pure-Rust quadrature transition-table decoder (`QuadratureDecoder`) so fast turns never skip steps and contact bounce does not double-count.
    - Watch edge events on `CLK` & `DT` in a dedicated background thread and adjust speaker volume (`±step_pct`, clamped `0..=100`, respecting `invert`) via `Command::SetVolume`, keeping `music.rs` and the UI synced, plus popping up a brief crisp **Volume HUD bar** overlay on the Slint screen.
    - Watch `SW` (active-low, internal pull-up, 40 ms debounce):
      - **Short press:** If an alarm or timer is actively ringing, dismiss it; otherwise toggle Play/Pause (`Command::TogglePlay`).
      - **Double press** (within ~350 ms window): Next track (`Command::NextTrack`).
      - **Long press** (`>= long_press_ms`): Toggle mic mute (`Command::ToggleMute`).
-3. Expose live knob counter / last turn direction in **Diagnostics** (`homepot/src/services/diag.rs`) and allow adjusting `step_pct` and `invert` from the Web Control Panel (`Settings` / `System`).
+3. Expose live knob counter / last turn direction in **Diagnostics** (`homepod/src/services/diag.rs`) and allow adjusting `step_pct` and `invert` from the Web Control Panel (`Settings` / `System`).
 
 ---
 
@@ -56,7 +56,7 @@ Add core driver support for the **HLK-LD2410C** radar mounted invisibly behind t
 - `OUT` digital pin → `GPIO 16` (HIGH = target present, LOW = empty)
 - Optional UART (`TX`/`RX`) → `/dev/ttyAMA0` at `256000` baud (for exact distance in `cm` and moving vs. stationary target energy)
 
-1. Add `[radar]` config section in `homepot/src/config.rs` (`RadarConfig` with `#[serde(default)]`):
+1. Add `[radar]` config section in `homepod/src/config.rs` (`RadarConfig` with `#[serde(default)]`):
    - `enabled: bool` (`true`)
    - `out_gpio: u32` (`16`)
    - `uart_device: String` (`"/dev/ttyAMA0"`)
@@ -81,7 +81,7 @@ Add core driver support for the **HLK-LD2410C** radar mounted invisibly behind t
      - `distance_volume: bool` (`false`)
      - `log_pet_sightings: bool` (`true`)
      - `telegram_pet_alert: bool` (`false`)
-2. Create `homepot/src/services/radar.rs`:
+2. Create `homepod/src/services/radar.rs`:
    - Always monitor `out_gpio` with hysteresis: wait `>= 1.2 s` continuous HIGH before triggering entry (drops tiny electrical spikes), and wait `hold_away_secs` continuous LOW before reporting empty.
    - In parallel, when `uart_device` opens cleanly (fail silently back to GPIO-only mode if UART isn't wired), parse standard LD2410C binary report frames (`F4 F3 F2 F1 ... F8 F7 F6 F5`, data type `0x02` normal target frame: target state byte `0x00..=0x03`, moving distance LE `u16`, moving energy `u8`, stationary distance LE `u16`, stationary energy `u8`, detection distance LE `u16`).
    - Apply `max_distance_cm` cutoff and `ignored_gates` filtering (`gate = (distance_cm / 75).min(8)`): if the reported distance falls outside `max_distance_cm` or inside an ignored gate while no valid gate is active, treat as filtered clutter instead of a room presence trigger.
@@ -91,7 +91,7 @@ Add core driver support for the **HLK-LD2410C** radar mounted invisibly behind t
 ### Part 4 — Two-Stage Person vs. Dog vs. Other Stuff Classifier (`radar.rs` + `vision.py`)
 24 GHz mmWave alone cannot tell a human apart from a dog or a spinning fan, so combine **Radar (0.35 W always-on tripwire)** with **local on-device Vision (fast 1–2 s verification burst on Pi 5, zero cloud cost)**:
 
-1. Define `TargetKind` in `homepot/src/bus.rs`:
+1. Define `TargetKind` in `homepod/src/bus.rs`:
    - `Empty`
    - `Person`
    - `Dog`
@@ -119,7 +119,7 @@ Add core driver support for the **HLK-LD2410C** radar mounted invisibly behind t
      - **`Dog` / `Cat`**: **Ignore** for screen wake, Follow-Me music, desk timer, and Away security alarm (zero false dog alarms!). If `log_pet_sightings` is enabled, append a lightweight `"Dog spotted"` / `"Cat spotted"` entry (max 50 entries) shown in the Web Panel, and optionally send a Telegram pet photo if `telegram_pet_alert` is enabled.
      - **`Other`** (fans, curtains, shadows): Ignore silently and put camera back to sleep immediately.
      - **`UnknownDark`** (pitch-black bedroom): Allow soft dim clock wake and bedside sleep tracking, without firing false Away security alarms unless explicitly set.
-   - Add a `HOMEPOT_FAKE_RADAR` dev env var (or test hooks) so desktop dev can simulate `person`, `dog`, `other`, distance in `cm`, and moving/stationary transitions cleanly.
+   - Add a `HOMEPOD_FAKE_RADAR` dev env var (or test hooks) so desktop dev can simulate `person`, `dog`, `other`, distance in `cm`, and moving/stationary transitions cleanly.
 
 ---
 
@@ -144,22 +144,22 @@ Add core driver support for the **HLK-LD2410C** radar mounted invisibly behind t
 Bring deployment scripts and config files completely in sync with all features:
 
 1. `software/deploy/config.example.toml`:
-   - Fix `listener_script = "/opt/homepot/listener/listener.py"` (currently typoed as `listen.py`).
+   - Fix `listener_script = "/opt/homepod/listener/listener.py"` (currently typoed as `listen.py`).
    - Fix `[buttons]` keys to match `ButtonsConfig`: `power = 17`, `mute = 27`, `mode = 22`.
    - Fix `[power]` to match `PowerConfig`: `i2c_bus = "/dev/i2c-1"` (string, not integer `1`) and `charge_cutoff_gpio = 26`.
    - Add full `[knob]` and `[radar]` sections with documented defaults.
    - Add `DEEPGRAM_API_KEY = ""` to the commented `secrets.toml` template.
-2. `software/deploy/homepot.service`:
+2. `software/deploy/homepod.service`:
    - Raise memory guardrails for Raspberry Pi 5 (4 GB) + OpenCV/MediaPipe/ONNX vision sidecar: `MemoryHigh=900M`, `MemoryMax=1400M`.
    - Expand `SupplementaryGroups=audio video input gpio bluetooth i2c spi dialout`.
-   - Ensure `/var/lib/homepot`, `/sys/class/backlight`, and hardware device nodes (`/dev/gpiochip*`, `/dev/i2c-1`, `/dev/spidev0.0`, `/dev/ttyAMA0`, `/dev/dri/*`) are accessible to the `homepot` service user cleanly.
+   - Ensure `/var/lib/homepod`, `/sys/class/backlight`, and hardware device nodes (`/dev/gpiochip*`, `/dev/i2c-1`, `/dev/spidev0.0`, `/dev/ttyAMA0`, `/dev/dri/*`) are accessible to the `homepod` service user cleanly.
 3. `software/deploy/install.sh` & `software/deploy/update.sh`:
    - Install `i2c-tools` and `python3-picamera2` via `apt-get`.
-   - Copy `software/vision/` to `/opt/homepot/vision/` and create `/opt/homepot/vision/.venv` (`--system-site-packages` so `picamera2` works) installing `opencv-python-headless`, `mediapipe`, and `numpy`. Update `update.sh` to keep `/opt/homepot/vision/` updated too.
-   - Add a best-effort optional step (or helper message) for downloading `efficientdet_lite0.tflite` into `/var/lib/homepot/models/` so Dog/Cat/Person object classification works out of the box.
-   - Copy `deploy/hotspot.sh` to `/usr/local/bin/homepot-hotspot` (`chmod 0755`).
-   - Add `DEEPGRAM_API_KEY = ""` to the `/etc/homepot/secrets.toml` template created by `install.sh`.
-   - Update `homepot/src/services/vision.rs` to prefer `/opt/homepot/vision/.venv/bin/python` when present, falling back to `python3`.
+   - Copy `software/vision/` to `/opt/homepod/vision/` and create `/opt/homepod/vision/.venv` (`--system-site-packages` so `picamera2` works) installing `opencv-python-headless`, `mediapipe`, and `numpy`. Update `update.sh` to keep `/opt/homepod/vision/` updated too.
+   - Add a best-effort optional step (or helper message) for downloading `efficientdet_lite0.tflite` into `/var/lib/homepod/models/` so Dog/Cat/Person object classification works out of the box.
+   - Copy `deploy/hotspot.sh` to `/usr/local/bin/homepod-hotspot` (`chmod 0755`).
+   - Add `DEEPGRAM_API_KEY = ""` to the `/etc/homepod/secrets.toml` template created by `install.sh`.
+   - Update `homepod/src/services/vision.rs` to prefer `/opt/homepod/vision/.venv/bin/python` when present, falling back to `python3`.
 
 ---
 

@@ -1,0 +1,397 @@
+// Cooking mode overlays: the dish photo viewer and the ingredients drawer with its scaler and rows.
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { Theme } from "theme.slint";
+
+component ScalePill inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    in property <bool> night-mode: false;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    width: 46px;
+    height: 34px;
+    border-radius: Theme.radius-sm;
+    background: active
+        ? (night-mode ? Theme.night-accent : Theme.accent)
+        : Theme.card-bg-solid;
+    border-width: active ? 0px : 1px;
+    border-color: Theme.card-border;
+    opacity: ta.pressed ? 0.75 : 1.0;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    animate background, border-color, opacity { duration: Theme.dur-fast; }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    Text {
+        text: root.label;
+        font-family: Theme.font-body;
+        font-size: 17px;
+        font-weight: 800;
+        color: active ? (night-mode ? Theme.night-bg : Theme.navy-deep) : Theme.fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component IngredientRow inherits Rectangle {
+    in property <string> text;
+    in property <bool> night-mode: false;
+    in property <bool> touch-enabled: true;
+    in-out property <bool> checked: false;
+
+    min-height: max(32px, ing-txt.preferred-height + 10px);
+    border-radius: Theme.radius-sm;
+    background: checked
+        ? (night-mode ? Theme.night-surface-hi : Theme.lamp).with-alpha(0.55)
+        : (night-mode ? Theme.night-surface-hi : Theme.lamp);
+    border-width: 1px;
+    border-color: checked
+        ? (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.40)
+        : Theme.card-border;
+    opacity: ta.pressed ? 0.80 : 1.0;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    animate background, border-color, opacity { duration: Theme.dur-fast; }
+
+    ta := TouchArea {
+        enabled: root.touch-enabled;
+        clicked => { root.checked = !root.checked; }
+    }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        spacing: 10px;
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: Theme.radius-xs;
+                background: root.checked
+                    ? (night-mode ? Theme.night-accent : Theme.accent)
+                    : transparent;
+                border-width: root.checked ? 0px : 1.5px;
+                border-color: Theme.fg-faint;
+                animate background, border-color { duration: Theme.dur-fast; }
+
+                if root.checked: VecIcon {
+                    icon-size: 13px;
+                    path-data: IconPaths.check;
+                    icon-color: night-mode ? Theme.night-bg : Theme.navy-deep;
+                }
+            }
+        }
+
+        ing-txt := Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.text;
+            font-family: Theme.font-body;
+            font-size: 18px;
+            font-weight: 500;
+            color: root.checked ? Theme.fg-faint : Theme.fg;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            animate color { duration: Theme.dur-fast; }
+        }
+    }
+}
+
+// Clean ad-free editorial Recipe card view.
+// Dish photo viewer: a dimmed overlay with the photo and a close button (smooth fade and glide).
+export component PhotoViewer inherits Rectangle {
+    in-out property <bool> photo-open;
+    in property <bool> has-photo;
+    in property <image> photo;
+    in property <string> title;
+    in property <bool> night-mode;
+
+    opacity: root.photo-open && root.has-photo ? 1.0 : 0.0;
+    visible: self.opacity > 0.01;
+    background: #080b07e6;
+    animate opacity { duration: Theme.dur-med; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+
+    TouchArea {
+        enabled: root.photo-open && root.has-photo;
+        clicked => { root.photo-open = false; }
+    }
+
+    Rectangle {
+        x: 14px;
+        y: root.photo-open ? 14px : 32px;
+        width: root.width - 28px;
+        height: 292px;
+        border-radius: Theme.radius;
+        background: night-mode ? Theme.night-surface : #182016;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        clip: true;
+        animate y { duration: Theme.dur-med; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+
+        VerticalLayout {
+            padding: 6px;
+            spacing: 6px;
+
+            Rectangle {
+                vertical-stretch: 1;
+                border-radius: Theme.radius-sm;
+                background: #0e130c;
+                clip: true;
+
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    source: root.photo;
+                    image-fit: ImageFit.contain;
+                }
+
+                // Close button in top-right of photo
+                Rectangle {
+                    x: parent.width - 36px;
+                    y: 6px;
+                    width: 30px;
+                    height: 30px;
+                    border-radius: Theme.radius-sm;
+                    background: #0c100bd9;
+                    border-width: 1px;
+                    border-color: Theme.card-border;
+
+                    TouchArea {
+                        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: max(44px, parent.width); height: max(44px, parent.height);
+                        clicked => { root.photo-open = false; }
+                    }
+                    VecIcon {
+                        icon-size: 14px;
+                        path-data: IconPaths.close;
+                        icon-color: Theme.fg;
+                    }
+                }
+            }
+
+            Text {
+                text: root.title + "  ·  Tap anywhere to close";
+                font-family: Theme.font-body;
+                font-size: 15.5px;
+                font-weight: 600;
+                color: Theme.fg-muted;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+// Ingredients drawer: the checkable ingredient list with the 0.5x / 1x / 2x scaler and Save (slide-up and fade).
+export component IngredientsDrawer inherits Rectangle {
+    in-out property <bool> ingredients-open;
+    in property <[string]> ingredients;
+    in-out property <float> scale-factor;
+    in-out property <bool> saved;
+    in property <bool> night-mode;
+    callback scale(float);
+    callback save();
+
+    opacity: root.ingredients-open ? 1.0 : 0.0;
+    visible: self.opacity > 0.01;
+    background: #080b07d9;
+    animate opacity { duration: Theme.dur-med; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+
+    TouchArea {
+        enabled: root.ingredients-open;
+        clicked => { root.ingredients-open = false; }
+    }
+
+    Rectangle {
+        x: 14px;
+        y: root.ingredients-open ? 12px : 44px;
+        width: root.width - 28px;
+        height: 296px;
+        border-radius: Theme.radius;
+        background: night-mode ? Theme.night-surface : #182016;
+        border-width: 1px;
+        border-color: night-mode ? Theme.night-border : #dce6d62e;
+        animate y { duration: Theme.dur-med; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+
+        TouchArea {
+            enabled: root.ingredients-open;
+        }
+
+        VerticalLayout {
+            padding: 12px;
+            spacing: 8px;
+
+            // Drawer Title + Close
+            HorizontalLayout {
+                height: 28px;
+                spacing: 8px;
+
+                Text {
+                    text: "INGREDIENTS";
+                    font-family: Theme.font-body;
+                    font-size: 15.5px;
+                    font-weight: 700;
+                    letter-spacing: 1.2px;
+                    color: night-mode ? Theme.night-accent : Theme.accent;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.ingredients.length + " items";
+                    font-family: Theme.font-body;
+                    font-size: 15.5px;
+                    font-weight: 600;
+                    color: Theme.fg-faint;
+                    vertical-alignment: center;
+                }
+                Rectangle { horizontal-stretch: 1; height: 1px; }
+
+                Rectangle {
+                    width: 28px;
+                    height: 28px;
+                    border-radius: Theme.radius-sm;
+                    background: Theme.card-bg-solid;
+                    border-width: 1px;
+                    border-color: Theme.card-border;
+
+                    TouchArea {
+                        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: max(44px, parent.width); height: max(44px, parent.height);
+                        enabled: root.ingredients-open;
+                        clicked => { root.ingredients-open = false; }
+                    }
+                    VecIcon {
+                        icon-size: 14px;
+                        path-data: IconPaths.close;
+                        icon-color: Theme.fg-muted;
+                    }
+                }
+            }
+
+            // Toolbar: ½× / 1× / 2× Scaler + Save Bookmark (°C only)
+            HorizontalLayout {
+                height: 28px;
+                spacing: 6px;
+
+                ScalePill {
+                    label: "½×";
+                    active: root.scale-factor < 0.75;
+                    night-mode: root.night-mode;
+                    enabled: root.ingredients-open;
+                    clicked => {
+                        root.scale-factor = 0.5;
+                        root.scale(0.5);
+                    }
+                }
+                ScalePill {
+                    label: "1×";
+                    active: root.scale-factor >= 0.75 && root.scale-factor <= 1.25;
+                    night-mode: root.night-mode;
+                    enabled: root.ingredients-open;
+                    clicked => {
+                        root.scale-factor = 1.0;
+                        root.scale(1.0);
+                    }
+                }
+                ScalePill {
+                    label: "2×";
+                    active: root.scale-factor > 1.25;
+                    night-mode: root.night-mode;
+                    enabled: root.ingredients-open;
+                    clicked => {
+                        root.scale-factor = 2.0;
+                        root.scale(2.0);
+                    }
+                }
+
+                Rectangle { horizontal-stretch: 1; height: 1px; }
+
+                // Save bookmark pill
+                Rectangle {
+                    height: 28px;
+                    width: save-row.preferred-width + 18px;
+                    border-radius: Theme.radius-sm;
+                    background: root.saved
+                        ? (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.22)
+                        : Theme.card-bg-solid;
+                    border-width: 1px;
+                    border-color: root.saved
+                        ? (night-mode ? Theme.night-accent : Theme.accent)
+                        : Theme.card-border;
+
+                    TouchArea {
+                        enabled: root.ingredients-open;
+                        clicked => {
+                            root.saved = true;
+                            root.save();
+                        }
+                    }
+                    save-row := HorizontalLayout {
+                        padding-left: 9px;
+                        padding-right: 9px;
+                        spacing: 5px;
+                        alignment: center;
+
+                        VerticalLayout {
+                            alignment: center;
+                            VecIcon {
+                                icon-size: 13px;
+                                path-data: IconPaths.bookmark;
+                                icon-color: root.saved
+                                    ? (night-mode ? Theme.night-accent : Theme.accent)
+                                    : Theme.fg-muted;
+                            }
+                        }
+                        Text {
+                            text: root.saved ? "Saved" : "Save";
+                            font-family: Theme.font-body;
+                            font-size: 16px;
+                            font-weight: 700;
+                            color: root.saved
+                                ? (night-mode ? Theme.night-accent : Theme.accent)
+                                : Theme.fg;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.card-border;
+            }
+
+            // Scrollable checkable ingredients list
+            Flickable {
+                vertical-stretch: 1;
+                interactive: root.ingredients-open;
+                content-height: ing-list.preferred-height + 4px;
+
+                ing-list := VerticalLayout {
+                    width: parent.width;
+                    spacing: 5px;
+
+                    if root.ingredients.length == 0: Text {
+                        text: "No ingredients listed for this recipe.";
+                        font-family: Theme.font-body;
+                        font-size: 18px;
+                        color: Theme.fg-muted;
+                        horizontal-alignment: center;
+                    }
+
+                    for item in root.ingredients: IngredientRow {
+                        text: item;
+                        night-mode: root.night-mode;
+                        touch-enabled: root.ingredients-open;
+                    }
+                }
+            }
+        }
+    }
+}

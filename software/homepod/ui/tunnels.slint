@@ -1,0 +1,221 @@
+// SSH tunnels list and its rows (Tools area).
+
+import { IconPaths } from "icons.slint";
+import { QuickForm, QuickView } from "quick_cmds.slint";
+import { EmptyState, IconButton, PillButton } from "slides.slint";
+import { Theme } from "theme.slint";
+import { FieldBox, KnobFlick, MiniKeyboard, ToolHeader } from "toolbase.slint";
+import { TIcons, Tools, TunnelRowUi } from "toolstate.slint";
+
+component TunnelRow inherits Rectangle {
+    in property <TunnelRowUi> t;
+    height: 50px;
+    border-radius: Theme.radius-sm;
+    background: Theme.card-bg;
+    border-width: 1px;
+    border-color: root.t.error != "" ? #ff8a8066 : Theme.card-border;
+    Rectangle {
+        x: 11px;
+        y: (parent.height - self.height) / 2;
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        background: root.t.running ? #8fd493 : Theme.fg-faint.with-alpha(0.6);
+    }
+    // Tap the server: the terminal opens with ssh to it.
+    if Tools.tn-confirm != root.t.id: TouchArea {
+        width: parent.width - 192px;
+        clicked => { Tools.tn-connect(root.t.id); }
+    }
+    if Tools.tn-confirm != root.t.id: VerticalLayout {
+        x: 30px;
+        y: 0px;
+        width: parent.width - 30px - 192px;
+        height: parent.height;
+        alignment: center;
+        spacing: 1px;
+        Text {
+            text: root.t.name + (root.t.running ? "  ·  running" : "");
+            font-family: Theme.font-display;
+            font-size: Theme.text-md + 2px;
+            font-weight: 700;
+            color: Theme.fg;
+            overflow: elide;
+        }
+        Text {
+            text: root.t.route + (root.t.fwd != "" ? "   " + root.t.fwd : "");
+            font-family: Theme.font-mono;
+            font-size: Theme.text-xs + 2px;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+        if root.t.error != "": Text {
+            text: root.t.error;
+            font-family: Theme.font-body;
+            font-size: Theme.text-xs + 2px;
+            font-weight: 600;
+            color: #ff8a80;
+            overflow: elide;
+        }
+    }
+    if Tools.tn-confirm == root.t.id: Text {
+        x: 30px;
+        width: parent.width - 30px - 192px;
+        height: parent.height;
+        text: "Delete \"" + root.t.name + "\"?";
+        font-family: Theme.font-display;
+        font-size: Theme.text-md + 2px;
+        font-weight: 700;
+        color: #ff8a80;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    HorizontalLayout {
+        x: parent.width - self.preferred-width - 8px;
+        y: (parent.height - 30px) / 2;
+        height: 30px;
+        spacing: 6px;
+        // Port forwards are the secondary action, only for a server that has one.
+        if Tools.tn-confirm != root.t.id && root.t.fwd != "": PillButton {
+            text: root.t.running ? "Stop" : "Start";
+            primary: !root.t.running;
+            clicked => { Tools.tn-toggle(root.t.id); }
+        }
+        // Quick commands: uptime, disk, memory … and the owner's own, one tap each.
+        if Tools.tn-confirm != root.t.id: IconButton {
+            icon: IconPaths.bolt;
+            clicked => { Tools.tn-quick(root.t.id); }
+        }
+        if Tools.tn-confirm != root.t.id: IconButton {
+            icon: IconPaths.settings;
+            clicked => { Tools.tn-edit(root.t.id); }
+        }
+        if Tools.tn-confirm != root.t.id: IconButton {
+            icon: IconPaths.trash;
+            clicked => { Tools.tn-delete(root.t.id); }
+        }
+        if Tools.tn-confirm == root.t.id: PillButton {
+            text: "Delete";
+            danger: true;
+            clicked => { Tools.tn-delete(root.t.id); }
+        }
+        if Tools.tn-confirm == root.t.id: PillButton {
+            text: "Keep";
+            clicked => { Tools.tn-delete(""); }
+        }
+    }
+}
+
+export component TunnelsView inherits Rectangle {
+    if Tools.qc-server != "" && !Tools.qc-form: QuickView { }
+    if Tools.qc-server != "" && Tools.qc-form: QuickForm { }
+    // ---- list ----
+    if !Tools.tn-form && Tools.qc-server == "": Rectangle {
+        ToolHeader {
+            x: 14px;
+            y: Theme.header-y;
+            width: root.width - 28px;
+            icon: TIcons.tunnel;
+            title: "SSH";
+            note: Tools.tunnels.length == 0 ? "" : Tools.tunnels.length + " saved";
+            right-w: 92px;
+            back => { Tools.back(); }
+        }
+        PillButton {
+            x: root.width - 14px - self.width;
+            y: Theme.header-y + 2px;
+            icon: IconPaths.plus;
+            text: "New";
+            primary: true;
+            clicked => { Tools.tn-new(); }
+        }
+        KnobFlick {
+            x: 14px;
+            y: Theme.content-y;
+            width: root.width - 28px;
+            height: root.height - Theme.content-y - 10px;
+            step: 56px;
+            content-height: Tools.tunnels.length * 56px;
+            for t[i] in Tools.tunnels: TunnelRow {
+                y: i * 56px;
+                width: parent.width;
+                t: t;
+            }
+        }
+        if Tools.tunnels.length == 0: EmptyState {
+            x: 30px;
+            y: Theme.content-y;
+            width: root.width - 60px;
+            height: root.height - Theme.content-y - 20px;
+            icon: TIcons.tunnel;
+            title: "No servers yet";
+            hint: "Tap New to save a server: name, host, user and port. Tap a saved server to open its terminal. Login uses SSH keys only.";
+        }
+    }
+    // ---- add / edit form ----
+    if Tools.tn-form && Tools.qc-server == "": Rectangle {
+        property <length> kb-h: 5 * 30px + 4 * 4px;
+        ToolHeader {
+            x: 14px;
+            y: 6px;
+            width: root.width - 28px;
+            icon: TIcons.tunnel;
+            title: "SSH server";
+            note: Tools.tn-error;
+            right-w: 150px;
+            back => { Tools.tn-cancel(); }
+        }
+        HorizontalLayout {
+            x: root.width - 14px - self.preferred-width;
+            y: 8px;
+            height: 30px;
+            spacing: 6px;
+            PillButton { text: "Cancel"; clicked => { Tools.tn-cancel(); } }
+            PillButton { text: "Save"; primary: true; clicked => { Tools.tn-save(); } }
+        }
+        property <length> fw: (root.width - 28px - 3 * 6px) / 4;
+        FieldBox { x: 14px; y: 44px; width: parent.fw; label: "NAME"; value: Tools.tn-name; target: "tn-name"; hint: "Home server"; }
+        FieldBox { x: 14px + parent.fw + 6px; y: 44px; width: parent.fw; label: "HOST"; value: Tools.tn-host; target: "tn-host"; hint: "example.org"; }
+        FieldBox { x: 14px + 2 * (parent.fw + 6px); y: 44px; width: parent.fw; label: "USER"; value: Tools.tn-user; target: "tn-user"; hint: "optional"; }
+        FieldBox { x: 14px + 3 * (parent.fw + 6px); y: 44px; width: parent.fw; label: "PORT"; value: Tools.tn-port; target: "tn-port"; hint: "22"; }
+        Rectangle {
+            x: 14px;
+            y: 84px;
+            width: parent.fw;
+            height: 34px;
+            border-radius: Theme.radius-sm;
+            background: #00000066;
+            border-width: 1px;
+            border-color: Theme.accent.with-alpha(0.6);
+            TouchArea { clicked => { Tools.tn-cycle-kind(); } }
+            VerticalLayout {
+                padding-left: 8px;
+                alignment: center;
+                Text { text: "FORWARD (OPTIONAL)"; font-size: Theme.text-xs; font-weight: 700; color: Theme.fg-faint; }
+                Text {
+                    text: Tools.tn-kind == "local" ? "Local  -L" : Tools.tn-kind == "remote" ? "Remote  -R" : "SOCKS  -D";
+                    font-family: Theme.font-display;
+                    font-size: Theme.text-md;
+                    font-weight: 700;
+                    color: Theme.accent;
+                }
+            }
+        }
+        FieldBox { x: 14px + parent.fw + 6px; y: 84px; width: parent.fw; label: "BIND  [ADDR:]PORT"; value: Tools.tn-bind; target: "tn-bind"; hint: "empty = none"; }
+        FieldBox {
+            x: 14px + 2 * (parent.fw + 6px);
+            y: 84px;
+            width: 2 * parent.fw + 6px;
+            label: Tools.tn-kind == "dynamic" ? "TARGET (NOT USED)" : "TARGET  HOST:PORT";
+            value: Tools.tn-dest;
+            target: "tn-dest";
+            hint: "db.internal:5432";
+        }
+        MiniKeyboard {
+            x: 14px;
+            y: root.height - parent.kb-h - 6px;
+            width: root.width - 28px;
+            key(c) => { Tools.kb-key(c); }
+        }
+    }
+}

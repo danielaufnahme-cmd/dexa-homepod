@@ -1,0 +1,26 @@
+// Class recording controls and the Carry monitor picker of the main window, drawn above the other overlays.
+// State lives in the `School` global (schoolstate.slint).
+
+import { MonitorPickerDialog } from "carry_widgets.slint";
+import { RecPanel, RecPill } from "school.slint";
+import { School } from "schoolstate.slint";
+
+export component SchoolRecLayer inherits Rectangle {
+    in property <bool> screen-off;
+    in property <bool> school-live;
+
+    if !screen-off && (School.rec || School.rec-processing) && !(School.rec && School.rec-panel) && !School.hub-open && !School.screen-open && !School.ask-open: RecPill {
+        x: 14px;
+        y: root.height - self.height - 8px;
+    }
+    if !screen-off && School.rec && School.rec-panel && !School.hub-open && !School.screen-open && !School.ask-open: RecPanel {
+        x: 14px;
+        y: root.height - self.height - 20px;
+        width: root.width - 28px;
+    }
+    // An external screen was plugged in while in Carry Mode
+    if school-live && School.monitor-picker: MonitorPickerDialog {
+        x: 0px;
+        y: 0px;
+    }
+}

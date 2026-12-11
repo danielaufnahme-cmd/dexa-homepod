@@ -1,0 +1,201 @@
+// Study Hub: the front page and the Ask Dexa modal. State lives in the `School` global (schoolstate.slint,
+// wired in src/ui/school.rs). Widgets, rows and the tool screen are in study_*.slint, hub_*.slint.
+
+import { IconPaths } from "icons.slint";
+import { SIcons, School } from "schoolstate.slint";
+import { PillButton } from "slides.slint";
+import { BundleRow, HubTileBtn, NoteRowView, ProposalRowView, SectionTitle } from "study_rows.slint";
+import { AskBar, EntryField, RecBar, RoundBtn, SchoolChip } from "study_widgets.slint";
+import { Theme } from "theme.slint";
+import { Bar, KnobFlick, MiniKeyboard, TBack, ToolHeader } from "toolbase.slint";
+
+// Front page: Ask Dexa, Record Class, calendar proposals, exam bundles, notes, subject balance and the tools.
+export component StudyHubView inherits Rectangle {
+    property <int> cols: 4;
+    property <length> gap: 6px;
+    property <length> tile-h: 40px;
+    property <length> tile-w: (flick.width - (root.cols - 1) * root.gap) / root.cols;
+    property <int> tile-rows: ceil(School.tiles.length / root.cols);
+    property <int> rev: School.hub-rev;
+    changed rev => { flick.content-y = 0px; }
+    property <float> shown: 0.0;
+    opacity: root.shown;
+    animate opacity { duration: Theme.dur-fast; }
+    init => { root.shown = 1.0; }
+    background: Theme.night-mode ? Theme.night-bg : @linear-gradient(180deg, #10150e 0%, #182016 100%);
+    TouchArea { }
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: SIcons.cap;
+        title: "Study Hub";
+        note: School.scheduled && School.school-mode ? "School hours" : "";
+        right-w: chip.width + 8px;
+        back => { School.hub-open = false; }
+    }
+    chip := SchoolChip {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + (Theme.header-h - self.height) / 2;
+    }
+    flick := KnobFlick {
+        x: 14px;
+        y: Theme.content-y;
+        width: root.width - 28px;
+        height: root.height - Theme.content-y - 6px;
+        active: !School.screen-open && !School.ask-open;
+        content-height: col.preferred-height + 6px;
+        col := VerticalLayout {
+            width: flick.width;
+            spacing: root.gap;
+            HorizontalLayout {
+                height: 32px;
+                spacing: root.gap;
+                AskBar {
+                    height: 32px;
+                    horizontal-stretch: 1;
+                }
+                if !School.rec && !School.rec-processing: PillButton {
+                    height: 32px;
+                    icon: IconPaths.mic;
+                    text: "Record Class";
+                    clicked => { School.lecture-toggle(); }
+                }
+            }
+            if School.rec || School.rec-processing: RecBar { }
+            for p in School.proposals: ProposalRowView { p: p; }
+            if School.bundles.length > 0: SectionTitle { text: "EXAM STUDY BUNDLES"; }
+            for b in School.bundles: BundleRow {
+                b: b;
+                tapped => { School.hub-open-tool("prep", b.uid); }
+            }
+            if School.notes.length > 0: SectionTitle { text: "RECENT NOTES"; }
+            for n in School.notes: NoteRowView {
+                n: n;
+                tapped => { School.hub-open-tool("note", n.path); }
+            }
+            if School.balance.length > 0: SectionTitle { text: "THIS WEEK BY SUBJECT"; }
+            for s in School.balance: HorizontalLayout {
+                height: 18px;
+                spacing: 8px;
+                Text {
+                    width: 96px;
+                    text: s.subject;
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-sm;
+                    font-weight: 700;
+                    color: Theme.fg;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Bar { value: s.frac; }
+                }
+                Text {
+                    width: 64px;
+                    text: s.minutes;
+                    font-family: Theme.font-body;
+                    font-size: Theme.text-sm;
+                    font-weight: 600;
+                    color: Theme.fg-muted;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+            }
+            SectionTitle { text: "TOOLS"; }
+            Rectangle {
+                height: root.tile-rows * (root.tile-h + root.gap) - root.gap;
+                for t[i] in School.tiles: HubTileBtn {
+                    x: mod(i, root.cols) * (root.tile-w + root.gap);
+                    y: floor(i / root.cols) * (root.tile-h + root.gap);
+                    width: root.tile-w;
+                    height: root.tile-h;
+                    t: t;
+                    tapped => { School.hub-open-tool(t.id, ""); }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The tool screen
+// ---------------------------------------------------------------------------------------------
+
+// Ask Dexa by typing: the field, the on-screen keyboard (letters, numbers, math, diacritics) and a USB keyboard.
+export component AskModal inherits Rectangle {
+    property <float> shown: 0.0;
+    opacity: root.shown;
+    animate opacity { duration: Theme.dur-fast; }
+    init => { root.shown = 1.0; }
+    background: Theme.night-mode ? Theme.night-bg : #0c100b;
+    TouchArea { }
+    TBack {
+        x: 14px;
+        y: Theme.header-y + 1px;
+        icon: IconPaths.close;
+        clicked => { School.ask-open = false; }
+    }
+    VerticalLayout {
+        x: 54px;
+        y: Theme.header-y;
+        width: root.width - 68px;
+        height: Theme.header-h;
+        alignment: center;
+        Text {
+            text: "Ask Dexa";
+            font-family: Theme.font-display;
+            font-size: Theme.text-lg;
+            font-weight: 700;
+            color: Theme.fg;
+        }
+        Text {
+            text: School.rec ? "Answered from this class" + (School.rec-subject != "" ? " (" + School.rec-subject + ")" : "") + ", on screen only"
+                : School.audio-muted ? "Answered on screen, no sound" : "Answered on screen";
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            font-weight: 600;
+            color: Theme.fg-faint;
+            overflow: elide;
+        }
+    }
+    HorizontalLayout {
+        x: 14px;
+        y: Theme.content-y + 2px;
+        width: root.width - 28px;
+        height: 36px;
+        spacing: 6px;
+        EntryField {
+            height: 36px;
+            horizontal-stretch: 1;
+            hint: "Why did the sign flip here?";
+        }
+        RoundBtn {
+            width: 40px;
+            height: 36px;
+            icon: SIcons.send;
+            primary: true;
+            clicked => { School.key("enter"); }
+        }
+    }
+    Text {
+        x: 14px;
+        y: Theme.content-y + 44px;
+        width: root.width - 28px;
+        text: "Enter sends. A USB keyboard works too.";
+        font-family: Theme.font-body;
+        font-size: Theme.text-xs;
+        font-weight: 600;
+        color: Theme.fg-faint;
+    }
+    MiniKeyboard {
+        x: 14px;
+        y: root.height - self.height - 8px;
+        width: root.width - 28px;
+        key-h: 32px;
+        extra: true;
+        key(k) => { School.key(k); }
+    }
+}

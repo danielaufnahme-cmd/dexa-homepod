@@ -1,0 +1,417 @@
+// Shared components of the Tools area: header, chips, bars, slider, switch and the mini keyboard.
+
+import { Theme } from "theme.slint";
+import { VecIcon, IconPaths } from "icons.slint";
+import { PillButton, SlideTitle } from "slides.slint";
+import { Pack } from "pack.slint";
+import { Tools, TIcons } from "toolstate.slint";
+
+// Round icon button (back, small tools).
+export component TBack inherits Rectangle {
+    in property <string> icon: IconPaths.chevron-left;
+    // Height of the hit area (lower it where another control sits right above or below).
+    in property <length> hit-h: Theme.touch;
+    callback clicked();
+    width: 36px;
+    height: 36px;
+    border-radius: Theme.radius;
+    background: Theme.card-bg-solid;
+    border-width: 1px;
+    border-color: Theme.card-border;
+    opacity: ta.pressed ? 0.72 : 1.0;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    animate opacity { duration: Theme.dur-fast; }
+    // The hit area reaches past the 36 px button to Theme.touch.
+    ta := TouchArea { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: max(Theme.touch, parent.width); height: max(root.hit-h, parent.height); clicked => { root.clicked(); } }
+    VecIcon {
+        icon-size: 18px;
+        path-data: root.icon;
+        even-odd: true;
+        icon-color: Theme.fg;
+    }
+}
+
+// Title row of every tool: back button, icon + title + note, room for buttons on the right (`right-w`).
+export component ToolHeader inherits Rectangle {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> note: "";
+    in property <length> right-w: 0px;
+    callback back();
+    height: Theme.header-h;
+    TBack {
+        x: 0px;
+        y: (parent.height - self.height) / 2;
+        clicked => { root.back(); }
+    }
+    SlideTitle {
+        x: 46px;
+        width: root.width - 46px - root.right-w;
+        height: parent.height;
+        icon: root.icon;
+        title: root.title;
+        note: root.note;
+    }
+}
+
+// Text on a dark pill; `fixed` keeps long text from widening the parent.
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <color> tint: Theme.accent;
+    height: 22px;
+    width: t.preferred-width + 16px;
+    border-radius: 11px;
+    background: root.tint.with-alpha(0.18);
+    border-width: 1px;
+    border-color: root.tint.with-alpha(0.5);
+    t := Text {
+        text: root.text;
+        font-family: Theme.font-body;
+        font-size: Theme.text-xs + 0.5px;
+        font-weight: 700;
+        color: root.tint;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// A thin progress bar (0..1).
+export component Bar inherits Rectangle {
+    in property <float> value;
+    in property <color> tint: Theme.accent;
+    height: 5px;
+    border-radius: 2.5px;
+    background: Theme.fg.with-alpha(0.12);
+    Rectangle {
+        x: 0px;
+        width: parent.width * clamp(root.value, 0.0, 1.0);
+        height: parent.height;
+        border-radius: 2.5px;
+        background: root.tint;
+        animate width { duration: Theme.dur-med; easing: ease-out; }
+    }
+}
+
+// Horizontal slider with a pending value so it does not jump back while the service answers.
+export component HSlider inherits Rectangle {
+    in property <float> value;       // 0..1 from the service
+    in property <bool> enabled: true;
+    callback committed(float);
+    property <float> pending: -1.0;
+    property <float> shown: root.pending >= 0.0 ? root.pending : root.value;
+    changed value => { root.pending = -1.0; }
+    height: 26px;
+    opacity: root.enabled ? 1.0 : 0.4;
+    Rectangle {
+        x: 0px;
+        y: (parent.height - self.height) / 2;
+        width: parent.width;
+        height: 6px;
+        border-radius: 3px;
+        background: Theme.fg.with-alpha(0.14);
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            width: parent.width * clamp(root.shown, 0.0, 1.0);
+            height: parent.height;
+            border-radius: 3px;
+            background: Theme.accent;
+        }
+    }
+    Rectangle {
+        x: clamp(root.shown, 0.0, 1.0) * (parent.width - self.width);
+        y: (parent.height - self.height) / 2;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: Theme.ice-light;
+        border-width: 2px;
+        border-color: Theme.accent;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.down || ev.kind == PointerEventKind.move {
+                root.pending = clamp((self.mouse-x - 9px) / max(1px, root.width - 18px), 0.0, 1.0);
+            } else if ev.kind == PointerEventKind.up {
+                root.committed(root.pending);
+            }
+        }
+        moved => {
+            root.pending = clamp((self.mouse-x - 9px) / max(1px, root.width - 18px), 0.0, 1.0);
+        }
+    }
+}
+
+// Round on / off switch.
+export component TSwitch inherits Rectangle {
+    in property <bool> on;
+    callback toggled(bool);
+    width: 46px;
+    height: 26px;
+    border-radius: 13px;
+    background: root.on ? Theme.accent : Theme.fg.with-alpha(0.2);
+    animate background { duration: Theme.dur-fast; }
+    Rectangle {
+        x: root.on ? parent.width - self.width - 3px : 3px;
+        y: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: Theme.ice-light;
+        animate x { duration: Theme.dur-fast; }
+    }
+    TouchArea {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: max(Theme.touch + 10px, parent.width);
+        height: max(Theme.touch, parent.height);
+        clicked => { root.toggled(!root.on); }
+    }
+}
+
+// One key of the keyboards.
+export component KeyBtn inherits Rectangle {
+    in property <string> label;
+    in property <string> icon: "";
+    in property <string> key: root.label;
+    in property <bool> on: false;
+    in property <string> font: Theme.font-display;
+    callback pressed-key(string);
+    border-radius: Theme.radius-xs;
+    background: ta.pressed ? Theme.accent.with-alpha(0.45) : root.on ? Theme.accent.with-alpha(0.32) : Theme.lamp-hi.with-alpha(0.85);
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    border-width: 1px;
+    border-color: root.on ? Theme.accent : Theme.card-border;
+    ta := TouchArea { clicked => { root.pressed-key(root.key); } }
+    if root.icon == "": Text {
+        text: root.label;
+        font-family: root.font;
+        font-size: Theme.text-md + 1px;
+        font-weight: 700;
+        color: Theme.fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.icon != "": VecIcon {
+        icon-size: 18px;
+        path-data: root.icon;
+        even-odd: true;
+        icon-color: Theme.fg;
+    }
+}
+
+// Compact on-screen keyboard (the Markets mini keyboard with a shift / symbols layer, space and enter).
+// It emits plain characters, "back" and "enter"; the owner decides what they mean.
+// `extra` adds a math layer and a diacritics layer (Ask Dexa, Study Hub); their glyphs are drawn in the mono font,
+// the only bundled one that has them.
+export component MiniKeyboard inherits Rectangle {
+    in property <length> key-h: 30px;
+    in property <bool> extra: false;
+    callback key(string);
+    // 0 lower case, 1 upper case, 2 symbols, 3 math, 4 diacritics, 5 upper-case diacritics
+    in-out property <int> mode: 0;
+    property <string> key-font: root.mode >= 3 ? Theme.font-mono : Theme.font-display;
+    property <[string]> r1: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+    property <[string]> r2: root.mode == 3 ? ["+", "−", "×", "÷", "=", "≠", "≤", "≥", "±", "√"]
+        : root.mode == 4 ? ["á", "é", "í", "ó", "ú", "ñ", "ü", "ö", "ä", "ß"]
+        : root.mode == 5 ? ["Á", "É", "Í", "Ó", "Ú", "Ñ", "Ü", "Ö", "Ä", "ß"]
+        : root.mode == 2 ? ["!", "@", "#", "$", "%", "^", "&", "*", "(", ")"]
+        : root.mode == 1 ? ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"]
+        : ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"];
+    property <[string]> r3: root.mode == 3 ? ["∫", "∑", "π", "θ", "λ", "μ", "Δ", "∞", "°", "^"]
+        : root.mode == 4 ? ["č", "š", "ž", "ř", "ě", "ů", "ý", "ď", "ť", "ň"]
+        : root.mode == 5 ? ["Č", "Š", "Ž", "Ř", "Ě", "Ů", "Ý", "Ď", "Ť", "Ň"]
+        : root.mode == 2 ? ["[", "]", "{", "}", "<", ">", "\\", "|", "~", "`"]
+        : root.mode == 1 ? ["A", "S", "D", "F", "G", "H", "J", "K", "L", "-"]
+        : ["a", "s", "d", "f", "g", "h", "j", "k", "l", "-"];
+    property <[string]> r4: root.mode == 3 ? ["²", "³", "_", "(", ")", "<", ">"]
+        : root.mode == 4 ? ["¿", "¡", "ç", "à", "è", "ô", "'"]
+        : root.mode == 5 ? ["¿", "¡", "Ç", "À", "È", "Ô", "'"]
+        : root.mode == 2 ? ["_", "=", "+", ":", ";", "'", "\""]
+        : root.mode == 1 ? ["Z", "X", "C", "V", "B", "N", "M"]
+        : ["z", "x", "c", "v", "b", "n", "m"];
+    property <length> gap: 4px;
+    property <length> kw: (root.width - 9 * root.gap) / 10;
+    property <length> step: root.key-h + root.gap;
+    height: 5 * root.key-h + 4 * root.gap;
+    for k[i] in root.r1: KeyBtn {
+        x: i * (root.kw + root.gap);
+        y: 0px;
+        width: root.kw;
+        height: root.key-h;
+        label: k;
+        pressed-key(c) => { root.key(c); }
+    }
+    for k[i] in root.r2: KeyBtn {
+        x: i * (root.kw + root.gap);
+        y: root.step;
+        width: root.kw;
+        height: root.key-h;
+        label: k;
+        font: root.key-font;
+        pressed-key(c) => { root.key(c); }
+    }
+    for k[i] in root.r3: KeyBtn {
+        x: i * (root.kw + root.gap);
+        y: 2 * root.step;
+        width: root.kw;
+        height: root.key-h;
+        label: k;
+        font: root.key-font;
+        pressed-key(c) => { root.key(c); }
+    }
+    KeyBtn {
+        x: 0px;
+        y: 3 * root.step;
+        width: 1.5 * root.kw;
+        height: root.key-h;
+        label: root.mode == 1 ? "abc" : root.mode == 4 ? "ÁÑ" : root.mode == 5 ? "áñ" : "ABC";
+        key: "shift";
+        on: root.mode == 1 || root.mode == 5;
+        pressed-key(c) => { root.mode = root.mode == 1 ? 0 : root.mode == 4 ? 5 : root.mode == 5 ? 4 : 1; }
+    }
+    for k[i] in root.r4: KeyBtn {
+        x: 1.5 * root.kw + root.gap + i * (root.kw + root.gap);
+        y: 3 * root.step;
+        width: root.kw;
+        height: root.key-h;
+        label: k;
+        font: root.key-font;
+        pressed-key(c) => { root.key(c); }
+    }
+    KeyBtn {
+        x: 1.5 * root.kw + root.gap + 7 * (root.kw + root.gap);
+        y: 3 * root.step;
+        width: 1.5 * root.kw;
+        height: root.key-h;
+        label: "";
+        key: "back";
+        icon: IconPaths.backspace;
+        pressed-key(c) => { root.key(c); }
+    }
+    KeyBtn {
+        x: 0px;
+        y: 4 * root.step;
+        width: 1.5 * root.kw;
+        height: root.key-h;
+        label: root.mode == 2 ? "abc" : "#+=";
+        key: "sym";
+        on: root.mode == 2;
+        pressed-key(c) => { root.mode = root.mode == 2 ? 0 : 2; }
+    }
+    if root.extra: KeyBtn {
+        x: 1.5 * root.kw + root.gap;
+        y: 4 * root.step;
+        width: root.kw;
+        height: root.key-h;
+        label: "∑π";
+        font: Theme.font-mono;
+        key: "math";
+        on: root.mode == 3;
+        pressed-key(c) => { root.mode = root.mode == 3 ? 0 : 3; }
+    }
+    if root.extra: KeyBtn {
+        x: 2.5 * root.kw + 2 * root.gap;
+        y: 4 * root.step;
+        width: root.kw;
+        height: root.key-h;
+        label: "áñ";
+        key: "diacritics";
+        on: root.mode >= 4;
+        pressed-key(c) => { root.mode = root.mode >= 4 ? 0 : 4; }
+    }
+    KeyBtn {
+        x: root.extra ? 3.5 * root.kw + 3 * root.gap : 1.5 * root.kw + root.gap;
+        y: 4 * root.step;
+        width: root.kw;
+        height: root.key-h;
+        label: ".";
+        pressed-key(c) => { root.key(c); }
+    }
+    KeyBtn {
+        x: root.extra ? 4.5 * root.kw + 4 * root.gap : 2.5 * root.kw + 2 * root.gap;
+        y: 4 * root.step;
+        width: root.extra ? 2 * root.kw + root.gap : 4 * root.kw + 3 * root.gap;
+        height: root.key-h;
+        label: "space";
+        key: " ";
+        pressed-key(c) => { root.key(c); }
+    }
+    KeyBtn {
+        x: 6.5 * root.kw + 6 * root.gap;
+        y: 4 * root.step;
+        width: root.kw;
+        height: root.key-h;
+        label: "/";
+        pressed-key(c) => { root.key(c); }
+    }
+    KeyBtn {
+        x: 7.5 * root.kw + 7 * root.gap;
+        y: 4 * root.step;
+        width: root.kw;
+        height: root.key-h;
+        label: ",";
+        pressed-key(c) => { root.key(c); }
+    }
+    KeyBtn {
+        x: 8.5 * root.kw + 8 * root.gap;
+        y: 4 * root.step;
+        width: 1.5 * root.kw;
+        height: root.key-h;
+        label: "Enter";
+        key: "enter";
+        pressed-key(c) => { root.key(c); }
+    }
+}
+
+// A scrolling area whose list the knob scrolls while `active`.
+export component KnobFlick inherits Flickable {
+    in property <bool> active: true;
+    in property <length> step: 40px;
+    property <int> knob-seq: Pack.knob-scroll-seq;
+    changed knob-seq => {
+        if root.active {
+            self.content-y = max(min(0px, self.height - self.content-height), min(0px, self.content-y - Pack.knob-scroll-delta * root.step));
+        }
+    }
+}
+
+// A labelled field box that takes the keyboard when tapped.
+export component FieldBox inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> target;
+    in property <string> hint: "";
+    callback tapped();
+    height: 34px;
+    border-radius: Theme.radius-sm;
+    background: #00000066;
+    border-width: Tools.kb-target == root.target ? 2px : 1px;
+    border-color: Tools.kb-target == root.target ? Theme.accent : Theme.card-border;
+    TouchArea { clicked => { Tools.kb-focus(root.target); root.tapped(); } }
+    VerticalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        padding-top: 3px;
+        alignment: center;
+        Text {
+            text: root.label;
+            font-family: Theme.font-body;
+            font-size: Theme.text-xs;
+            font-weight: 700;
+            color: Theme.fg-faint;
+            overflow: elide;
+        }
+        Text {
+            text: root.value != "" ? root.value : root.hint;
+            font-family: Theme.font-display;
+            font-size: Theme.text-md;
+            font-weight: 700;
+            color: root.value != "" ? Theme.fg : Theme.fg-faint;
+            overflow: elide;
+        }
+    }
+}

@@ -1,0 +1,33 @@
+<!-- Hardware -->
+<section id="tab-diag" class="stack" hidden>
+  <div class="card">
+    <h2>Diagnostics</h2>
+    <div class="tiles" id="diag_tiles"></div>
+    <div class="actions">
+      <button class="btn quiet" id="diag_sweep" type="button">Speaker sweep</button>
+      <button class="btn quiet" id="diag_led" type="button">LED test</button>
+      <button class="btn quiet" id="diag_cam" type="button">Camera frame test</button>
+      <button class="btn quiet" id="diag_touch" type="button">Touch test</button>
+    </div>
+    <p id="diag_result"></p>
+    <h3>Microphone</h3>
+    <div class="bar"><i id="diag_mic"></i></div>
+    <h3>Buttons</h3>
+    <div class="list" id="diag_buttons"></div>
+    <h3>Touch test</h3>
+    <p id="diag_touch_state">Start the test, then tap the targets on the Dexa HomePod screen.</p>
+  </div>
+  <div class="card">
+    <h2>Status LEDs</h2>
+    <p>Colours of the three LEDs on the microphone board. Muted is always solid red, low battery a slow red pulse.</p>
+    <div class="row"><label class="label" for="led_listening">Listening</label><input id="led_listening" type="color"></div>
+    <div class="row"><label class="label" for="led_thinking">Thinking</label><input id="led_thinking" type="color"></div>
+    <div class="row"><label class="label" for="led_speaking">Speaking</label><input id="led_speaking" type="color"></div>
+    <div class="row"><label class="label" for="led_music">Music</label><input id="led_music" type="color"></div>
+    <div class="row">
+      <span class="label">Glow with the music</span>
+      <label class="switch"><input id="led_music_glow" type="checkbox" aria-label="Glow with the music"><span></span></label>
+    </div>
+  </div>
+</section>
+

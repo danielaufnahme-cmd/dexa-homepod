@@ -4,8 +4,8 @@
 # Works from a Linux console (tty) or over SSH (a free virtual terminal is used then).
 #
 # The speaker UI (Tools -> Desktop) runs it as `sudo -n /usr/local/bin/homepod-desktop --from-service` (the only
-# form the sudoers rule /etc/sudoers.d/homepod-desktop-service allows for the homepot user). That form hands over
-# to a transient systemd unit first, so the helper is not killed when it stops the homepot service.
+# form the sudoers rule /etc/sudoers.d/homepod-desktop-service allows for the homepod user). That form hands over
+# to a transient systemd unit first, so the helper is not killed when it stops the homepod service.
 set -euo pipefail
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -14,15 +14,15 @@ set -euo pipefail
 # THIS helper through the one existing sudo rule (`--from-service`, no new argument, no new rule). In the root session
 # unit below, after MangoWC is up, the helper plays the file with mpv as the desktop user, writes a result file, and
 # ALWAYS brings the speaker UI back (mpv ended, crashed, hung past the time limit, no compositor, bad request).
-#   request  $HOMEPOD_MOVIE_REQUEST (default /var/lib/homepot/state/cinema-request), written by the homepot user:
+#   request  $HOMEPOD_MOVIE_REQUEST (default /var/lib/homepod/state/cinema-request), written by the homepod user:
 #            key=value lines: token issued file start max_seconds audio_device alang slang. Never trusted: every value
 #            is checked here, the file must be fresh (issued within 120 s) and is deleted once read.
 #   result   $HOMEPOD_MOVIE_RESULT_DIR/result (default /run/homepod-movie, root-owned, so no symlink games in the
-#            homepot-owned state dir): token, status (ok|crashed|timeout|failed), exit, elapsed.
+#            homepod-owned state dir): token, status (ok|crashed|timeout|failed), exit, elapsed.
 # UNVERIFIED on hardware: the Wayland socket name, mpv --vo=gpu under MangoWC on the Pi 5, and that stopping MangoWC
-# frees the DRM master quickly enough for homepot to start.
+# frees the DRM master quickly enough for homepod to start.
 # ---------------------------------------------------------------------------------------------------------------------
-MOVIE_REQUEST="${HOMEPOD_MOVIE_REQUEST:-/var/lib/homepot/state/cinema-request}"
+MOVIE_REQUEST="${HOMEPOD_MOVIE_REQUEST:-/var/lib/homepod/state/cinema-request}"
 MOVIE_RESULT_DIR="${HOMEPOD_MOVIE_RESULT_DIR:-/run/homepod-movie}"
 MOVIE_FRESH_SECS=120
 MOVIE_MIN_SECS="${HOMEPOD_MOVIE_MIN_SECS:-30}"   # lower bound of max_seconds (tests lower it)
@@ -75,7 +75,7 @@ movie_return_to_ui() {
   local i
   for i in $(seq 1 50); do pgrep -x mango >/dev/null 2>&1 || break; sleep 0.1; done
   pgrep -x mango >/dev/null 2>&1 && pkill -KILL -x mango 2>/dev/null || true
-  systemctl start homepot || true
+  systemctl start homepod || true
 }
 
 # Find the compositor's Wayland socket (name not confirmed on hardware: first wayland-* socket that appears).
@@ -142,12 +142,12 @@ case "${1:-}" in
   *) echo "Usage: homepod-desktop" >&2; exit 2 ;;
 esac
 
-DESKTOP_DIR="${HOMEPOD_DESKTOP_DIR:-/opt/homepot/desktop}"
+DESKTOP_DIR="${HOMEPOD_DESKTOP_DIR:-/opt/homepod/desktop}"
 CONF="$DESKTOP_DIR/mango.conf"
 VT="${HOMEPOD_DESKTOP_VT:-2}"
 
 if [[ $SESSION -eq 0 && $EUID -eq 0 && -z "${SUDO_USER:-}" ]]; then
-  echo "Run homepod-desktop as your normal user (it uses sudo only to stop homepot)." >&2
+  echo "Run homepod-desktop as your normal user (it uses sudo only to stop homepod)." >&2
   exit 1
 fi
 command -v mango >/dev/null 2>&1 || { echo "mango (MangoWC) is not installed. See desktop/README.md." >&2; exit 1; }
@@ -162,11 +162,11 @@ else
 fi
 USER_ID="$(id -u "$USER_NAME")"
 
-echo "Stopping homepot..."
+echo "Stopping homepod..."
 if [[ $SESSION -eq 1 ]]; then
-  systemctl stop homepot
+  systemctl stop homepod
 else
-  sudo -n systemctl stop homepot || sudo systemctl stop homepot
+  sudo -n systemctl stop homepod || sudo systemctl stop homepod
 fi
 
 export XDG_RUNTIME_DIR="/run/user/$USER_ID"

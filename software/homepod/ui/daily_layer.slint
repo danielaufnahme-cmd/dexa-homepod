@@ -1,0 +1,50 @@
+// The daily helper views of the main window in one layer: the "on a call" sign, the PC chat panel, clipboard history,
+// QR drop and the quick answer card. Each fades in when its flag is set.
+
+import { CallSign, ChatPanel, QuickCardOverlay } from "calls.slint";
+import { ClipboardView, QrOverlay } from "daily.slint";
+import { Theme } from "theme.slint";
+
+export component DailyLayer inherits Rectangle {
+    in property <bool> call-sign-shown;
+    in property <length> call-sign-height;
+    in property <bool> chat-shown;
+    in property <bool> clip-shown;
+    in property <bool> qr-shown;
+    in property <bool> qcard-shown;
+
+    if call-sign-shown: CallSign {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.call-sign-height;
+    }
+    ChatPanel {
+        x: 0px;
+        y: 0px;
+        opacity: chat-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Theme.dur-fast; }
+    }
+    ClipboardView {
+        x: 0px;
+        y: 0px;
+        opacity: clip-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Theme.dur-fast; }
+    }
+    QrOverlay {
+        x: 0px;
+        y: 0px;
+        opacity: qr-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Theme.dur-fast; }
+    }
+    QuickCardOverlay {
+        x: 0px;
+        y: 0px;
+        opacity: qcard-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Theme.dur-fast; }
+    }
+}

@@ -50,7 +50,7 @@ if [[ $DO_PULL -eq 1 ]] && [[ -d "$REPO_ROOT/.git" ]]; then
   git -C "$REPO_ROOT" pull --ff-only
 fi
 
-echo "==> Building Homepot release binary ($SOFTWARE_DIR)..."
+echo "==> Building HomePod release binary ($SOFTWARE_DIR)..."
 cd "$SOFTWARE_DIR"
 if [[ -n "$BUILD_FEATURES" ]]; then
   # shellcheck disable=SC2086
@@ -59,7 +59,7 @@ else
   cargo build --release
 fi
 
-BIN_PATH="$SOFTWARE_DIR/target/release/homepot"
+BIN_PATH="$SOFTWARE_DIR/target/release/homepod"
 if [[ ! -f "$BIN_PATH" ]]; then
   echo "Error: compiled binary not found at $BIN_PATH" >&2
   exit 1
@@ -78,13 +78,13 @@ apt_optional moonlight-qt
 install_mangowc "$DO_MANGO_BUILD" || warn "MangoWC not installed (see desktop/README.md)"
 
 echo "==> Updating Python listener sidecar (if present)..."
-if [[ -d "$SOFTWARE_DIR/listener" ]] && [[ -d /opt/homepot/listener ]]; then
-  cp -r "$SOFTWARE_DIR/listener/"* /opt/homepot/listener/
-  if [[ -x /opt/homepot/listener/.venv/bin/pip ]] && [[ -f /opt/homepot/listener/requirements.txt ]]; then
-    /opt/homepot/listener/.venv/bin/pip install -q -r /opt/homepot/listener/requirements.txt
+if [[ -d "$SOFTWARE_DIR/listener" ]] && [[ -d /opt/homepod/listener ]]; then
+  cp -r "$SOFTWARE_DIR/listener/"* /opt/homepod/listener/
+  if [[ -x /opt/homepod/listener/.venv/bin/pip ]] && [[ -f /opt/homepod/listener/requirements.txt ]]; then
+    /opt/homepod/listener/.venv/bin/pip install -q -r /opt/homepod/listener/requirements.txt
   fi
-  if id -u homepot >/dev/null 2>&1; then
-    chown -R homepot:homepot /opt/homepot/listener
+  if id -u homepod >/dev/null 2>&1; then
+    chown -R homepod:homepod /opt/homepod/listener
   fi
 fi
 
@@ -92,8 +92,8 @@ echo "==> Updating vision venv, zram and helper commands..."
 setup_vision_venv || warn "vision venv setup failed"
 [[ $DO_MODELS -eq 1 ]] && { download_models || warn "model download failed"; }
 configure_zram || warn "zram setup failed"
-mkdir -p /var/lib/homepot/Movies /var/lib/homepot/Series /var/lib/homepot/models /opt/homepot/bin
-chown homepot:homepot /var/lib/homepot/Movies /var/lib/homepot/Series /var/lib/homepot/models 2>/dev/null || true
+mkdir -p /var/lib/homepod/Movies /var/lib/homepod/Series /var/lib/homepod/models /opt/homepod/bin
+chown homepod:homepod /var/lib/homepod/Movies /var/lib/homepod/Series /var/lib/homepod/models 2>/dev/null || true
 install -m 0755 "$SCRIPT_DIR/hotspot.sh" /usr/local/bin/homepod-hotspot
 install -m 0755 "$SCRIPT_DIR/desktop/homepod-start" /usr/local/bin/homepod-start
 install -m 0755 "$SCRIPT_DIR/desktop/homepod-desktop" /usr/local/bin/homepod-desktop
@@ -102,23 +102,23 @@ prepare_hotspot_dirs
 install_hotspot_sudoers || warn "hotspot sudoers rule not installed"
 [[ $DO_AGY -eq 1 ]] && { install_agy || warn "agy install failed"; }
 
-echo "==> Installing binary and restarting homepot.service..."
+echo "==> Installing binary and restarting homepod.service..."
 RB_RESULT=0
-if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files | grep -q '^homepot\.service'; then
+if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files | grep -q '^homepod\.service'; then
   rb_snapshot   # keep the installed binary and unit for --rollback and for the automatic rollback below
-  systemctl stop homepot.service || true
-  install -m 0755 "$BIN_PATH" /usr/local/bin/homepot
-  cp "$SCRIPT_DIR/homepot.service" /etc/systemd/system/homepot.service
+  systemctl stop homepod.service || true
+  install -m 0755 "$BIN_PATH" /usr/local/bin/homepod
+  cp "$SCRIPT_DIR/homepod.service" /etc/systemd/system/homepod.service
   systemctl daemon-reload
   RB_STAMP="$(rb_new_stamp)"
-  systemctl start homepot.service
+  systemctl start homepod.service
   rb_verify_or_rollback "$RB_STAMP" || RB_RESULT=$?
   rm -f "$RB_STAMP"
-  systemctl status --no-pager -l homepot.service || true
+  systemctl status --no-pager -l homepod.service || true
 else
   rb_snapshot
-  install -m 0755 "$BIN_PATH" /usr/local/bin/homepot
-  echo "Installed $BIN_PATH to /usr/local/bin/homepot (systemd unit not active)."
+  install -m 0755 "$BIN_PATH" /usr/local/bin/homepod
+  echo "Installed $BIN_PATH to /usr/local/bin/homepod (systemd unit not active)."
 fi
 
 if [[ $RB_RESULT -ne 0 ]]; then

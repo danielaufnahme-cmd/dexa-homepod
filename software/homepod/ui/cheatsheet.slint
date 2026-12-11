@@ -1,0 +1,313 @@
+// Cheat sheet slide: the sheet list and the Markdown viewer.
+
+import { Card, EmptyState, IconButton, ScrollBar, SlideBack, SlideTitle } from "widgets.slint";
+import { IconPaths, VecIcon } from "icons.slint";
+import { MdRow, Pack } from "pack.slint";
+import { Theme } from "theme.slint";
+import { Tools } from "toolstate.slint";
+
+component MdBlockView inherits VerticalLayout {
+    in property <MdRow> b;
+    in property <length> wrap-width;
+    // 0 paragraph, 1 heading, 2 bullet, 3 numbered, 4 code, 5 table, 6 rule, 7 quote
+    if root.b.kind == 1: Text {
+        text: root.b.text;
+        font-family: Theme.font-display;
+        font-size: root.b.level == 1 ? Theme.text-xl - 3px : root.b.level == 2 ? Theme.text-lg : Theme.text-md + 1px;
+        font-weight: 700;
+        color: root.b.level == 1 ? Theme.fg : Theme.accent;
+        wrap: word-wrap;
+    }
+    if root.b.kind == 0: Text {
+        text: root.b.text;
+        font-family: Theme.font-body;
+        font-size: Theme.text-md;
+        font-weight: 500;
+        color: Theme.fg-soft;
+        wrap: word-wrap;
+    }
+    if root.b.kind == 2 || root.b.kind == 3: HorizontalLayout {
+        padding-left: root.b.level * 14px;
+        spacing: 6px;
+        Text {
+            min-width: root.b.kind == 3 ? 16px : 8px;
+            text: root.b.marker;
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 700;
+            color: Theme.accent;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.b.text;
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 500;
+            color: Theme.fg-soft;
+            wrap: word-wrap;
+        }
+    }
+    if root.b.kind == 4 || root.b.kind == 5: Rectangle {
+        border-radius: Theme.radius-xs;
+        background: root.b.kind == 4 ? #00000059 : #0000002e;
+        border-width: 1px;
+        border-color: Theme.hairline;
+        height: code-text.preferred-height + 14px;
+        clip: true;
+        code-text := Text {
+            x: 9px;
+            y: 7px;
+            width: parent.width - 18px;
+            text: root.b.text;
+            font-family: Theme.font-mono;
+            // A wide table shrinks (down to 7px) so its last column is not cut off; the mono advance is 0.6 em.
+            font-size: min(Theme.text-sm - 0.5px, max(7px, (parent.width - 18px) / max(1, root.b.cols) / 0.605));
+            color: root.b.kind == 4 ? #d9e4d2 : Theme.fg-soft;
+            wrap: no-wrap;
+        }
+    }
+    if root.b.kind == 6: Rectangle {
+        height: 9px;
+        Rectangle {
+            y: 4px;
+            height: 1px;
+            background: Theme.hairline;
+        }
+    }
+    if root.b.kind == 7: HorizontalLayout {
+        spacing: 8px;
+        Rectangle {
+            width: 3px;
+            border-radius: 1.5px;
+            background: Theme.accent.with-alpha(0.6);
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.b.text;
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 500;
+            font-italic: true;
+            color: Theme.fg-muted;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component CheatSlide inherits Rectangle {
+    in property <bool> active;
+    // Shown as a tool of the Tools / Info slide: a back button, and the knob only scrolls.
+    in property <bool> tool: false;
+    callback back();
+    property <length> title-x: root.tool ? 62px : 16px;
+    // Wide view: the list folds away and the sheet gets the whole width.
+    in-out property <bool> wide: false;
+    property <float> zoom: 1.0;
+    property <float> zoom-start: 1.0;
+    // No sheets: the empty state gets the whole width.
+    property <length> list-w: root.wide || Pack.sheets.length == 0 ? 0px : min(210px, root.width * 0.3);
+    animate list-w { duration: Theme.dur-med; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+
+    property <int> rev: Pack.sheet-rev;
+    changed rev => {
+        text-flick.content-y = 0px;
+        img-flick.content-x = 0px;
+        img-flick.content-y = 0px;
+        root.zoom = 1.0;
+    }
+
+    function knob(delta: int) {
+        if Pack.sheet-has-image {
+            img-flick.content-y = max(min(0px, img-flick.height - img-flick.content-height), min(0px, img-flick.content-y - delta * 40px));
+        } else if !root.tool && delta > 0 && text-flick.content-y <= text-flick.height - text-flick.content-height + 0.5px {
+            Pack.slide = mod(Pack.slide + 1, Pack.slide-count);
+        } else if !root.tool && delta < 0 && text-flick.content-y >= -0.5px {
+            Pack.slide = mod(Pack.slide - 1 + Pack.slide-count, Pack.slide-count);
+        } else {
+            text-flick.content-y = max(min(0px, text-flick.height - text-flick.content-height), min(0px, text-flick.content-y - delta * 40px));
+        }
+    }
+    property <int> knob-seq: Pack.knob-scroll-seq;
+    changed knob-seq => {
+        if root.active { root.knob(Pack.knob-scroll-delta); }
+    }
+
+    if root.tool: SlideBack {
+        x: 14px;
+        y: Theme.header-y - 1px;
+        clicked => { root.back(); }
+    }
+    SlideTitle {
+        x: root.title-x;
+        y: Theme.header-y;
+        width: root.width - root.title-x - 16px - 96px;
+        height: Theme.header-h;
+        icon: IconPaths.book;
+        title: "Cheat Sheets";
+    }
+    if Pack.sheet-has-image: IconButton {
+        x: root.width - 16px - 36px - 44px;
+        y: Theme.header-y - 1px;
+        icon: IconPaths.minus;
+        clicked => { root.zoom = max(1.0, root.zoom / 1.5); }
+    }
+    if Pack.sheets.length > 0: IconButton {
+        x: root.width - 16px - 36px;
+        y: Theme.header-y - 1px;
+        icon: Pack.sheet-has-image ? IconPaths.plus : IconPaths.expand;
+        on: !Pack.sheet-has-image && root.wide;
+        clicked => {
+            if Pack.sheet-has-image {
+                root.zoom = min(5.0, root.zoom * 1.5);
+            } else {
+                root.wide = !root.wide;
+            }
+        }
+    }
+
+    // List of sheets
+    if root.list-w > 4px: Rectangle {
+        x: Theme.pad;
+        y: Theme.content-y;
+        width: root.list-w;
+        height: root.height - self.y - Theme.dots-h;
+        clip: true;
+        Flickable {
+            content-height: list-col.preferred-height;
+            list-col := VerticalLayout {
+                width: root.list-w;
+                spacing: 6px;
+                for s in Pack.sheets: Rectangle {
+                    height: 48px;
+                    border-radius: Theme.radius-sm;
+                    background: s.name == Pack.sheet-name ? Theme.accent.with-alpha(0.22) : row-ta.pressed ? Theme.fg.with-alpha(0.08) : Theme.card-bg;
+                    border-width: 1px;
+                    border-color: s.name == Pack.sheet-name ? Theme.accent.with-alpha(0.55) : Theme.card-border;
+                    row-ta := TouchArea {
+                        clicked => {
+                            Pack.activity();
+                            Pack.open-sheet(s.name);
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 10px;
+                        spacing: 10px;
+                        VerticalLayout {
+                            alignment: center;
+                            VecIcon {
+                                icon-size: 17px;
+                                even-odd: s.kind != "image";
+                                path-data: s.kind == "image" ? IconPaths.photo : IconPaths.doc;
+                                icon-color: s.name == Pack.sheet-name ? Theme.accent : Theme.fg-muted;
+                            }
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: s.title;
+                            font-family: Theme.font-body;
+                            font-size: Theme.text-md;
+                            font-weight: 700;
+                            color: Theme.fg;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Viewer
+    viewer := Card {
+        x: Theme.pad + (root.list-w > 4px ? root.list-w + Theme.gap : 0px);
+        y: Theme.content-y;
+        width: root.width - self.x - Theme.pad;
+        height: root.height - self.y - Theme.dots-h;
+        clip: true;
+
+        text-flick := Flickable {
+            visible: !Pack.sheet-has-image && Pack.sheet-error == "";
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            content-height: md-col.preferred-height;
+            md-col := VerticalLayout {
+                width: text-flick.width;
+                padding: 16px;
+                padding-right: 20px;
+                spacing: 9px;
+                for blk in Pack.sheet-blocks: MdBlockView { b: blk; }
+            }
+        }
+        ScrollBar {
+            x: parent.width - 6px;
+            view-height: text-flick.height;
+            content-height: text-flick.content-height;
+            content-y: text-flick.content-y;
+            visible: !Pack.sheet-has-image && self.content-height > self.view-height + 1px;
+        }
+
+        // Image: pinch to zoom, drag to pan, double-tap toggles 2x.
+        pinch := ScaleRotateGestureHandler {
+            enabled: Pack.sheet-has-image;
+            started => { root.zoom-start = root.zoom; }
+            updated => { root.zoom = clamp(root.zoom-start * self.scale, 1.0, 5.0); }
+            img-flick := Flickable {
+                visible: Pack.sheet-has-image;
+                property <float> fit: min(self.width / max(1px, Pack.sheet-image.width * 1px), self.height / max(1px, Pack.sheet-image.height * 1px));
+                content-width: max(self.width, Pack.sheet-image.width * 1px * self.fit * root.zoom);
+                content-height: max(self.height, Pack.sheet-image.height * 1px * self.fit * root.zoom);
+                interactive: root.zoom > 1.01;
+                Image {
+                    x: (img-flick.content-width - self.width) / 2;
+                    y: (img-flick.content-height - self.height) / 2;
+                    width: Pack.sheet-image.width * 1px * img-flick.fit * root.zoom;
+                    height: Pack.sheet-image.height * 1px * img-flick.fit * root.zoom;
+                    source: Pack.sheet-image;
+                    image-fit: fill;
+                }
+                TouchArea {
+                    double-clicked => { root.zoom = root.zoom > 1.01 ? 1.0 : 2.0; }
+                }
+            }
+        }
+        if Pack.sheet-has-image && root.zoom > 1.01: Rectangle {
+            x: parent.width - self.width - 8px;
+            y: 8px;
+            width: zoom-text.preferred-width + 14px;
+            height: 22px;
+            border-radius: 11px;
+            background: #000000a0;
+            zoom-text := Text {
+                text: round(root.zoom * 10) / 10 + "x";
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 700;
+                color: Theme.fg;
+            }
+        }
+        if Pack.sheet-error != "" || (Pack.sheet-name == "" && Pack.sheets.length > 0): EmptyState {
+            x: 16px;
+            width: parent.width - 32px;
+            height: parent.height;
+            icon: IconPaths.doc;
+            title: Pack.sheet-error != "" ? Pack.sheet-error : "Pick a sheet";
+            hint: Pack.sheet-error != "" ? "Upload it again in the web panel." : "";
+        }
+        if Pack.sheets.length == 0: EmptyState {
+            x: 16px;
+            width: parent.width - 32px;
+            height: parent.height;
+            icon: IconPaths.book;
+            title: "No cheat sheets";
+            hint: "Upload Markdown, text or pictures in the web panel (Cheat sheets).";
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Slide 5: Stream Deck / PC macros
+// ---------------------------------------------------------------------------------------------

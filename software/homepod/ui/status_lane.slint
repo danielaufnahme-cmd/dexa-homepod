@@ -1,0 +1,60 @@
+// Status lane of the main window: one centred row for the call pill, the knob HUD and the toast, so they never cover
+// each other, the corner buttons or the status pills. On Home it sits under the top bar; elsewhere at the top edge
+// (below the Listening badge while the PC listens in).
+
+import { CallPill } from "calls.slint";
+import { ToastPill } from "overlays.slint";
+import { Pack } from "pack.slint";
+import { Theme } from "theme.slint";
+
+export component StatusLane inherits Rectangle {
+    in property <bool> call-pill-shown;
+    in property <bool> hud-shown;
+    in property <bool> toast-shown;
+    in property <string> toast-text;
+    in property <bool> night-mode;
+    in property <length> lane-y;
+    // The full player shows the lane from its right column on (the cover art is on the left).
+    in property <bool> player-shown;
+    in property <length> art-right;
+    private property <length> lane-gap: 6px;
+    private property <length> lane-w: (call-pill-shown ? lane-call.width + lane-gap : 0px)
+        + (hud-shown ? lane-hud.width + lane-gap : 0px) + (toast-shown ? lane-toast.width + lane-gap : 0px) - lane-gap;
+    // Centred, except over the full player.
+    private property <length> lane-x: player-shown ? art-right : (root.width - max(0px, lane-w)) / 2;
+
+    lane-call := CallPill {
+        x: root.lane-x;
+        y: root.call-pill-shown ? root.lane-y + (36px - self.height) / 2 : -self.height - 4px;
+        opacity: root.call-pill-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity, y, x { duration: Theme.dur-fast; easing: Theme.ease-out; }
+    }
+
+    // Knob HUD pill (mode name or value), drops in from the top edge
+    lane-hud := ToastPill {
+        x: root.lane-x + (root.call-pill-shown ? lane-call.width + lane-gap : 0px);
+        y: hud-shown ? root.lane-y : -self.height - 4px;
+        opacity: hud-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity, y, x { duration: Theme.dur-fast; easing: Theme.ease-out; }
+
+        text: Pack.hud-text;
+        night-mode: root.night-mode;
+    }
+
+    // Transient toast: a small pill that drops in from the top edge (Rust hides it after 1.5 s)
+    lane-toast := ToastPill {
+        compact: true;
+        max-w: min(300px, root.width - 28px - (root.call-pill-shown ? lane-call.width + lane-gap : 0px)
+            - (hud-shown ? lane-hud.width + lane-gap : 0px));
+        x: root.lane-x + (root.call-pill-shown ? lane-call.width + lane-gap : 0px) + (hud-shown ? lane-hud.width + lane-gap : 0px);
+        y: toast-shown ? root.lane-y + (36px - self.height) / 2 : -self.height - 4px;
+        opacity: toast-shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity, y { duration: Theme.dur-fast; easing: Theme.ease-out; }
+
+        text: root.toast-text;
+        night-mode: root.night-mode;
+    }
+}

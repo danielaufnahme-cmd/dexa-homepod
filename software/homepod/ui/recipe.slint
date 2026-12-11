@@ -1,0 +1,478 @@
+// Cooking mode: the recipe view with the step card, the step timer and navigation. The photo viewer and the
+// ingredients drawer are in recipe_parts.slint.
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { Pack } from "pack.slint";
+import { IngredientsDrawer, PhotoViewer } from "recipe_parts.slint";
+import { Theme } from "theme.slint";
+
+component HeaderIconButton inherits Rectangle {
+    in property <string> icon-path;
+    in property <length> icon-size: 16px;
+    in property <bool> accent: false;
+    in property <bool> night-mode: false;
+    callback clicked();
+
+    width: 38px;
+    height: 38px;
+    border-radius: Theme.radius-sm;
+    background: accent
+        ? (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.18)
+        : Theme.card-bg-solid;
+    border-width: 1px;
+    border-color: accent
+        ? (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.45)
+        : Theme.card-border;
+    opacity: ta.pressed ? 0.72 : 1.0;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    animate background, border-color, opacity { duration: Theme.dur-fast; }
+
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    VecIcon {
+        icon-size: root.icon-size;
+        path-data: root.icon-path;
+        icon-color: accent ? (night-mode ? Theme.night-accent : Theme.accent) : Theme.fg-muted;
+    }
+}
+
+export component RecipeView inherits Rectangle {
+    in property <string> title: "Recipe";
+    in property <string> servings: "";
+    in property <string> total-time: "";
+    in property <int> step: 0;
+    in property <int> total-steps: 1;
+    in property <string> step-text: "";
+    in property <string> step-timer: "";
+    in property <string> active-timer: "";
+    in property <[string]> ingredients: [];
+    in property <bool> has-photo: false;
+    in property <image> photo;
+    in property <bool> night-mode: false;
+
+    in-out property <bool> photo-open: false;
+    in-out property <bool> ingredients-open: false;
+    in-out property <float> scale-factor: 1.0;
+    in-out property <bool> saved: false;
+
+    callback goto-step(int);
+    callback close();
+    callback start-timer();
+    callback speak-step();
+    callback scale(float);
+    callback toggle-units();
+    callback save();
+
+    private property <bool> can-prev: step > 0;
+    private property <bool> can-next: step + 1 < total-steps;
+    private property <int> safe-total: max(1, total-steps);
+    private property <string> meta-line:
+        servings != "" && total-time != "" ? (servings + "  ·  " + total-time)
+        : (servings != "" ? servings : total-time);
+
+    background: night-mode
+        ? Theme.night-bg
+        : @linear-gradient(180deg, #10150e 0%, #182016 100%);
+
+    // Subtle warm cabin-amber atmospheric top-left sheen
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(135deg, (night-mode ? Theme.night-accent : #d99b5e).with-alpha(0.11) 0%, transparent 48%);
+    }
+
+    TouchArea { }
+
+    VerticalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 10px;
+
+        // Top segmented step progress bar
+        HorizontalLayout {
+            height: 4px;
+            spacing: 4px;
+
+            for i in min(12, safe-total): Rectangle {
+                horizontal-stretch: 1;
+                height: 4px;
+                border-radius: 2px;
+                background: i <= round((root.step / max(1, safe-total - 1)) * (min(12, safe-total) - 1))
+                    ? (night-mode ? Theme.night-accent : Theme.accent)
+                    : Theme.fg.with-alpha(0.14);
+                animate background { duration: Theme.dur-med; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+            }
+        }
+
+        // Editorial Header: Warm recipe icon badge + Title + subtitle + Speak + Photo + Close
+        HorizontalLayout {
+            height: 38px;
+            spacing: 8px;
+
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 32px;
+                    height: 32px;
+                    border-radius: Theme.radius-sm;
+                    background: (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.16);
+                    border-width: 1px;
+                    border-color: (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.35);
+
+                    VecIcon {
+                        icon-size: 16px;
+                        path-data: IconPaths.recipe;
+                        icon-color: night-mode ? Theme.night-accent : Theme.accent;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                alignment: center;
+                spacing: 1px;
+
+                Text {
+                    text: root.title;
+                    font-family: Theme.font-display;
+                    font-size: 20.5px;
+                    font-weight: 800;
+                    letter-spacing: -0.2px;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+                if meta-line != "": Text {
+                    text: meta-line;
+                    font-family: Theme.font-body;
+                    font-size: 15.5px;
+                    font-weight: 600;
+                    color: Theme.fg-muted;
+                    overflow: elide;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                HeaderIconButton {
+                    icon-path: IconPaths.volume;
+                    icon-size: 16px;
+                    night-mode: root.night-mode;
+                    clicked => { root.speak-step(); }
+                }
+            }
+
+            if root.has-photo: VerticalLayout {
+                alignment: center;
+                HeaderIconButton {
+                    icon-path: IconPaths.photo;
+                    icon-size: 16px;
+                    night-mode: root.night-mode;
+                    clicked => { root.photo-open = true; }
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                HeaderIconButton {
+                    icon-path: IconPaths.close;
+                    icon-size: 15px;
+                    night-mode: root.night-mode;
+                    clicked => { root.close(); }
+                }
+            }
+        }
+
+        // Elevated Step Card with warm left accent bar
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: Theme.radius;
+            background: night-mode ? Theme.night-surface : #1e271b;
+            border-width: 1px;
+            border-color: night-mode ? Theme.night-border : #dce6d626;
+            clip: true;
+
+            // Left warm-amber accent bar
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: 3.5px;
+                height: parent.height;
+                background: night-mode ? Theme.night-accent : Theme.accent;
+            }
+
+            VerticalLayout {
+                padding-left: 16px;
+                padding-right: 15px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 8px;
+
+                // Editorial step number + inline active timer + 1-tap start step timer
+                HorizontalLayout {
+                    height: 28px;
+                    spacing: 6px;
+
+                    Text {
+                        text: (root.step + 1 < 10 ? "0" : "") + (root.step + 1);
+                        font-family: Theme.font-display;
+                        font-size: 25px;
+                        font-weight: 900;
+                        letter-spacing: -0.5px;
+                        color: night-mode ? Theme.night-accent : Theme.accent;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "/ " + (safe-total < 10 ? "0" : "") + safe-total;
+                        font-family: Theme.font-body;
+                        font-size: 17px;
+                        font-weight: 600;
+                        color: Theme.fg-faint;
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle { horizontal-stretch: 1; height: 1px; }
+
+                    // Live ticking active timer countdown pill
+                    if root.active-timer != "": Rectangle {
+                        height: 26px;
+                        width: act-row.preferred-width + 16px;
+                        border-radius: Theme.radius-sm;
+                        background: (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.24);
+                        border-width: 1px;
+                        border-color: night-mode ? Theme.night-accent : Theme.accent;
+
+                        act-row := HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 8px;
+                            spacing: 5px;
+                            alignment: center;
+                            VerticalLayout {
+                                alignment: center;
+                                VecIcon {
+                                    icon-size: 12px;
+                                    path-data: IconPaths.timer;
+                                    icon-color: night-mode ? Theme.night-accent : #ffd166;
+                                }
+                            }
+                            Text {
+                                text: root.active-timer;
+                                font-family: Theme.font-display;
+                                font-size: 17px;
+                                font-weight: 800;
+                                color: night-mode ? Theme.night-accent : #ffe3a8;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    // 1-tap Start Timer pill
+                    if root.step-timer != "": Rectangle {
+                        height: 26px;
+                        width: st-row.preferred-width + 18px;
+                        border-radius: Theme.radius-sm;
+                        background: (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.16);
+                        border-width: 1px;
+                        border-color: (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.45);
+                        opacity: st-ta.pressed ? 0.72 : 1.0;
+                        transform-scale: st-ta.pressed ? Theme.press-scale : 1.0;
+                        animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+                        animate opacity { duration: Theme.dur-fast; }
+
+                        st-ta := TouchArea {
+                            clicked => { root.start-timer(); }
+                        }
+
+                        st-row := HorizontalLayout {
+                            padding-left: 9px;
+                            padding-right: 9px;
+                            spacing: 5px;
+                            alignment: center;
+                            VerticalLayout {
+                                alignment: center;
+                                VecIcon {
+                                    icon-size: 13px;
+                                    path-data: IconPaths.timer;
+                                    icon-color: night-mode ? Theme.night-accent : Theme.accent;
+                                }
+                            }
+                            Text {
+                                text: root.step-timer;
+                                font-family: Theme.font-body;
+                                font-size: 16px;
+                                font-weight: 700;
+                                color: night-mode ? Theme.night-accent : #f5d0a9;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+
+                // Spacious scrollable step body
+                Flickable {
+                    vertical-stretch: 1;
+                    property <int> knob-seq: Pack.knob-scroll-seq;
+                    changed knob-seq => {
+                        self.content-y = max(min(0px, self.height - self.content-height), min(0px, self.content-y - Pack.knob-scroll-delta * 28px));
+                    }
+                    content-height: body-txt.preferred-height + 6px;
+                    body-txt := Text {
+                        width: parent.width;
+                        text: root.step-text;
+                        font-family: Theme.font-body;
+                        font-size: 20.5px;
+                        font-weight: 500;
+                        color: Theme.fg;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        // Bottom navigation pills: Previous + Ingredients + Next Step
+        HorizontalLayout {
+            height: 40px;
+            spacing: 10px;
+
+            // Previous button
+            Rectangle {
+                width: 112px;
+                height: 40px;
+                border-radius: Theme.radius;
+                background: Theme.card-bg-solid;
+                border-width: 1px;
+                border-color: Theme.card-border;
+                opacity: can-prev ? (prev-ta.pressed ? 0.75 : 1.0) : 0.35;
+                animate opacity { duration: Theme.dur-fast; }
+
+                prev-ta := TouchArea {
+                    enabled: can-prev;
+                    clicked => { root.goto-step(root.step - 1); }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    VerticalLayout {
+                        alignment: center;
+                        VecIcon {
+                            icon-size: 15px;
+                            path-data: IconPaths.chevron-left;
+                            icon-color: Theme.fg;
+                        }
+                    }
+                    Text {
+                        text: "Previous";
+                        font-family: Theme.font-body;
+                        font-size: 18px;
+                        font-weight: 700;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            Rectangle { horizontal-stretch: 1; height: 1px; }
+
+            // Ingredients drawer trigger
+            Rectangle {
+                width: 132px;
+                height: 40px;
+                border-radius: Theme.radius;
+                background: Theme.card-bg-solid;
+                border-width: 1px;
+                border-color: (night-mode ? Theme.night-accent : Theme.accent).with-alpha(0.38);
+                opacity: ing-btn-ta.pressed ? 0.75 : 1.0;
+                transform-scale: ing-btn-ta.pressed ? Theme.press-scale : 1.0;
+                animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+                animate opacity { duration: Theme.dur-fast; }
+
+                ing-btn-ta := TouchArea {
+                    clicked => { root.ingredients-open = true; }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 6px;
+                    VerticalLayout {
+                        alignment: center;
+                        VecIcon {
+                            icon-size: 15px;
+                            path-data: IconPaths.checklist;
+                            icon-color: night-mode ? Theme.night-accent : Theme.accent;
+                        }
+                    }
+                    Text {
+                        text: "Ingredients";
+                        font-family: Theme.font-body;
+                        font-size: 18px;
+                        font-weight: 700;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            Rectangle { horizontal-stretch: 1; height: 1px; }
+
+            // Next Step button (warm amber highlight)
+            Rectangle {
+                width: 134px;
+                height: 40px;
+                border-radius: Theme.radius;
+                background: can-next ? (night-mode ? Theme.night-accent : Theme.accent) : Theme.card-bg-solid;
+                border-width: can-next ? 0px : 1px;
+                border-color: Theme.card-border;
+                opacity: can-next ? (next-ta.pressed ? 0.80 : 1.0) : 0.35;
+                animate opacity, background { duration: Theme.dur-fast; }
+
+                next-ta := TouchArea {
+                    enabled: can-next;
+                    clicked => { root.goto-step(root.step + 1); }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    Text {
+                        text: "Next Step";
+                        font-family: Theme.font-body;
+                        font-size: 18px;
+                        font-weight: 800;
+                        color: can-next ? (night-mode ? Theme.night-bg : Theme.navy-deep) : Theme.fg;
+                        vertical-alignment: center;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        VecIcon {
+                            icon-size: 15px;
+                            path-data: IconPaths.chevron-right;
+                            icon-color: can-next ? (night-mode ? Theme.night-bg : Theme.navy-deep) : Theme.fg;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Dish photo viewer overlay
+    PhotoViewer {
+        photo-open <=> root.photo-open;
+        has-photo: root.has-photo;
+        photo: root.photo;
+        title: root.title;
+        night-mode: root.night-mode;
+    }
+
+    // Ingredients drawer with scaler and Save
+    IngredientsDrawer {
+        ingredients-open <=> root.ingredients-open;
+        ingredients: root.ingredients;
+        scale-factor <=> root.scale-factor;
+        saved <=> root.saved;
+        night-mode: root.night-mode;
+        scale(f) => { root.scale(f); }
+        save => { root.save(); }
+    }
+}

@@ -1,11 +1,11 @@
-# Dexa Homepot — 24-Feature Build Prompt for Claude Code
+# Dexa HomePod — 24-Feature Build Prompt for Claude Code
 
 Copy and paste the prompt below into **Claude Code** inside `/home/daniel/Projects/dexa_homepot/software`:
 
 ---
 
 ```markdown
-Work inside `/home/daniel/Projects/dexa_homepot/software` (Rust + Slint workspace `homepot`). Build directly on the existing codebase (`bus.rs`, `services/`, `tools/`, `voice/`, `ui/`, `vision/vision.py`, `web_panel.rs`) without rewriting from scratch.
+Work inside `/home/daniel/Projects/dexa_homepot/software` (Rust + Slint workspace `homepod`). Build directly on the existing codebase (`bus.rs`, `services/`, `tools/`, `voice/`, `ui/`, `vision/vision.py`, `web_panel.rs`) without rewriting from scratch.
 
 ### Target Hardware & Stack
 - **Board:** Raspberry Pi 5 (4 GB RAM, ARM64 Debian / Raspberry Pi OS Lite)
@@ -13,7 +13,7 @@ Work inside `/home/daniel/Projects/dexa_homepot/software` (Rust + Slint workspac
 - **Camera:** Sony IMX219 8 MP CSI Camera (77° lens, OpenCV + YuNet/SFace + MediaPipe Hands)
 - **Audio & LEDs:** Keyestudio ReSpeaker 2-Mic Pi HAT V1.0 (WM8960 codec + 3× APA102 RGB LEDs) + PAM8610 12 V amp + Echo Dot 3rd Gen speaker
 - **Battery & Power:** 3× Samsung 35E 18650 (3S 12.6 V) + IP2326 charger + INA219 I2C sensor (`/dev/i2c-1`) + D4184 charge-cutoff GPIO
-- **AI & Remote Access:** Claude Sonnet 5.5 (`claude-sonnet-5-5`, text + tools + Vision), Deepgram `nova-3` / ElevenLabs, and `0.0.0.0:8080` Web Control Panel accessible over Tailscale (`http://homepot:8080`)
+- **AI & Remote Access:** Claude Sonnet 5.5 (`claude-sonnet-5-5`, text + tools + Vision), Deepgram `nova-3` / ElevenLabs, and `0.0.0.0:8080` Web Control Panel accessible over Tailscale (`http://homepod:8080`)
 - **Rule:** Keep every Pi-specific hardware driver (I2C, GPIO, CSI camera, APA102 SPI LEDs, Vosk/Piper) failing gracefully on desktop dev so `cargo check`, `cargo test`, and `--simulator` always work on Linux x86_64.
 - **Exclusion:** Do NOT implement Focus Mode (#10).
 
@@ -23,7 +23,7 @@ Implement all **24 features** below across **5 phased milestones**, verifying co
 
 ### Phase 1 — Travel, Offline & Battery Features (#1, #2, #3, #4, #5, #24)
 1. **#1 Auto-Hotspot Wi-Fi Setup (Hotels & Travel):**
-   - On startup, if no known Wi-Fi network connects within 20 seconds, launch a temporary `Homepot-Setup` Wi-Fi AP (`nmcli`/`hostapd` helper script) and display a scannable Wi-Fi QR code + setup instructions on the 5.0" touchscreen alongside a local captive-portal Wi-Fi selector at `192.168.4.1:8080`.
+   - On startup, if no known Wi-Fi network connects within 20 seconds, launch a temporary `HomePod-Setup` Wi-Fi AP (`nmcli`/`hostapd` helper script) and display a scannable Wi-Fi QR code + setup instructions on the 5.0" touchscreen alongside a local captive-portal Wi-Fi selector at `192.168.4.1:8080`.
 2. **#2 Offline Travel Music Cache:**
    - Add a `music/cache` manager and Web Panel endpoint (`POST /api/music/cache`, `GET /api/music/cache`) allowing one-click download/sync of favorite tracks and playlists to `<data_dir>/music_cache/` on the MicroSD card so music, alarms, clock, and hand gestures work 100% offline.
 3. **#3 Auto Timezone & Weather by Location:**
@@ -31,7 +31,7 @@ Implement all **24 features** below across **5 phased milestones**, verifying co
 4. **#4 Travel White Noise & Sunrise Wake-Up:**
    - Expose procedural rain, brown noise, white noise, ocean waves, and forest loops in both the touchscreen quick panel and Web Panel (`POST /api/sleep-sound`), paired with gradual sunrise screen glow leading up to alarms.
 5. **#5 Live Battery & Power Analytics:**
-   - From the `INA219` telemetry service, compute real-time power draw (`W`), smoothed time-remaining estimate (`hh:mm`), and charge cycle count; persist rolling 24-hour samples to `<data_dir>/state/power_history.json` and render a clean 24 h power/battery chart in `http://homepot:8080` plus a compact watt/runtime readout on the 5" screen.
+   - From the `INA219` telemetry service, compute real-time power draw (`W`), smoothed time-remaining estimate (`hh:mm`), and charge cycle count; persist rolling 24-hour samples to `<data_dir>/state/power_history.json` and render a clean 24 h power/battery chart in `http://homepod:8080` plus a compact watt/runtime readout on the 5" screen.
 24. **#24 Offline Emergency Voice Pack (Pi 5 Only):**
    - Add an offline fallback voice engine (`Vosk` small model + `Piper` TTS sidecar/CLI) that engages automatically whenever `Event::Offline(true)` is active, supporting local timers, alarms, volume, clock/date, and cached offline music playback with zero internet.
 
@@ -70,13 +70,13 @@ Implement all **24 features** below across **5 phased milestones**, verifying co
 
 ### Phase 4 — Voice, Assistant & Phone/Tailscale Features (#16, #17, #18, #19, #20)
 16. **#16 Remote Voice Intercom via Tailscale:**
-    - Add a **Voice Intercom** card in `http://homepot:8080` (`POST /api/intercom` accepting `{ text }` or raw audio upload) so you can make Homepot speak announcements out loud in your cloned voice from your phone anywhere over Tailscale.
+    - Add a **Voice Intercom** card in `http://homepod:8080` (`POST /api/intercom` accepting `{ text }` or raw audio upload) so you can make HomePod speak announcements out loud in your cloned voice from your phone anywhere over Tailscale.
 17. **#17 Interactive EN / DE / CS Language Tutor Mode:**
     - Add a voice-triggered and UI-selectable **Language Tutor Mode** (English / German / Czech) that holds a natural spoken back-and-forth practice dialogue while displaying your spoken phrase, gentle grammar/vocab corrections, and translation live in the Slint `CaptionsCard`.
 18. **#18 Brainstorm / Dictation Notepad Mode:**
     - Add a **Dictation Mode** (*"take a voice note / brainstorm mode"*) that keeps capturing speech chunks until you say *"finish note"* or tap **Save**, streaming live text onto the 5" screen and saving clean timestamped markdown notes to `<data_dir>/notes/` (viewable/editable in the Web Panel and optionally sent to Telegram).
 19. **#19 Custom One-Phrase Routines / Macros:**
-    - Add `routines.toml` + a Routine Builder in `http://homepot:8080` (`GET/POST/DELETE /api/routines`) mapping custom spoken trigger phrases (e.g., `"goodnight"`, `"desk mode"`) to an ordered list of internal actions (Night Mode, brightness, volume, sleep sound, playlist, alarm, spoken reply), intercepted in `fast_path.rs` before hitting Claude.
+    - Add `routines.toml` + a Routine Builder in `http://homepod:8080` (`GET/POST/DELETE /api/routines`) mapping custom spoken trigger phrases (e.g., `"goodnight"`, `"desk mode"`) to an ordered list of internal actions (Night Mode, brightness, volume, sleep sound, playlist, alarm, spoken reply), intercepted in `fast_path.rs` before hitting Claude.
 20. **#20 Smart Room Sound Alerts in Away Mode:**
     - Extend `sound_guard.rs` + `vision.rs` so when **Away Mode** is armed, sustained smoke-alarm beeps, knocking, glass-break spikes, or loud noises emit an alert, snap a camera frame, and send a notification + snapshot to your Telegram / Web Panel alert log.
 
@@ -84,18 +84,18 @@ Implement all **24 features** below across **5 phased milestones**, verifying co
 
 ### Phase 5 — Hardware Polish, Fun & Diagnostics (#21, #22, #23, #25)
 21. **#21 Custom RGB LED Animations (ReSpeaker HAT's 3× APA102 LEDs):**
-    - Add `homepot/src/services/leds.rs` driving the ReSpeaker 2-Mic HAT's 3× APA102 RGB LEDs over SPI (`/dev/spidev0.0`, no-op fallback on desktop) with smooth animations and customizable colors in `http://homepot:8080`: Listening, Thinking, Speaking, Muted (solid red), Low Battery (slow red pulse), and subtle music beat reactive glow.
+    - Add `homepod/src/services/leds.rs` driving the ReSpeaker 2-Mic HAT's 3× APA102 RGB LEDs over SPI (`/dev/spidev0.0`, no-op fallback on desktop) with smooth animations and customizable colors in `http://homepod:8080`: Listening, Thinking, Speaking, Muted (solid red), Low Battery (slow red pulse), and subtle music beat reactive glow.
 22. **#22 Anti-Oversleep Alarm Mode:**
     - Add a per-alarm / global **Anti-Oversleep** setting: when active, the alarm dismissal screen requires **either** Face ID verifying your face awake in front of the camera for 2 seconds **or** solving a quick spoken/on-screen math problem before silencing.
 23. **#23 Phone Remote DJ & Queue Manager:**
-    - Add a **Remote DJ** tab in `http://homepot:8080` (`GET /api/music/state`, `POST /api/music/search`, `POST /api/music/play`, `POST /api/music/queue/reorder`, `POST /api/music/seek`, `POST /api/music/control`) so you can search tracks, reorder the queue, scrub, and control volume from your phone over Tailscale.
+    - Add a **Remote DJ** tab in `http://homepod:8080` (`GET /api/music/state`, `POST /api/music/search`, `POST /api/music/play`, `POST /api/music/queue/reorder`, `POST /api/music/seek`, `POST /api/music/control`) so you can search tracks, reorder the queue, scrub, and control volume from your phone over Tailscale.
 25. **#25 One-Click Hardware Diagnostics Page:**
-    - Add a **Diagnostics** tab in `http://homepot:8080` (`GET /api/diag/status`, `POST /api/diag/speaker-sweep`, `POST /api/diag/led-test`, `POST /api/diag/touch-test`) to test left/right/sweep speaker audio, live mic dB level, camera FPS & frame test, touchscreen tap calibration overlay, `INA219` bus voltage/current, GPIO button press monitor, and Pi 5 CPU temperature/throttling status during assembly.
+    - Add a **Diagnostics** tab in `http://homepod:8080` (`GET /api/diag/status`, `POST /api/diag/speaker-sweep`, `POST /api/diag/led-test`, `POST /api/diag/touch-test`) to test left/right/sweep speaker audio, live mic dB level, camera FPS & frame test, touchscreen tap calibration overlay, `INA219` bus voltage/current, GPIO button press monitor, and Pi 5 CPU temperature/throttling status during assembly.
 
 ---
 
 ### Verification After Each Phase
 1. Run `cargo check` and `cargo test` inside `/home/daniel/Projects/dexa_homepot/software`.
 2. Run `python3 -m py_compile vision/vision.py` (and any new Python helper scripts).
-3. Launch `homepot` (or `cargo run -- --simulator`) and verify `http://localhost:8080` + all Slint UI cards/overlays render cleanly at `800×480` (and `480×320`) with zero panics or layout clipping.
+3. Launch `homepod` (or `cargo run -- --simulator`) and verify `http://localhost:8080` + all Slint UI cards/overlays render cleanly at `800×480` (and `480×320`) with zero panics or layout clipping.
 ```

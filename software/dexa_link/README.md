@@ -1,6 +1,6 @@
 # dexa_link
 
-Wire protocol between the Dexa HomePod (Raspberry Pi, crate `homepot`) and the PC companion
+Wire protocol between the Dexa HomePod (Raspberry Pi, crate `homepod`) and the PC companion
 (`pc_companion`). Types only: serde, no I/O. Protocol version: `PROTOCOL_VERSION = 1`.
 
 The HomePod side adds `dexa_link = { path = "../dexa_link" }` and serves the endpoints below.
@@ -8,7 +8,7 @@ The HomePod side adds `dexa_link = { path = "../dexa_link" }` and serves the end
 ## Transport
 
 * Plain HTTP on port **8080** of the HomePod. The companion tries `http://10.55.0.1:8080` (USB-C
-  gadget link) first, then the configured LAN/Tailscale URL (default `http://homepot:8080`), and
+  gadget link) first, then the configured LAN/Tailscale URL (default `http://homepod:8080`), and
   re-probes every few seconds, so it returns to USB when the cable is plugged in.
 * **The PC never listens.** PC to HomePod = HTTP requests. HomePod to PC = one long-lived response
   the PC opens.

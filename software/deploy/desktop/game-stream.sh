@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Wake the gaming PC (Wake-on-LAN), wait for Sunshine, then stream with Moonlight at 1080p60.
-# Reads [desktop] pc_mac and sunshine_host from /etc/homepot/config.toml (HOMEPOT_CONFIG overrides).
+# Reads [desktop] pc_mac and sunshine_host from /etc/homepod/config.toml (HOMEPOD_CONFIG overrides).
 # Usage: game-stream.sh [app]      (default app: Desktop)
 set -euo pipefail
 
-CONFIG="${HOMEPOT_CONFIG:-/etc/homepot/config.toml}"
+CONFIG="${HOMEPOD_CONFIG:-/etc/homepod/config.toml}"
 APP="${1:-Desktop}"
 PORT=47989                      # Sunshine HTTP port
 TIMEOUT="${GAME_STREAM_TIMEOUT:-90}"

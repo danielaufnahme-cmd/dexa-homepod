@@ -10,27 +10,27 @@
 # scratch directory with a stub `systemctl` and `curl` and changes nothing on the machine.
 
 # UNVERIFIED on hardware (only the Pi can confirm): the real `systemctl is-active` / `start` behaviour with
-# homepot.service (Restart=on-failure keeps a crashing binary "active" between restarts, so a crash loop is caught by
+# homepod.service (Restart=on-failure keeps a crashing binary "active" between restarts, so a crash loop is caught by
 # the missing ready marker / API answer, not by is-active), `curl` to 127.0.0.1:8080/api/status passing the panel's
-# source-address check, the app writing <HOMEPOT_DATA>/health/ready, and write rights on /var/lib/homepot/rollback.
-RB_SERVICE="${HOMEPOT_SERVICE:-homepot.service}"
-RB_BIN="${HOMEPOT_BIN_DEST:-/usr/local/bin/homepot}"
-RB_UNIT="${HOMEPOT_UNIT_DEST:-/etc/systemd/system/homepot.service}"
-RB_DIR="${HOMEPOT_ROLLBACK_DIR:-/var/lib/homepot/rollback}"
-RB_READY="${HOMEPOT_READY_MARKER:-/var/lib/homepot/health/ready}"
-RB_URL="${HOMEPOT_HEALTH_URL:-http://127.0.0.1:8080/api/status}"
-RB_TIMEOUT="${HOMEPOT_HEALTH_TIMEOUT:-60}"   # seconds
-RB_POLL="${HOMEPOT_HEALTH_POLL:-1}"          # seconds between looks
+# source-address check, the app writing <HOMEPOD_DATA>/health/ready, and write rights on /var/lib/homepod/rollback.
+RB_SERVICE="${HOMEPOD_SERVICE:-homepod.service}"
+RB_BIN="${HOMEPOD_BIN_DEST:-/usr/local/bin/homepod}"
+RB_UNIT="${HOMEPOD_UNIT_DEST:-/etc/systemd/system/homepod.service}"
+RB_DIR="${HOMEPOD_ROLLBACK_DIR:-/var/lib/homepod/rollback}"
+RB_READY="${HOMEPOD_READY_MARKER:-/var/lib/homepod/health/ready}"
+RB_URL="${HOMEPOD_HEALTH_URL:-http://127.0.0.1:8080/api/status}"
+RB_TIMEOUT="${HOMEPOD_HEALTH_TIMEOUT:-60}"   # seconds
+RB_POLL="${HOMEPOD_HEALTH_POLL:-1}"          # seconds between looks
 
 rb_say() { echo "==> $*"; }
 
 # Keep what is installed now (call BEFORE the new binary and unit go in). Nothing installed = nothing to keep.
 rb_snapshot() {
   mkdir -p "$RB_DIR"
-  rm -f "$RB_DIR/homepot.prev" "$RB_DIR/homepot.service.prev" "$RB_DIR/prev.info"
+  rm -f "$RB_DIR/homepod.prev" "$RB_DIR/homepod.service.prev" "$RB_DIR/prev.info"
   if [[ -f "$RB_BIN" ]]; then
-    cp -p "$RB_BIN" "$RB_DIR/homepot.prev"
-    [[ -f "$RB_UNIT" ]] && cp -p "$RB_UNIT" "$RB_DIR/homepot.service.prev"
+    cp -p "$RB_BIN" "$RB_DIR/homepod.prev"
+    [[ -f "$RB_UNIT" ]] && cp -p "$RB_UNIT" "$RB_DIR/homepod.service.prev"
     date '+kept %Y-%m-%d %H:%M:%S' > "$RB_DIR/prev.info"
     rb_say "Kept the previous version in $RB_DIR (for --rollback)"
   else
@@ -83,15 +83,15 @@ rb_start_and_wait() {
 # Put the previous binary and unit back and start it. 0 = restored and healthy, 1 = nothing to restore,
 # 2 = restored but not healthy either.
 rb_restore() {
-  if [[ ! -f "$RB_DIR/homepot.prev" ]]; then
+  if [[ ! -f "$RB_DIR/homepod.prev" ]]; then
     echo "ROLLBACK IMPOSSIBLE: no previous version is stored in $RB_DIR." >&2
     return 1
   fi
   rb_say "Restoring the previous version ($(cat "$RB_DIR/prev.info" 2>/dev/null || echo 'date unknown'))..."
   systemctl stop "$RB_SERVICE" || true
-  install -m 0755 "$RB_DIR/homepot.prev" "$RB_BIN"
-  if [[ -f "$RB_DIR/homepot.service.prev" ]]; then
-    install -m 0644 "$RB_DIR/homepot.service.prev" "$RB_UNIT"
+  install -m 0755 "$RB_DIR/homepod.prev" "$RB_BIN"
+  if [[ -f "$RB_DIR/homepod.service.prev" ]]; then
+    install -m 0644 "$RB_DIR/homepod.service.prev" "$RB_UNIT"
     systemctl daemon-reload
   fi
   if rb_start_and_wait; then

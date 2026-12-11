@@ -1,0 +1,210 @@
+// Self-test and Health screens (Tools area). Eject USB and Hotspot are in net_tools.slint, the Mixer in mixer.slint.
+
+import { IconPaths } from "icons.slint";
+import { EmptyState, IconButton } from "slides.slint";
+import { Theme } from "theme.slint";
+import { Bar, KnobFlick, ToolHeader } from "toolbase.slint";
+import { TIcons, Tools } from "toolstate.slint";
+
+// ---------------------------------------------------------------- Self-test
+// Two columns of parts. Dot: green OK, red failed or timed out, accent waiting for you, grey not tested / not available.
+export component SelfTestScreen inherits Rectangle {
+    property <length> col-w: (root.width - 28px - 10px) / 2;
+    // Eight rows per column fill the screen below the header.
+    property <length> row-h: floor((root.height - Theme.content-y - 10px) / 8 / 1px) * 1px;
+    function dot(state: string) -> color {
+        state == "ok" ? #8fd493 : state == "failed" ? #ff8a80 : state == "waiting" ? Theme.accent : Theme.fg-faint
+    }
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: IconPaths.checklist;
+        title: "Self-test";
+        note: Tools.selftest-running ? "Checking..." : Tools.selftest-summary;
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    IconButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        icon: TIcons.refresh;
+        clicked => { Tools.selftest-run(); }
+    }
+    for r[i] in Tools.selftest-rows: Rectangle {
+        x: 14px + (i < 8 ? 0px : root.col-w + 10px);
+        y: Theme.content-y + mod(i, 8) * root.row-h;
+        width: root.col-w;
+        height: root.row-h - 5px;
+        border-radius: Theme.radius-sm;
+        background: Theme.card-bg;
+        border-width: 1px;
+        border-color: r.state == "failed" ? #ff8a8066 : Theme.card-border;
+        Rectangle {
+            x: 11px;
+            y: (parent.height - self.height) / 2;
+            width: 11px;
+            height: 11px;
+            border-radius: 5.5px;
+            background: root.dot(r.state);
+        }
+        VerticalLayout {
+            x: 30px;
+            width: parent.width - 30px - (r.action != "" ? 76px : 8px);
+            alignment: center;
+            spacing: 0px;
+            Text {
+                text: r.label + (r.state == "ok" ? "" : "  \u{b7}  " + r.word);
+                font-family: Theme.font-display;
+                font-size: Theme.text-md;
+                font-weight: 700;
+                color: Theme.fg;
+                overflow: elide;
+            }
+            Text {
+                text: r.detail;
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 600;
+                color: r.state == "failed" ? #ff8a80 : Theme.fg-muted;
+                overflow: elide;
+            }
+        }
+        if r.id == "mic" && Tools.selftest-mic-level > 0: Bar {
+            x: parent.width - 76px;
+            y: (parent.height - self.height) / 2;
+            width: 66px;
+            value: Tools.selftest-mic-level;
+        }
+        if r.action != "": Rectangle {
+            x: parent.width - 72px;
+            y: (parent.height - self.height) / 2;
+            width: 64px;
+            height: 30px;
+            border-radius: 6px;
+            background: ta.pressed ? Theme.accent.with-alpha(0.5) : Theme.accent.with-alpha(0.22);
+            border-width: 1px;
+            border-color: Theme.accent.with-alpha(0.7);
+            Text {
+                text: r.action;
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 700;
+                color: Theme.fg;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            ta := TouchArea {
+                x: -6px;
+                y: (parent.height - self.height) / 2;
+                width: parent.width + 12px;
+                height: max(Theme.touch, parent.height);
+                clicked => { Tools.selftest-action(r.id); }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Health
+export component HealthScreen inherits Rectangle {
+    property <length> stat-w: (root.width - 28px - 3 * 8px) / 4;
+    property <length> list-y: Theme.content-y + 70px;
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: IconPaths.warning;
+        title: "Health";
+        note: Tools.health-summary;
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    IconButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        icon: TIcons.refresh;
+        clicked => { Tools.health-refresh(); }
+    }
+    for s[i] in Tools.health-stats: Rectangle {
+        x: 14px + i * (root.stat-w + 8px);
+        y: Theme.content-y;
+        width: root.stat-w;
+        height: 60px;
+        border-radius: Theme.radius-sm;
+        background: Theme.card-bg;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        VerticalLayout {
+            padding-left: 12px;
+            padding-right: 8px;
+            alignment: center;
+            spacing: 3px;
+            Text {
+                text: s.title;
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 600;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+            Text {
+                text: s.value;
+                font-family: Theme.font-display;
+                font-size: Theme.text-lg + 1px;
+                font-weight: 700;
+                color: Theme.fg;
+                overflow: elide;
+            }
+        }
+    }
+    KnobFlick {
+        x: 14px;
+        y: root.list-y;
+        width: root.width - 28px;
+        height: root.height - root.list-y - 10px;
+        step: 54px;
+        content-height: Tools.health-rows.length * 54px;
+        for p[i] in Tools.health-rows: Rectangle {
+            y: i * 54px;
+            height: 48px;
+            width: parent.width;
+            border-radius: Theme.radius-sm;
+            background: Theme.card-bg;
+            border-width: 1px;
+            border-color: Theme.card-border;
+            Text {
+                x: 14px;
+                y: 5px;
+                width: parent.width - 28px;
+                height: 18px;
+                text: p.when + "  \u{b7}  " + p.kind;
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm;
+                font-weight: 700;
+                color: p.kind == "Restart" ? Theme.fg-faint : Theme.accent;
+                overflow: elide;
+            }
+            Text {
+                x: 14px;
+                y: 23px;
+                width: parent.width - 28px;
+                height: 21px;
+                text: p.text;
+                font-family: Theme.font-body;
+                font-size: Theme.text-md + 0.5px;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+            }
+        }
+    }
+    if Tools.health-rows.length == 0: EmptyState {
+        x: 30px;
+        y: root.list-y;
+        width: root.width - 60px;
+        height: root.height - root.list-y - 10px;
+        icon: IconPaths.check;
+        title: "No problems recorded";
+        hint: "If something fails, it is listed here with the time and the reason.";
+    }
+}

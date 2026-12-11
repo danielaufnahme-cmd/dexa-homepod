@@ -1,0 +1,7 @@
+// Row and tile data passed from Rust to the pages.
+
+export struct KeyView { label: string, x: float, y: float, w: float, h: float, level: int, kind: int }
+export struct DeckTileView { label: string, tint: color, has-tint: bool, icon: string, danger: bool, confirm: bool }
+export struct MixRow { name: string, volume: float, muted: bool }
+export struct ClipRow { text: string }
+export struct SymView { label: string }

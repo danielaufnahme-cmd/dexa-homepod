@@ -1,5 +1,5 @@
 [workspace]
-members = ["homepot", "vendor/player", "vendor/yt", "dexa_link", "pc_companion", "aux_deck"]
+members = ["homepod", "vendor/player", "vendor/yt", "dexa_link", "pc_companion", "aux_deck"]
 resolver = "2"
 
 [workspace.package]
@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 rust-version = "1.92"
-repository = "https://github.com/danielaufnahme-cmd/music-player-lite"
+repository = "https://github.com/danielaufnahme-cmd/dexa-homepod"
 
 [workspace.dependencies]
 tokio = { version = "1.47", default-features = false }
@@ -20,9 +20,20 @@ tracing-subscriber = { version = "0.3.19", default-features = false, features = 
 futures-util = "0.3.31"
 dirs = "6.0.0"
 
+# Release: the Pi 5 build (and `--release` on a PC). Tuned for speed, not size: opt-level 3 makes the
+# software renderer's pixel loops and the image decoding fast. Fat LTO with one codegen unit measured
+# best (faster frames, smaller binary and, on 2 cores, even a quicker rebuild than thin LTO / 16 units).
 [profile.release]
-opt-level = "s"      # Pi Zero 2 W: small binary, small RSS
+opt-level = 3
 lto = "fat"
 codegen-units = 1
+debug = false
 strip = true
 panic = "abort"
+
+# Debug builds (`cargo run -p homepod -- --simulator`, `cargo test`): optimize the dependencies (Slint's
+# renderer, image, tokio, ...) so the simulator is smooth, but keep our own crates at opt-level 0 so a
+# change still recompiles quickly. Dependency debug info is dropped (smaller binary, faster link).
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

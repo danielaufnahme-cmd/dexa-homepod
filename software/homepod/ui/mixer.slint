@@ -1,0 +1,234 @@
+// Audio Mixer (Tools area).
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { IconButton } from "slides.slint";
+import { Theme } from "theme.slint";
+import { HSlider, KnobFlick, TSwitch, ToolHeader } from "toolbase.slint";
+import { TIcons, Tools } from "toolstate.slint";
+
+// ---------------------------------------------------------------- Mixer & monitors
+component MixRow inherits Rectangle {
+    in property <string> name;
+    in property <float> value;           // 0..1
+    in property <string> value-text;
+    in property <bool> muted: false;
+    in property <bool> can-mute: true;
+    in property <bool> enabled: true;
+    callback committed(float);
+    callback mute-toggled();
+    height: 34px;
+    Text {
+        x: 4px;
+        width: 108px;
+        height: parent.height;
+        text: root.name;
+        font-family: Theme.font-display;
+        font-size: Theme.text-md;
+        font-weight: 700;
+        color: root.muted ? Theme.fg-faint : Theme.fg;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    HSlider {
+        x: 118px;
+        y: (parent.height - self.height) / 2;
+        width: parent.width - 118px - 52px - (root.can-mute ? 40px : 0px);
+        value: root.value;
+        enabled: root.enabled && !root.muted;
+        committed(v) => { root.committed(v); }
+    }
+    Text {
+        x: parent.width - 48px - (root.can-mute ? 40px : 0px);
+        width: 44px;
+        height: parent.height;
+        text: root.value-text;
+        font-family: Theme.font-mono;
+        font-size: Theme.text-xs + 0.5px;
+        color: Theme.fg-muted;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    if root.can-mute: Rectangle {
+        x: parent.width - 34px;
+        y: (parent.height - self.height) / 2;
+        width: 32px;
+        height: 26px;
+        border-radius: Theme.radius-xs;
+        background: root.muted ? #ff6b5e3a : Theme.fg.with-alpha(0.08);
+        border-width: 1px;
+        border-color: root.muted ? #ff8a80 : Theme.card-border;
+        TouchArea { clicked => { root.mute-toggled(); } }
+        VecIcon {
+            icon-size: 15px;
+            path-data: root.muted ? IconPaths.mic-off : IconPaths.volume;
+            even-odd: true;
+            icon-color: root.muted ? #ff8a80 : Theme.fg;
+        }
+    }
+}
+
+component MixHead inherits Text {
+    height: 22px;
+    font-family: Theme.font-body;
+    font-size: Theme.text-xs + 0.5px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    color: Theme.accent;
+    vertical-alignment: center;
+}
+
+export component MixerView inherits Rectangle {
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: TIcons.sliders;
+        title: "Mixer";
+        right-w: 40px;
+        back => { Tools.back(); }
+    }
+    IconButton {
+        x: root.width - 14px - self.width;
+        y: Theme.header-y + 2px;
+        icon: TIcons.refresh;
+        clicked => { Tools.mix-refresh(); }
+    }
+    property <length> cw: root.width - 28px;
+    property <length> h-streams: 22px + max(1, Tools.mix-streams.length) * 34px;
+    property <length> h-mon: 22px + 34px + (Tools.mix-night-available ? 68px : 34px);
+    property <length> h-pc: Tools.mix-pc ? 22px + Tools.mix-pc-outputs.length * 34px + 68px : 0px;
+    KnobFlick {
+        x: 14px;
+        y: Theme.content-y - 4px;
+        width: root.cw;
+        height: root.height - Theme.content-y - 6px;
+        step: 40px;
+        content-height: root.h-streams + root.h-mon + root.h-pc + 16px;
+        // apps
+        MixHead { y: 0px; width: root.cw; text: "APPS"; }
+        for s[i] in Tools.mix-streams: MixRow {
+            y: 22px + i * 34px;
+            width: root.cw;
+            name: s.name;
+            value: s.volume / 100.0;
+            value-text: s.volume + " %";
+            muted: s.muted;
+            committed(v) => { Tools.mix-volume(s.id, round(v * 100)); }
+            mute-toggled => { Tools.mix-mute(s.id, !s.muted); }
+        }
+        if Tools.mix-streams.length == 0: Text {
+            y: 22px;
+            width: root.cw;
+            height: 34px;
+            text: Tools.mix-pipewire ? "No app is playing sound right now." : "Audio server (PipeWire) not available on this machine.";
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            color: Theme.fg-faint;
+            vertical-alignment: center;
+        }
+        // HDMI monitor
+        MixHead { y: root.h-streams + 6px; width: root.cw; text: "MONITOR (HDMI)"; }
+        if Tools.mix-monitor: MixRow {
+            y: root.h-streams + 6px + 22px;
+            width: root.cw;
+            name: "Brightness";
+            value: Tools.mix-brightness / 100.0;
+            value-text: Tools.mix-brightness + " %";
+            can-mute: false;
+            committed(v) => { Tools.mix-brightness-set(round(v * 100)); }
+        }
+        if !Tools.mix-monitor: Text {
+            y: root.h-streams + 6px + 22px;
+            width: root.cw;
+            height: 34px;
+            text: "Brightness is not available for this monitor (no DDC/CI).";
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            color: Theme.fg-faint;
+            vertical-alignment: center;
+        }
+        if Tools.mix-night-available: Rectangle {
+            y: root.h-streams + 6px + 22px + 34px;
+            width: root.cw;
+            height: 68px;
+            Text {
+                x: 4px;
+                y: 0px;
+                height: 34px;
+                text: "Night light";
+                font-family: Theme.font-display;
+                font-size: Theme.text-md;
+                font-weight: 700;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+            TSwitch {
+                x: 118px;
+                y: 6px;
+                on: Tools.mix-night;
+                toggled(v) => { Tools.mix-night-set(v, Tools.mix-temp); }
+            }
+            MixRow {
+                y: 34px;
+                width: parent.width;
+                name: "Warmth";
+                value: (6500 - Tools.mix-temp) / 3500.0;
+                value-text: Tools.mix-temp + " K";
+                can-mute: false;
+                committed(v) => { Tools.mix-night-set(Tools.mix-night, 6500 - round(v * 3500)); }
+            }
+        }
+        if !Tools.mix-night-available: Text {
+            y: root.h-streams + 6px + 22px + 34px;
+            width: root.cw;
+            height: 34px;
+            text: "Night light is not available on this machine.";
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            color: Theme.fg-faint;
+            vertical-alignment: center;
+        }
+        // the PC
+        if Tools.mix-pc: MixHead { y: root.h-streams + root.h-mon + 12px; width: root.cw; text: "PC MONITORS"; }
+        for o[i] in Tools.mix-pc-outputs: MixRow {
+            y: root.h-streams + root.h-mon + 12px + 22px + i * 34px;
+            width: root.cw;
+            name: o.name;
+            value: o.percent / 100.0;
+            value-text: o.percent + " %";
+            can-mute: false;
+            committed(v) => { Tools.mix-pc-brightness(o.name, round(v * 100)); }
+        }
+        if Tools.mix-pc: Rectangle {
+            y: root.h-streams + root.h-mon + 12px + 22px + Tools.mix-pc-outputs.length * 34px;
+            width: root.cw;
+            height: 68px;
+            Text {
+                x: 4px;
+                y: 0px;
+                height: 34px;
+                text: "PC night light";
+                font-family: Theme.font-display;
+                font-size: Theme.text-md;
+                font-weight: 700;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+            TSwitch {
+                x: 118px;
+                y: 6px;
+                on: Tools.mix-pc-night;
+                toggled(v) => { Tools.mix-pc-night-set(v, Tools.mix-pc-temp); }
+            }
+            MixRow {
+                y: 34px;
+                width: parent.width;
+                name: "Warmth";
+                value: (6500 - Tools.mix-pc-temp) / 3500.0;
+                value-text: Tools.mix-pc-temp + " K";
+                can-mute: false;
+                committed(v) => { Tools.mix-pc-night-set(Tools.mix-pc-night, 6500 - round(v * 3500)); }
+            }
+        }
+    }
+}

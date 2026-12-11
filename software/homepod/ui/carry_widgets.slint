@@ -1,0 +1,214 @@
+// Carry widgets: the tiles, big switch, profile picker and the dialogs (deep off, monitor picker).
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { School } from "schoolstate.slint";
+import { PillButton } from "slides.slint";
+import { Theme } from "theme.slint";
+import { TIcons } from "toolstate.slint";
+
+// One control of the panel: a switch-like tile (`on`) or a plain action.
+export component CarryTile inherits Rectangle {
+    in property <string> label;
+    in property <string> state: "";
+    in property <bool> on: false;
+    in property <bool> toggle: true;
+    in property <bool> danger: false;
+    callback tapped();
+    border-radius: Theme.radius-sm;
+    background: ta.pressed ? Theme.accent.with-alpha(0.3) : root.on ? Theme.accent.with-alpha(0.16) : Theme.card-bg;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    border-width: 1px;
+    border-color: root.danger ? #ff8a8080 : root.on ? Theme.accent.with-alpha(0.7) : Theme.card-border;
+    animate background, border-color { duration: Theme.dur-fast; }
+    ta := TouchArea { clicked => { root.tapped(); } }
+    if root.toggle: Rectangle {
+        x: parent.width - 16px;
+        y: 8px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: root.on ? Theme.accent : Theme.fg.with-alpha(0.2);
+        animate background { duration: Theme.dur-fast; }
+    }
+    VerticalLayout {
+        padding-left: 9px;
+        padding-right: root.toggle ? 20px : 8px;
+        alignment: center;
+        spacing: 2px;
+        Text {
+            text: root.label;
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm + 2px;
+            font-weight: 700;
+            color: root.danger ? #ff9b90 : Theme.fg;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.state != "" ? root.state : root.toggle ? (root.on ? "On" : "Off") : "";
+            font-family: Theme.font-body;
+            font-size: Theme.text-xs;
+            font-weight: 600;
+            color: root.on ? Theme.accent : Theme.fg-faint;
+            overflow: elide;
+        }
+    }
+}
+
+// On / off switch with a touch target of its own size (52 x 28).
+export component BigSwitch inherits Rectangle {
+    in property <bool> on;
+    callback toggled(bool);
+    width: 52px;
+    height: 28px;
+    border-radius: 14px;
+    background: root.on ? Theme.accent : Theme.fg.with-alpha(0.2);
+    animate background { duration: Theme.dur-fast; }
+    Rectangle {
+        x: root.on ? parent.width - self.width - 3px : 3px;
+        y: 3px;
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: Theme.ice-light;
+        animate x { duration: Theme.dur-fast; }
+    }
+    TouchArea { clicked => { root.toggled(!root.on); } }
+}
+
+component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <string> body;
+    in property <length> card-h: 150px;
+    background: #000000b8;
+    TouchArea { }
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(parent.width - 40px, 400px);
+        height: root.card-h;
+        border-radius: Theme.radius;
+        background: Theme.card-bg-solid;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        VerticalLayout {
+            padding: 14px;
+            spacing: 8px;
+            Text {
+                text: root.title;
+                font-family: Theme.font-display;
+                font-size: Theme.text-lg;
+                font-weight: 800;
+                color: Theme.fg;
+            }
+            Text {
+                text: root.body;
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm + 2px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                wrap: word-wrap;
+            }
+            Rectangle { vertical-stretch: 1; }
+            @children
+        }
+    }
+}
+
+// One profile of the picker: filled while it runs; the one the Carry switch starts says "Default".
+export component ProfileSeg inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> active;
+    in property <bool> is-default;
+    callback tapped();
+    border-radius: Theme.radius-sm;
+    background: ta.pressed ? Theme.accent.with-alpha(0.3) : root.active ? Theme.accent.with-alpha(0.16) : Theme.card-bg;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    border-width: 1px;
+    border-color: root.active ? Theme.accent.with-alpha(0.7) : Theme.card-border;
+    animate background, border-color { duration: Theme.dur-fast; }
+    ta := TouchArea { clicked => { root.tapped(); } }
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 9px;
+        spacing: 6px;
+        VerticalLayout {
+            alignment: center;
+            VecIcon {
+                icon-size: 15px;
+                path-data: root.icon;
+                even-odd: true;
+                icon-color: root.active ? Theme.accent : Theme.fg-soft;
+            }
+        }
+        Text {
+            text: root.label;
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm + 2px;
+            font-weight: 700;
+            color: Theme.fg;
+            vertical-alignment: center;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.active ? "On" : root.is-default ? "Default" : "";
+            font-family: Theme.font-body;
+            font-size: Theme.text-xs;
+            font-weight: 700;
+            color: root.active ? Theme.accent : Theme.fg-faint;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// "Deep Off": asks first.
+export component DeepOffDialog inherits Dialog {
+    title: "Power off completely?";
+    body: "Deep Off shuts the HomePod down cleanly (about 0.01 W). Alarms, music and recording stop. Press POWER to start it again.";
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: end;
+        height: 32px;
+        PillButton { height: 32px; text: "Cancel"; clicked => { School.deep-off-confirm = false; } }
+        PillButton {
+            height: 32px;
+            text: "Deep Off";
+            icon: IconPaths.power;
+            danger: true;
+            clicked => {
+                School.deep-off-confirm = false;
+                School.carry-action("deep_off", "");
+            }
+        }
+    }
+}
+
+// An external screen was plugged in while in Carry Mode.
+export component MonitorPickerDialog inherits Dialog {
+    title: "External screen connected";
+    body: "Use it for movies with this screen as the remote, or as a desktop.";
+    card-h: 164px;
+    HorizontalLayout {
+        spacing: 8px;
+        height: 44px;
+        PillButton {
+            height: 44px;
+            width: (parent.width - 8px) / 2;
+            text: "Cinema TV Remote";
+            icon: TIcons.film;
+            primary: true;
+            clicked => { School.carry-action("monitor", "cinema"); }
+        }
+        PillButton {
+            height: 44px;
+            width: (parent.width - 8px) / 2;
+            text: "Desktop Mode";
+            icon: TIcons.desktop;
+            clicked => { School.carry-action("monitor", "desktop"); }
+        }
+    }
+}

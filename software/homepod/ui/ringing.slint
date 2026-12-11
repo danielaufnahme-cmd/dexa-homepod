@@ -1,0 +1,155 @@
+// Full-screen ringing alert (alarm, timer, reminder).
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { Theme } from "theme.slint";
+
+// Ringing full-screen alert for Alarm, Timer, or Reminder.
+export component RingingScreen inherits Rectangle {
+    in property <bool> active: false;
+    in property <string> kind: "ALARM"; // "ALARM", "TIMER", "REMINDER"
+    in property <string> label: "Wake up";
+    in property <string> clock-time: "";
+    in property <bool> night-mode: false;
+
+    private property <float> t: (animation-tick() / 1s);
+
+    callback dismiss();
+    callback snooze();
+
+    background: night-mode ? #1d0505 : Theme.navy;
+
+    // Subtle breathing top glow
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(
+            180deg,
+            (night-mode ? #ff7b54 : Theme.accent).with-alpha(
+                root.active && Theme.animations-enabled ? (0.12 + 0.08 * (0.5 + 0.5 * sin(t * 140deg))) : 0.16
+            ) 0%,
+            transparent 55%
+        );
+    }
+
+    TouchArea { }
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: 12px;
+
+        // Main block: the current time is the hero, what is ringing sits under it
+        Rectangle {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: center;
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 2px;
+
+                Text {
+                    text: root.kind;
+                    font-family: Theme.font-body;
+                    font-size: 15px;
+                    font-weight: 800;
+                    letter-spacing: 2px;
+                    color: night-mode ? Theme.night-accent : Theme.accent;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: root.clock-time != "" ? root.clock-time : root.label;
+                    font-family: Theme.font-display;
+                    font-size: root.clock-time != "" ? 128px : 44px;
+                    font-weight: 800;
+                    letter-spacing: -2.4px;
+                    color: Theme.fg;
+                    horizontal-alignment: center;
+                }
+                if root.clock-time != "" && root.label != "": Text {
+                    text: root.label;
+                    font-family: Theme.font-display;
+                    font-size: 26px;
+                    font-weight: 700;
+                    color: Theme.fg-muted;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    max-height: 66px;
+                }
+            }
+        }
+
+        // Bottom touch buttons: Snooze is the big primary action, Dismiss the smaller secondary one
+        HorizontalLayout {
+            height: 76px;
+            spacing: 14px;
+
+            // Snooze
+            Rectangle {
+                horizontal-stretch: 2;
+                border-radius: Theme.radius;
+                background: night-mode ? Theme.night-accent : Theme.ice-light;
+                opacity: snz-ta.pressed ? 0.80 : 1.0;
+                animate opacity { duration: Theme.dur-fast; }
+
+                snz-ta := TouchArea {
+                    clicked => { root.snooze(); }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 9px;
+                    VerticalLayout {
+                        alignment: center;
+                        VecIcon {
+                            icon-size: 28px;
+                            path-data: IconPaths.snooze;
+                            icon-color: night-mode ? Theme.night-bg : Theme.navy;
+                        }
+                    }
+                    Text {
+                        text: "Snooze";
+                        font-family: Theme.font-body;
+                        font-size: 24px;
+                        font-weight: 800;
+                        color: night-mode ? Theme.night-bg : Theme.navy;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Dismiss
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: Theme.radius;
+                background: night-mode ? Theme.night-surface-hi : Theme.lamp-hi;
+                border-width: 1px;
+                border-color: night-mode ? Theme.night-border : Theme.ice-light.with-alpha(0.28);
+                opacity: dis-ta.pressed ? 0.78 : 1.0;
+                animate opacity { duration: Theme.dur-fast; }
+
+                dis-ta := TouchArea {
+                    clicked => { root.dismiss(); }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        VecIcon {
+                            icon-size: 22px;
+                            path-data: IconPaths.close;
+                            icon-color: Theme.fg;
+                        }
+                    }
+                    Text {
+                        text: "Dismiss";
+                        font-family: Theme.font-body;
+                        font-size: 19px;
+                        font-weight: 700;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

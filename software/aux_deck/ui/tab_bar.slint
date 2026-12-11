@@ -1,0 +1,86 @@
+// Top bar: page tabs (the one page indicator and the navigation) and the "Input unavailable" badge.
+
+import { Theme } from "theme.slint";
+
+export component TabBar inherits Rectangle {
+    in property <length> bar-h: 64px;
+    in property <bool> input-ok: true;
+    in-out property <int> page: 0;
+    in-out property <bool> sym-open: false;
+
+    callback page-changed(int);
+
+    property <length> tab-w: 158px;
+    property <[string]> titles: ["Keyboard", "Deck", "Workspaces", "Temps", "Mixer", "Clipboard"];
+
+    height: bar-h;
+    background: Theme.bar;
+
+
+    for title[i] in root.titles: Rectangle {
+        x: 8px + i * root.tab-w;
+        width: root.tab-w;
+        height: root.bar-h;
+        Rectangle {
+            x: 6px;
+            y: 8px;
+            width: parent.width - 12px;
+            height: parent.height - 16px;
+            border-radius: Theme.radius-sm;
+            background: tab-ta.pressed ? Theme.key-down : transparent;
+            animate background { duration: 100ms; }
+        }
+        Text {
+            text: title;
+            color: i == root.page ? Theme.text : Theme.muted;
+            font-size: 22px;
+            font-weight: i == root.page ? 700 : 500;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            animate color { duration: 150ms; }
+        }
+        tab-ta := TouchArea {
+            clicked => {
+                if (root.page != i) {
+                    root.sym-open = false;
+                    root.page = i;
+                    root.page-changed(i);
+                }
+            }
+        }
+    }
+    // active tab underline
+    Rectangle {
+        x: 8px + root.page * root.tab-w + 28px;
+        y: root.bar-h - 4px;
+        width: root.tab-w - 56px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: Theme.accent;
+        animate x { duration: 200ms; easing: ease-out; }
+    }
+    // hairline under the bar
+    Rectangle {
+        y: root.bar-h - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+    if !root.input-ok: Rectangle {
+        x: root.width - self.width - 16px;
+        y: 14px;
+        width: no-input-text.preferred-width + 32px;
+        height: root.bar-h - 28px;
+        border-radius: Theme.radius-xs;
+        border-width: 1px;
+        border-color: Theme.bad.with-alpha(0.7);
+        background: Theme.bad.with-alpha(0.12);
+        no-input-text := Text {
+            text: "Input unavailable";
+            color: Theme.bad;
+            font-size: 19px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

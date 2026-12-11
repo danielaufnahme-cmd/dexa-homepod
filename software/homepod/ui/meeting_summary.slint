@@ -1,0 +1,318 @@
+// Meeting summary screen: overview, decisions, actions, transcript and the Q&A tab.
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { QaBubbles, ScrollMark, SummaryAction, SummaryBullet, SummaryHeading, SummaryNone, SummaryTab } from "meeting_summary_parts.slint";
+import { Pack } from "pack.slint";
+import { Theme } from "theme.slint";
+import { MiniKeyboard } from "toolbase.slint";
+
+// Full-screen meeting summary: header, Summary / Transcript / Ask tabs, scrolling content.
+export component MeetingSummaryView inherits Rectangle {
+    callback close();
+
+    background: Theme.night-mode
+        ? Theme.night-bg
+        : @linear-gradient(180deg, #10150e 0%, #182016 100%);
+
+    // A newly opened summary starts at the top.
+    private property <int> rev: Pack.meeting-rev;
+    changed rev => {
+        sum-flick.content-y = 0px;
+        tr-flick.content-y = 0px;
+    }
+
+    TouchArea { }
+
+    VerticalLayout {
+        padding: 14px;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 10px;
+
+        // A long title wraps to a second line (never cut on the first). Hidden while the Ask keyboard is up.
+        if !(Pack.meeting-tab == 2 && Pack.meeting-ask-kb): HorizontalLayout {
+            min-height: 38px;
+            spacing: 10px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: Pack.meeting-title != "" ? Pack.meeting-title : "Untitled meeting";
+                    font-family: Theme.font-display;
+                    font-size: 17px;
+                    font-weight: 800;
+                    color: Theme.fg;
+                    wrap: word-wrap;
+                    max-height: 46px;
+                    overflow: elide;
+                }
+                Text {
+                    text: Pack.meeting-date + (Pack.meeting-date != "" && Pack.meeting-duration != "" ? "  ·  " : "") + Pack.meeting-duration;
+                    font-family: Theme.font-body;
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.fg-muted;
+                    overflow: elide;
+                }
+            }
+            VerticalLayout {
+              alignment: start;
+              Rectangle {
+                width: 38px;
+                height: 38px;
+                border-radius: Theme.radius;
+                background: close-ta.pressed ? Theme.press-tint : Theme.card-bg-solid;
+                border-width: 1px;
+                border-color: Theme.card-border;
+                transform-scale: close-ta.pressed ? Theme.press-scale : 1.0;
+                animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+                close-ta := TouchArea {
+                    x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: max(44px, parent.width); height: max(44px, parent.height);
+                    clicked => { root.close(); }
+                }
+                VecIcon {
+                    icon-size: 17px;
+                    path-data: IconPaths.close;
+                    icon-color: Theme.fg;
+                }
+              }
+            }
+        }
+
+        HorizontalLayout {
+            height: 36px;
+            spacing: 6px;
+            SummaryTab {
+                label: "Summary";
+                selected: Pack.meeting-tab == 0;
+                clicked => { Pack.meeting-tab = 0; }
+            }
+            SummaryTab {
+                label: "Transcript";
+                selected: Pack.meeting-tab == 1;
+                clicked => { Pack.meeting-tab = 1; }
+            }
+            SummaryTab {
+                label: "Ask";
+                selected: Pack.meeting-tab == 2;
+                clicked => { Pack.meeting-tab = 2; }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: Theme.radius;
+            background: Theme.card-bg-solid;
+            border-width: 1px;
+            border-color: Theme.card-border;
+            clip: true;
+
+            sum-flick := Flickable {
+                visible: Pack.meeting-tab == 0;
+                property <int> knob-seq: Pack.knob-scroll-seq;
+                changed knob-seq => {
+                    self.content-y = max(min(0px, self.height - self.content-height), min(0px, self.content-y - Pack.knob-scroll-delta * 28px));
+                }
+                x: 14px;
+                y: 1px;
+                width: parent.width - 28px;
+                height: parent.height - 2px;
+                content-width: self.width;
+                content-height: max(self.height, sum-col.preferred-height);
+                sum-col := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: sum-flick.width;
+                    alignment: start;
+                    padding-top: 5px;
+                    padding-bottom: 10px;
+                    spacing: 2px;
+
+                    SummaryHeading { text: "KEY POINTS"; }
+                    for item in Pack.meeting-key-points: SummaryBullet { text: item; }
+                    if Pack.meeting-key-points.length == 0: SummaryNone { }
+                    Rectangle { height: 4px; }
+                    SummaryHeading { text: "DECISIONS"; }
+                    for item in Pack.meeting-decisions: SummaryBullet { text: item; }
+                    if Pack.meeting-decisions.length == 0: SummaryNone { }
+                    Rectangle { height: 4px; }
+                    SummaryHeading { text: "ACTION ITEMS"; }
+                    for item[i] in Pack.meeting-actions: SummaryAction {
+                        text: item.text;
+                        added: item.added;
+                        add => { Pack.meeting-add-reminder(i); }
+                    }
+                    if Pack.meeting-actions.length == 0: SummaryNone { }
+                }
+            }
+            if Pack.meeting-tab == 0: ScrollMark {
+                panel-width: parent.width;
+                panel-height: parent.height;
+                view-height: sum-flick.height;
+                content-height: sum-flick.content-height;
+                content-y: sum-flick.content-y;
+            }
+
+            tr-flick := Flickable {
+                visible: Pack.meeting-tab == 1;
+                property <int> knob-seq: Pack.knob-scroll-seq;
+                changed knob-seq => {
+                    self.content-y = max(min(0px, self.height - self.content-height), min(0px, self.content-y - Pack.knob-scroll-delta * 28px));
+                }
+                x: 14px;
+                y: 1px;
+                width: parent.width - 28px;
+                height: parent.height - 2px;
+                content-width: self.width;
+                content-height: max(self.height, tr-text.preferred-height + 20px);
+                tr-text := Text {
+                    x: 0px;
+                    y: 9px;
+                    width: tr-flick.width;
+                    text: Pack.meeting-transcript != "" ? Pack.meeting-transcript : "No transcript was saved for this meeting.";
+                    font-family: Theme.font-body;
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: Pack.meeting-transcript != "" ? Theme.fg : Theme.fg-faint;
+                    wrap: word-wrap;
+                }
+            }
+            if Pack.meeting-tab == 1: ScrollMark {
+                panel-width: parent.width;
+                panel-height: parent.height;
+                view-height: tr-flick.height;
+                content-height: tr-flick.content-height;
+                content-y: tr-flick.content-y;
+            }
+
+            // ---- Ask: questions about this meeting, newest at the bottom ----
+            qa-flick := Flickable {
+                visible: Pack.meeting-tab == 2;
+                property <int> knob-seq: Pack.knob-scroll-seq;
+                changed knob-seq => {
+                    self.content-y = max(min(0px, self.height - self.content-height), min(0px, self.content-y - Pack.knob-scroll-delta * 28px));
+                }
+                // A new question or answer scrolls to the end.
+                property <int> count: Pack.meeting-qa.length;
+                property <bool> waiting: Pack.meeting-ask-state != "";
+                changed count => { self.content-y = min(0px, self.height - self.content-height); }
+                changed waiting => { self.content-y = min(0px, self.height - self.content-height); }
+                changed height => { self.content-y = min(0px, self.height - self.content-height); }
+                changed content-height => { self.content-y = min(0px, self.height - self.content-height); }
+                x: 12px;
+                y: 1px;
+                width: parent.width - 24px;
+                height: parent.height - 2px;
+                content-width: self.width;
+                content-height: max(self.height, qa-col.preferred-height);
+                qa-col := VerticalLayout {
+                    width: qa-flick.width;
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    spacing: 10px;
+                    alignment: end;
+                    min-height: qa-flick.height;
+                    for item in Pack.meeting-qa: QaBubbles {
+                        qa: item;
+                        max-w: qa-flick.width * 0.82;
+                    }
+                }
+            }
+            if Pack.meeting-tab == 2 && Pack.meeting-qa.length == 0 && Pack.meeting-ask-state == "": VerticalLayout {
+                x: 24px;
+                width: parent.width - 48px;
+                alignment: center;
+                spacing: 6px;
+                Text {
+                    text: "Ask about this meeting";
+                    font-family: Theme.font-display;
+                    font-size: 17px;
+                    font-weight: 700;
+                    color: Theme.fg;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "\"What did we decide about the budget?\" Type a question or tap the mic. Answers come from this meeting's summary and transcript.";
+                    font-family: Theme.font-body;
+                    font-size: 14px;
+                    font-weight: 500;
+                    color: Theme.fg-muted;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        // Ask: the question field, the mic and send buttons, the keyboard.
+        if Pack.meeting-tab == 2: ask-bar := HorizontalLayout {
+            height: 42px;
+            spacing: 8px;
+            property <color> tint: Theme.night-mode ? Theme.night-accent : Theme.accent;
+            property <bool> listening: Pack.meeting-ask-state == "listening";
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: Theme.radius-sm;
+                background: Theme.card-bg-solid;
+                border-width: Pack.meeting-ask-kb ? 2px : 1px;
+                border-color: Pack.meeting-ask-kb ? ask-bar.tint : Theme.card-border;
+                animate border-color { duration: Theme.dur-fast; }
+                TouchArea { clicked => { Pack.meeting-ask-kb = true; } }
+                Text {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    text: ask-bar.listening ? "Listening… ask your question"
+                        : Pack.meeting-ask-text != "" ? Pack.meeting-ask-text : "Ask a question about this meeting";
+                    font-family: Theme.font-body;
+                    font-size: 15px;
+                    font-weight: Pack.meeting-ask-text != "" ? 600 : 500;
+                    color: ask-bar.listening ? ask-bar.tint : Pack.meeting-ask-text != "" ? Theme.fg : Theme.fg-faint;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            // Mic: push to talk (listens until a pause). Pulses while listening.
+            Rectangle {
+                width: 42px;
+                border-radius: 21px;
+                property <float> pulse: ask-bar.listening && Theme.animations-enabled ? 0.5 + 0.5 * sin(360deg * mod(animation-tick(), 1200ms) / 1200ms) : 0.0;
+                background: ask-bar.listening ? ask-bar.tint : mic-ta.pressed ? Theme.press-tint : Theme.card-bg-solid;
+                border-width: ask-bar.listening ? 0px : 1px;
+                border-color: Theme.card-border;
+                drop-shadow-blur: ask-bar.listening ? 6px + 8px * self.pulse : 0px;
+                drop-shadow-color: ask-bar.tint.with-alpha(0.6);
+                transform-scale: mic-ta.pressed ? Theme.press-scale : 1.0;
+                animate background { duration: Theme.dur-fast; }
+                animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+                opacity: Pack.meeting-ask-state == "thinking" ? 0.45 : 1.0;
+                mic-ta := TouchArea {
+                    enabled: Pack.meeting-ask-state == "";
+                    clicked => { Pack.meeting-ask-mic(); }
+                }
+                VecIcon { icon-size: 19px; path-data: IconPaths.mic; icon-color: ask-bar.listening ? #1b1309 : Theme.fg; }
+            }
+            Rectangle {
+                width: 42px;
+                border-radius: 21px;
+                property <bool> can: Pack.meeting-ask-text != "" && Pack.meeting-ask-state == "";
+                background: self.can ? ask-bar.tint : Theme.card-bg-solid;
+                border-width: self.can ? 0px : 1px;
+                border-color: Theme.card-border;
+                opacity: self.can ? (send-ta.pressed ? 0.8 : 1.0) : 0.5;
+                transform-scale: send-ta.pressed ? Theme.press-scale : 1.0;
+                animate background, opacity { duration: Theme.dur-fast; }
+                animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+                send-ta := TouchArea {
+                    enabled: parent.can;
+                    clicked => { Pack.meeting-ask-send(); }
+                }
+                VecIcon { icon-size: 18px; path-data: IconPaths.send; icon-color: parent.can ? #1b1309 : Theme.fg-muted; }
+            }
+        }
+        if Pack.meeting-tab == 2 && Pack.meeting-ask-kb: MiniKeyboard {
+            key-h: 27px;
+            key(c) => { Pack.meeting-ask-key(c); }
+        }
+    }
+}

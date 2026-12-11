@@ -1,0 +1,502 @@
+// Movies & TV (Tools area): the library, the player bar, Delete, and the USB movie import with its notice.
+
+import { Theme } from "theme.slint";
+import { LaneBanner } from "overlays.slint";
+import { VecIcon, IconPaths } from "icons.slint";
+import { PillButton, EmptyState, IconButton } from "slides.slint";
+import { Tools, TIcons, CinemaRowUi, ImportRowUi } from "toolstate.slint";
+import { ToolHeader, TBack, Bar, KnobFlick, KeyBtn } from "toolbase.slint";
+
+// ---------------------------------------------------------------- Movies & TV
+component CinemaRow inherits Rectangle {
+    in property <CinemaRowUi> r;
+    callback tapped();
+    callback watched(bool);
+    callback delete();
+    height: 44px;
+    border-radius: Theme.radius-sm;
+    background: ta.pressed ? Theme.fg.with-alpha(0.08) : Theme.card-bg;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    border-width: 1px;
+    border-color: Theme.card-border;
+    ta := TouchArea { clicked => { root.tapped(); } }
+    VerticalLayout {
+        x: 12px;
+        width: parent.width - 12px - (root.r.deletable ? 92px : 52px);
+        alignment: center;
+        spacing: 1px;
+        Text {
+            text: root.r.title;
+            font-family: Theme.font-display;
+            font-size: Theme.text-md + 0.5px;
+            font-weight: 700;
+            color: root.r.watched ? Theme.fg-muted : Theme.fg;
+            overflow: elide;
+        }
+        Text {
+            text: root.r.sub;
+            font-family: Theme.font-body;
+            font-size: Theme.text-xs + 0.5px;
+            color: Theme.fg-faint;
+            overflow: elide;
+        }
+    }
+    if root.r.progress > 0.0 && !root.r.watched: Bar {
+        x: 12px;
+        y: parent.height - 7px;
+        width: parent.width - 24px;
+        height: 3px;
+        value: root.r.progress;
+    }
+    if root.r.playable: Rectangle {
+        x: parent.width - 44px;
+        y: (parent.height - self.height) / 2;
+        width: 34px;
+        height: 30px;
+        border-radius: Theme.radius-xs;
+        background: root.r.watched ? #8fd49333 : Theme.fg.with-alpha(0.06);
+        TouchArea { clicked => { root.watched(!root.r.watched); } }
+        VecIcon {
+            icon-size: 16px;
+            path-data: IconPaths.check;
+            even-odd: true;
+            icon-color: root.r.watched ? #8fd493 : Theme.fg-faint;
+        }
+    }
+    // Delete (asks first): movies, episodes and whole series.
+    if root.r.deletable: Rectangle {
+        x: parent.width - (root.r.playable ? 44px : 30px) - 40px;
+        y: (parent.height - self.height) / 2;
+        width: 34px;
+        height: 30px;
+        border-radius: Theme.radius-xs;
+        background: del-ta.pressed ? #ff8a8033 : Theme.fg.with-alpha(0.06);
+        animate background { duration: Theme.dur-fast; }
+        del-ta := TouchArea { clicked => { root.delete(); } }
+        VecIcon {
+            icon-size: 15px;
+            path-data: IconPaths.trash;
+            icon-color: del-ta.pressed ? #ff8a80 : Theme.fg-faint;
+        }
+    }
+    if !root.r.playable: VecIcon {
+        x: parent.width - 30px;
+        y: (parent.height - self.height) / 2;
+        icon-size: 16px;
+        path-data: IconPaths.chevron-right;
+        icon-color: Theme.fg-faint;
+    }
+}
+
+// "Delete <name> from this device?" (Movies & TV). Only the device's copy goes.
+export component DeleteDialog inherits Rectangle {
+    background: #000000b8;
+    TouchArea { clicked => { Tools.cin-delete-cancel(); } }
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(parent.width - 40px, 420px);
+        height: lay.preferred-height;
+        border-radius: Theme.radius;
+        background: Theme.card-bg-solid;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        TouchArea { }
+        lay := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            Text {
+                text: "Delete " + Tools.cin-del-name + " from this device?";
+                font-family: Theme.font-display;
+                font-size: Theme.text-lg;
+                font-weight: 800;
+                color: Theme.fg;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "The copy on your USB drive is not affected.";
+                font-family: Theme.font-body;
+                font-size: Theme.text-sm + 0.5px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                height: 32px;
+                PillButton { text: "Cancel"; clicked => { Tools.cin-delete-cancel(); } }
+                PillButton { icon: IconPaths.trash; text: "Delete"; danger: true; clicked => { Tools.cin-delete-confirm(); } }
+            }
+        }
+    }
+}
+
+export component CinemaView inherits Rectangle {
+    property <bool> wide: root.width >= 700px;
+    property <bool> playing-ui: Tools.pb-state != "stopped";
+    property <length> bar-h: root.playing-ui ? 76px : 0px;
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: TIcons.film;
+        title: "Movies & TV";
+        note: Tools.cin-dir;
+        right-w: root.wide ? 420px : 300px;
+        back => { Tools.back(); }
+    }
+    HorizontalLayout {
+        x: root.width - 14px - self.preferred-width;
+        y: Theme.header-y + 2px;
+        height: 30px;
+        spacing: 6px;
+        // Import from a USB stick or SD card (the import screen).
+        if root.wide: PillButton { icon: TIcons.usb; text: "Import from USB"; clicked => { Tools.open-tool("usbimport"); } }
+        if !root.wide: IconButton { icon: TIcons.usb; clicked => { Tools.open-tool("usbimport"); } }
+        PillButton { text: "Movies"; primary: Tools.cin-tab == 0; clicked => { Tools.cin-tab-set(0); } }
+        PillButton { text: "Series"; primary: Tools.cin-tab == 1; clicked => { Tools.cin-tab-set(1); } }
+        IconButton { icon: TIcons.refresh; clicked => { Tools.cin-rescan(); } }
+    }
+    // crumb row inside a series
+    if Tools.cin-crumb != "": Rectangle {
+        x: 14px;
+        y: Theme.content-y - 2px;
+        width: root.width - 28px;
+        height: 26px;
+        TBack {
+            x: 0px;
+            width: 26px;
+            height: 24px;
+            hit-h: 28px; // the header's back button sits right above
+            clicked => { Tools.cin-up(); }
+        }
+        Text {
+            x: 34px;
+            width: parent.width - 34px;
+            text: Tools.cin-crumb;
+            font-family: Theme.font-display;
+            font-size: Theme.text-md;
+            font-weight: 700;
+            color: Theme.accent;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    property <length> list-y: Tools.cin-crumb != "" ? Theme.content-y + 28px : Theme.content-y;
+    KnobFlick {
+        x: 14px;
+        y: root.list-y;
+        width: root.width - 28px;
+        height: root.height - root.list-y - 10px - root.bar-h;
+        step: 48px;
+        content-height: Tools.cin-rows.length * 48px;
+        for r[i] in Tools.cin-rows: CinemaRow {
+            y: i * 48px;
+            width: parent.width;
+            r: r;
+            tapped => { Tools.cin-tap(r.id); }
+            watched(w) => { Tools.cin-watched(r.id, w); }
+            delete => { Tools.cin-delete(r.id); }
+        }
+    }
+    if Tools.cin-rows.length == 0: EmptyState {
+        x: 30px;
+        y: root.list-y;
+        width: root.width - 60px;
+        height: root.height - root.list-y - 20px - root.bar-h;
+        icon: TIcons.film;
+        title: !Tools.cin-available ? "Video player not available" : Tools.cin-tab == 0 ? "No movies found" : "No series found";
+        hint: !Tools.cin-available ? "mpv is not installed on this machine." : Tools.cin-dir != "" ? "Import them from a USB drive, or put files in " + Tools.cin-dir + " and tap refresh." : "No library folder is set.";
+    }
+    // playback control bar
+    if root.playing-ui: Rectangle {
+        x: 14px;
+        y: root.height - 10px - 70px;
+        width: root.width - 28px;
+        height: 70px;
+        border-radius: Theme.radius;
+        background: #10150ef2;
+        border-width: 1px;
+        border-color: Theme.accent.with-alpha(0.5);
+        Text {
+            x: 12px;
+            y: 6px;
+            width: parent.width - 24px - 150px;
+            text: (Tools.pb-state == "loading" ? "Loading  " : "") + Tools.pb-title;
+            font-family: Theme.font-display;
+            font-size: Theme.text-md;
+            font-weight: 700;
+            color: Theme.fg;
+            overflow: elide;
+        }
+        Text {
+            x: parent.width - 12px - 150px;
+            y: 6px;
+            width: 150px;
+            text: Tools.pb-error != "" ? Tools.pb-error : Tools.pb-pos-text + " / " + Tools.pb-dur-text;
+            font-family: Theme.font-mono;
+            font-size: Theme.text-xs + 0.5px;
+            color: Tools.pb-error != "" ? #ff8a80 : Theme.fg-muted;
+            horizontal-alignment: right;
+            overflow: elide;
+        }
+        // seek bar: tap anywhere to jump
+        Rectangle {
+            x: 12px;
+            y: 24px;
+            width: parent.width - 24px;
+            height: 14px;
+            Bar { y: 4px; width: parent.width; height: 6px; value: Tools.pb-frac; }
+            TouchArea { clicked => { Tools.cin-seek(clamp(self.mouse-x / self.width, 0.0, 1.0)); } }
+        }
+        HorizontalLayout {
+            x: 12px;
+            y: 40px;
+            width: parent.width - 24px;
+            height: 26px;
+            spacing: 6px;
+            alignment: center;
+            for b in [
+                { id: "seek:-10", icon: TIcons.back10, on: false },
+                { id: "toggle", icon: Tools.pb-state == "playing" ? TIcons.pause : IconPaths.play, on: true },
+                { id: "seek:10", icon: TIcons.fwd10, on: false },
+                { id: "next", icon: TIcons.next, on: false },
+                { id: "subtitle_next", icon: TIcons.subtitle, on: false },
+                { id: "audio_next", icon: TIcons.audio, on: false },
+                { id: "stop", icon: TIcons.stop, on: false },
+                { id: "delete", icon: IconPaths.trash, on: false },
+            ]: KeyBtn {
+                width: 46px;
+                label: "";
+                icon: b.icon;
+                key: b.id;
+                on: b.on;
+                pressed-key(k) => {
+                    if k == "delete" { Tools.cin-delete(Tools.pb-id); } else { Tools.cin-ctl(k, 0.0); }
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: (Tools.pb-sub != "" ? "Sub " + Tools.pb-sub : "") + (Tools.pb-audio != "" ? "   Audio " + Tools.pb-audio : "");
+                font-family: Theme.font-body;
+                font-size: Theme.text-xs;
+                color: Theme.fg-faint;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+    // Delete confirmation (from a row or the player bar).
+    if Tools.cin-del-id != "": DeleteDialog {
+        width: root.width;
+        height: root.height;
+    }
+}
+
+// ---------------------------------------------------------------- USB movie import
+// "USB drive found" notice (slides in from the top, see main.slint).
+// "USB drive found" in the status lane: the drive and what is on it, Import, and ✕ to dismiss.
+export component UsbNotice inherits LaneBanner {
+    icon: TIcons.usb;
+    icon-even-odd: true;
+    label: "USB DRIVE";
+    text: Tools.usb-notice;
+    closable: true;
+    close => { Tools.usb-notice-dismiss(); }
+    VerticalLayout {
+        alignment: center;
+        PillButton {
+            height: 28px;
+            text: "Import";
+            primary: true;
+            clicked => { Tools.usb-notice-import(); }
+        }
+    }
+}
+
+component ImportRow inherits Rectangle {
+    in property <ImportRowUi> r;
+    in property <bool> locked: false;
+    callback toggled();
+    height: 48px;
+    border-radius: Theme.radius-sm;
+    background: ta.pressed ? Theme.fg.with-alpha(0.08) : Theme.card-bg;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    border-width: 1px;
+    border-color: root.r.checked ? Theme.accent.with-alpha(0.5) : Theme.card-border;
+    animate border-color { duration: Theme.dur-fast; }
+    ta := TouchArea { enabled: !root.locked; clicked => { root.toggled(); } }
+    Rectangle {
+        x: 12px;
+        y: (parent.height - self.height) / 2;
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: root.r.checked ? Theme.accent : transparent;
+        border-width: 2px;
+        border-color: root.r.checked ? Theme.accent : Theme.fg-faint;
+        animate background, border-color { duration: Theme.dur-fast; }
+        if root.r.checked: VecIcon {
+            icon-size: 14px;
+            path-data: IconPaths.check;
+            even-odd: true;
+            icon-color: #10150e;
+        }
+    }
+    VerticalLayout {
+        x: 48px;
+        width: parent.width - 48px - 12px;
+        alignment: center;
+        spacing: 1px;
+        Text {
+            text: root.r.name;
+            font-family: Theme.font-display;
+            font-size: Theme.text-md + 0.5px;
+            font-weight: 700;
+            color: Theme.fg;
+            overflow: elide;
+        }
+        Text {
+            text: root.r.sub;
+            font-family: Theme.font-body;
+            font-size: Theme.text-xs + 0.5px;
+            color: Theme.fg-faint;
+            overflow: elide;
+        }
+    }
+}
+
+// Import movies: the video files of the USB drives, ticked ones are COPIED into the library (the drive keeps them).
+export component ImportView inherits Rectangle {
+    property <bool> wide: root.width >= 700px;
+    property <length> foot-h: Tools.imp-running ? 92px : 56px;
+    ToolHeader {
+        x: 14px;
+        y: Theme.header-y;
+        width: root.width - 28px;
+        icon: TIcons.usb;
+        title: "Import movies";
+        note: Tools.imp-free-text;
+        right-w: 180px;
+        back => { Tools.back(); }
+    }
+    HorizontalLayout {
+        x: root.width - 14px - self.preferred-width;
+        y: Theme.header-y + 2px;
+        height: 30px;
+        spacing: 6px;
+        if Tools.imp-rows.length > 0: PillButton {
+            text: Tools.imp-all ? "Select none" : "Select all";
+            enabled: !Tools.imp-running;
+            clicked => { Tools.imp-all-set(!Tools.imp-all); }
+        }
+        IconButton { icon: TIcons.refresh; clicked => { Tools.imp-rescan(); } }
+    }
+    KnobFlick {
+        x: 14px;
+        y: Theme.content-y;
+        width: root.width - 28px;
+        height: root.height - Theme.content-y - 14px - root.foot-h;
+        step: 52px;
+        content-height: Tools.imp-rows.length * 52px;
+        for r[i] in Tools.imp-rows: ImportRow {
+            y: i * 52px;
+            width: parent.width;
+            r: r;
+            locked: Tools.imp-running;
+            toggled => { Tools.imp-toggle(r.id); }
+        }
+    }
+    if Tools.imp-rows.length == 0: EmptyState {
+        x: 30px;
+        y: Theme.content-y;
+        width: root.width - 60px;
+        height: root.height - Theme.content-y - 20px - root.foot-h;
+        icon: TIcons.usb;
+        title: Tools.imp-scanning ? "Looking for videos" : "No videos found";
+        hint: Tools.imp-scanning ? "Reading the USB drives." : "Plug in a USB stick or SD card reader with mkv, mp4, avi, mov, m4v or webm files.";
+    }
+    // Footer: the selection and the Import button, or the progress while copying.
+    Rectangle {
+        x: 14px;
+        y: root.height - 10px - root.foot-h;
+        width: root.width - 28px;
+        height: root.foot-h;
+        border-radius: Theme.radius;
+        background: Theme.card-bg-solid;
+        border-width: 1px;
+        border-color: Tools.imp-running ? Theme.accent.with-alpha(0.5) : Theme.card-border;
+        if !Tools.imp-running: VerticalLayout {
+            x: 12px;
+            width: parent.width - 24px - go.width - 10px;
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: Tools.imp-count == 0 ? "Tick the files to copy" : Tools.imp-sel-text;
+                font-family: Theme.font-display;
+                font-size: Theme.text-md;
+                font-weight: 700;
+                color: Theme.fg;
+                overflow: elide;
+            }
+            Text {
+                text: Tools.imp-warn != "" ? Tools.imp-warn
+                    : Tools.imp-result != "" ? Tools.imp-result
+                    : "Copies only. The originals stay on the drive.";
+                font-family: Theme.font-body;
+                font-size: Theme.text-xs + 0.5px;
+                font-weight: 600;
+                color: Tools.imp-warn != "" ? #ff8a80
+                    : Tools.imp-result != "" ? (Tools.imp-result-ok ? #8fd493 : #ff8a80)
+                    : Theme.fg-faint;
+                overflow: elide;
+            }
+        }
+        go := PillButton {
+            visible: !Tools.imp-running;
+            x: parent.width - self.width - 10px;
+            y: (parent.height - self.height) / 2;
+            icon: TIcons.usb;
+            text: Tools.imp-count > 0 ? "Import " + Tools.imp-count : "Import";
+            primary: true;
+            enabled: Tools.imp-count > 0 && Tools.imp-fits;
+            clicked => { Tools.imp-start(); }
+        }
+        if Tools.imp-running: Rectangle {
+            Text {
+                x: 12px;
+                y: 8px;
+                width: parent.width - 24px - stop.width - 10px;
+                text: Tools.imp-step + "  ·  " + Tools.imp-file;
+                font-family: Theme.font-display;
+                font-size: Theme.text-md;
+                font-weight: 700;
+                color: Theme.fg;
+                overflow: elide;
+            }
+            Bar { x: 12px; y: 32px; width: parent.width - 24px - stop.width - 10px; height: 5px; value: Tools.imp-file-frac; }
+            Text {
+                x: 12px;
+                y: 44px;
+                width: parent.width - 24px - stop.width - 10px;
+                text: "Total " + Tools.imp-total-text;
+                font-family: Theme.font-body;
+                font-size: Theme.text-xs + 0.5px;
+                font-weight: 600;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+            Bar { x: 12px; y: 64px; width: parent.width - 24px - stop.width - 10px; height: 8px; value: Tools.imp-total-frac; }
+            stop := PillButton {
+                x: parent.width - self.width - 10px;
+                y: (parent.height - self.height) / 2;
+                text: "Cancel";
+                danger: true;
+                clicked => { Tools.imp-cancel(); }
+            }
+        }
+    }
+}

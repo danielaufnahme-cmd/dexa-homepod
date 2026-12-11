@@ -1,0 +1,21 @@
+<!-- Study & Flashcards -->
+<section id="tab-study" class="stack" hidden>
+  <div class="card">
+    <h2>Study &amp; Flashcards</h2>
+    <div class="empty" id="st_none" hidden>No decks yet.</div>
+    <div class="list" id="st_list"></div>
+    <div class="actions"><button class="btn" id="st_new" type="button">New deck</button></div>
+  </div>
+  <div class="card" id="st_edit" hidden>
+    <h2 id="st_edit_title">Deck</h2>
+    <div class="row"><label class="label" for="st_title">Title</label><input id="st_title" type="text" maxlength="80" autocomplete="off"></div>
+    <div class="row"><label class="label" for="st_lang">Language</label><select id="st_lang"><option>English</option><option>German</option><option>Czech</option></select></div>
+    <div class="list" id="st_cards"></div>
+    <div class="actions">
+      <button class="btn" id="st_add_card" type="button">Add card</button>
+      <button class="btn primary" id="st_save" type="button">Save</button>
+      <button class="btn quiet" id="st_close" type="button">Close</button>
+    </div>
+  </div>
+</section>
+

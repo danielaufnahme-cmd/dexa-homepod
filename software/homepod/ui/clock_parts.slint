@@ -1,0 +1,255 @@
+// Small pieces of the clock home screen: the mini player bar, the glance chip, status pills and the corner buttons.
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { Theme } from "theme.slint";
+
+export component MiniPlayerBar inherits Rectangle {
+    in property <string> title;
+    in property <string> artist;
+    in property <image> cover;
+    in property <bool> has-cover;
+    in property <bool> playing;
+    in property <float> progress;
+    in property <color> accent-color: Theme.accent;
+    callback expand();
+    callback toggle-play();
+    callback next();
+
+    height: 54px;
+    border-radius: Theme.radius;
+    background: Theme.card-bg;
+    border-width: 1px;
+    border-color: Theme.card-border;
+    clip: true;
+    animate background, border-color { duration: Theme.dur-slow; easing: ease-in-out; }
+
+    ta := TouchArea {
+        clicked => { root.expand(); }
+    }
+
+    HorizontalLayout {
+        padding: 5px;
+        padding-right: 6px;
+        spacing: 12px;
+        opacity: ta.pressed ? 0.75 : 1.0;
+        transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+        animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+        animate opacity { duration: Theme.dur-fast; }
+
+        // 44x44 rounded cover thumbnail (12px outer - 5px padding ≈ 8px concentric)
+        Rectangle {
+            width: 44px;
+            height: 44px;
+            border-radius: Theme.radius-sm;
+            background: Theme.night-mode ? Theme.night-surface-hi : Theme.lamp;
+            clip: true;
+
+            if !has-cover: VecIcon {
+                icon-size: 18px;
+                path-data: IconPaths.music-note;
+                icon-color: Theme.fg-muted;
+            }
+            if has-cover: Image {
+                width: 100%;
+                height: 100%;
+                source: root.cover;
+                image-fit: ImageFit.cover;
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            spacing: 2px;
+
+            Text {
+                text: root.title != "" ? root.title : "Music";
+                font-family: Theme.font-display;
+                font-size: 14px;
+                font-weight: 700;
+                color: Theme.fg;
+                overflow: elide;
+            }
+            Text {
+                text: root.artist;
+                font-family: Theme.font-body;
+                font-size: 12px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+            Rectangle {
+                height: 3px;
+                border-radius: 1.5px;
+                background: Theme.fg.with-alpha(0.16);
+                clip: true;
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width * clamp(root.progress, 0.0, 1.0);
+                    height: parent.height;
+                    border-radius: 1.25px;
+                    background: Theme.night-mode ? Theme.night-accent : root.accent-color;
+                    animate width { duration: Theme.dur-med; easing: cubic-bezier(0.2, 0.7, 0.2, 1.0); }
+                    animate background { duration: Theme.dur-slow; easing: ease-in-out; }
+                }
+            }
+        }
+
+        // Play / pause and next: finger-sized (44 px) without opening the full player.
+        Rectangle {
+            width: 44px;
+            opacity: play-ta.pressed ? 0.6 : 1.0;
+            transform-scale: play-ta.pressed ? Theme.press-scale : 1.0;
+            animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+            play-ta := TouchArea { clicked => { root.toggle-play(); } }
+            VecIcon {
+                icon-size: 22px;
+                path-data: root.playing ? IconPaths.pause : IconPaths.play;
+                icon-color: Theme.fg;
+            }
+        }
+        Rectangle {
+            width: 44px;
+            opacity: next-ta.pressed ? 0.6 : 1.0;
+            transform-scale: next-ta.pressed ? Theme.press-scale : 1.0;
+            animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+            next-ta := TouchArea { clicked => { root.next(); } }
+            VecIcon {
+                icon-size: 20px;
+                path-data: IconPaths.skip-next;
+                icon-color: Theme.fg-muted;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            VecIcon {
+                icon-size: 18px;
+                path-data: IconPaths.chevron-up;
+                icon-color: Theme.fg-faint;
+            }
+        }
+    }
+}
+
+// One "today" fact under the home clock (next event, a delivery, a trip); a tap opens the Today card.
+export component GlanceChip inherits Rectangle {
+    in property <string> icon;
+    in property <string> lead;
+    in property <string> text;
+    in property <color> lead-color: Theme.accent;
+    callback clicked();
+    height: 38px;
+    preferred-width: chip-row.preferred-width;
+    max-width: chip-row.preferred-width;
+    min-width: min(chip-row.preferred-width, 120px);
+    border-radius: Theme.radius-sm;
+    background: Theme.card-bg;
+    border-width: 1px;
+    border-color: Theme.card-border;
+    clip: true;
+    opacity: chip-ta.pressed ? 0.7 : 1.0;
+    transform-scale: chip-ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    chip-ta := TouchArea {
+        y: (parent.height - self.height) / 2;
+        height: 44px;
+        clicked => { root.clicked(); }
+    }
+    chip-row := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            VecIcon {
+                icon-size: 15px;
+                path-data: root.icon;
+                icon-color: Theme.fg-muted;
+            }
+        }
+        if root.lead != "": Text {
+            text: root.lead;
+            font-family: Theme.font-display;
+            font-size: 14px;
+            font-weight: 700;
+            color: root.lead-color;
+            vertical-alignment: center;
+        }
+        Text {
+            min-width: min(self.preferred-width, 80px);
+            horizontal-stretch: 1;
+            text: root.text;
+            font-family: Theme.font-body;
+            font-size: 14px;
+            font-weight: 600;
+            color: Theme.fg;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// Small status pill used in the top bar.
+export component StatusPill inherits Rectangle {
+    in property <color> edge: Theme.card-border;
+    height: 26px;
+    border-radius: Theme.radius-xs;
+    background: Theme.night-mode ? #381010eb : Theme.card-bg;
+    border-width: 1px;
+    border-color: root.edge;
+}
+
+// An icon-only status pill.
+export component IconPill inherits StatusPill {
+    in property <string> icon;
+    in property <color> tint: Theme.fg-muted;
+    in property <bool> even-odd: false;
+    width: 30px;
+    VecIcon {
+        icon-size: 13px;
+        path-data: root.icon;
+        even-odd: root.even-odd;
+        icon-color: root.tint;
+    }
+}
+
+// One of the two round buttons in the top corners of the clock card (night toggle, settings gear).
+export component CornerButton inherits Rectangle {
+    in property <bool> shown;
+    in property <bool> night-mode;
+    in property <string> icon;
+    callback clicked();
+
+    y: 10px;
+    width: 40px;
+    height: 40px;
+    border-radius: Theme.radius;
+    background: night-mode ? #381010ee : Theme.card-bg;
+    border-width: 1px;
+    border-color: night-mode ? #ff7b5477 : Theme.card-border;
+    opacity: root.shown ? 1.0 : 0.0;
+    visible: self.opacity > 0.01;
+    animate background, border-color { duration: Theme.dur-slow; easing: ease-in-out; }
+    animate opacity { duration: Theme.dur-fast; }
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    Rectangle { border-radius: parent.border-radius; background: ta.pressed ? Theme.press-tint : transparent; }
+
+    ta := TouchArea {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: Theme.touch;
+        height: Theme.touch;
+        enabled: root.shown;
+        clicked => { root.clicked(); }
+    }
+
+    VecIcon {
+        icon-size: 19px;
+        path-data: root.icon;
+        icon-color: night-mode ? Theme.night-accent : Theme.ice-light;
+    }
+}

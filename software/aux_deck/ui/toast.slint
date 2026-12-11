@@ -1,0 +1,22 @@
+// Short status message shown as a pill near the bottom of the window.
+
+import { Theme } from "theme.slint";
+
+export component Toast inherits Rectangle {
+    in property <string> text;
+
+    width: min(900px, toast-text.preferred-width + 64px);
+    height: 56px;
+    border-radius: 28px;
+    background: Theme.key-down;
+    border-width: 1px;
+    border-color: Theme.border;
+    toast-text := Text {
+        text: root.text;
+        color: Theme.text;
+        font-size: 23px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

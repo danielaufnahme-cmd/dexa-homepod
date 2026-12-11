@@ -1,0 +1,197 @@
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">Dexa HomePod</div>
+    <div class="host" id="host"></div>
+    <div class="link" id="link"><span class="dot"></span><span id="link_text">Connected</span></div>
+  </header>
+
+  <nav role="tablist" aria-label="Settings sections">
+    <button role="tab" data-tab="display">Display &amp; Audio</button>
+    <button role="tab" data-tab="wallpapers">Wallpapers</button>
+    <button role="tab" data-tab="face">Face ID &amp; Camera</button>
+    <button role="tab" data-tab="gestures">Gestures</button>
+    <button role="tab" data-tab="system">System &amp; OTA</button>
+  </nav>
+
+  <!-- Display & Audio -->
+  <section id="tab-display" class="cols" hidden>
+    <div class="card">
+      <h2>Display</h2>
+      <div class="slider">
+        <div class="head"><label for="brightness">Brightness</label><span class="pill" id="brightness_v">–</span></div>
+        <input id="brightness" type="range" min="0.05" max="1" step="0.05">
+      </div>
+      <div class="slider">
+        <div class="head"><label for="wallpaper_dim">Wallpaper dim</label><span class="pill" id="wallpaper_dim_v">–</span></div>
+        <input id="wallpaper_dim" type="range" min="0" max="0.9" step="0.05">
+      </div>
+      <div class="row">
+        <label class="label" for="display_mode">Screen mode<small id="display_mode_hint"></small></label>
+        <select id="display_mode">
+          <option value="TouchWake">TouchWake (Recommended)</option>
+          <option value="AlwaysOn">AlwaysOn</option>
+          <option value="Off">Off (Screen Black)</option>
+        </select>
+      </div>
+      <div class="row">
+        <span class="label">Night mode<small>Warm, dim red screen</small></span>
+        <label class="switch"><input id="night_mode" type="checkbox" aria-label="Night mode"><span></span></label>
+      </div>
+      <div class="row">
+        <span class="label">Auto night<small id="auto_night_hint">Switches by time of day</small></span>
+        <label class="switch"><input id="auto_night_mode" type="checkbox" aria-label="Auto night"><span></span></label>
+      </div>
+      <div class="row" id="night_hours">
+        <span class="label">Night hours<small>Start and end, 0–23</small></span>
+        <span style="display:flex;gap:8px;align-items:center">
+          <input id="night_start_hour" type="number" min="0" max="23" aria-label="Night start hour">
+          <span style="color:var(--faint)">to</span>
+          <input id="night_end_hour" type="number" min="0" max="23" aria-label="Night end hour">
+        </span>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Audio</h2>
+        <div class="slider">
+          <div class="head"><label for="volume">Volume</label><span class="pill" id="volume_v">–</span></div>
+          <input id="volume" type="range" min="0" max="1" step="0.05">
+        </div>
+        <div class="row">
+          <label class="label" for="eq_preset">Equalizer</label>
+          <select id="eq_preset">
+            <option value="normal">Normal</option><option value="bass">Bass boost</option>
+            <option value="voice">Voice</option><option value="late_night">Late night</option>
+          </select>
+        </div>
+        <div class="row">
+          <span class="label">Sound guard<small>Listens for alarms and breaking glass</small></span>
+          <label class="switch"><input id="sound_guard" type="checkbox" aria-label="Sound guard"><span></span></label>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Clock &amp; Weather</h2>
+        <div class="row">
+          <span class="label">24-hour clock</span>
+          <label class="switch"><input id="use_24h" type="checkbox" aria-label="24-hour clock"><span></span></label>
+        </div>
+        <div class="row">
+          <span class="label">Fahrenheit</span>
+          <label class="switch"><input id="fahrenheit" type="checkbox" aria-label="Fahrenheit"><span></span></label>
+        </div>
+        <div class="row">
+          <label class="label" for="city">Weather city</label>
+          <input id="city" type="text" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wallpapers -->
+  <section id="tab-wallpapers" class="stack" hidden>
+    <div class="card">
+      <h2>Presets</h2>
+      <p>Pick one and the Dexa HomePod screen changes right away.</p>
+      <div class="walls" id="walls"></div>
+      <div class="empty" id="walls_empty" hidden>No presets found on this device.</div>
+    </div>
+    <div class="card">
+      <h2>Your own picture</h2>
+      <label class="drop" id="drop" tabindex="0">
+        <b>Drop a JPG or PNG here</b>
+        <span>or click to choose a file (max 6 MB)</span>
+        <input id="wp_file" type="file" accept="image/jpeg,image/png" hidden>
+      </label>
+      <p class="note" id="wp_custom" hidden>A custom picture is on screen now.</p>
+    </div>
+  </section>
+
+  <!-- Face ID & Camera -->
+  <section id="tab-face" class="stack" hidden>
+    <div class="cols">
+      <div class="card">
+        <h2>Camera</h2>
+        <div class="cam">
+          <img id="cam_img" alt="" hidden>
+          <span class="live" id="cam_live" hidden>LIVE</span>
+          <div class="ph" id="cam_ph">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.2l1.1-1.6A1 1 0 0 1 8.6 4h6.8a1 1 0 0 1 .8.4L17.3 6h1.2A2.5 2.5 0 0 1 21 8.5v8A2.5 2.5 0 0 1 18.500 19h-13A2.5 2.5 0 0 1 3 16.5z"/><circle cx="12" cy="12.5" r="3.5"/><path d="M4 4l16 16"/></svg>
+            <b id="cam_ph_title">No camera picture</b>
+            <span id="cam_ph_text">Connect the camera to see a live preview.</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Face ID &amp; camera settings</h2>
+        <div class="row"><span class="label">Camera<small>Face ID, gestures and auto-dim need it</small></span>
+          <label class="switch"><input data-vision="enabled" type="checkbox" aria-label="Camera"><span></span></label></div>
+        <div class="row"><span class="label">Face ID lock<small>Only owners wake the screen by face</small></span>
+          <label class="switch"><input data-vision="wake_owner_only" type="checkbox" aria-label="Face ID lock"><span></span></label></div>
+        <div class="row"><span class="label">Face greeting<small>Says hello to enrolled users by name</small></span>
+          <label class="switch"><input data-vision="greet_on_face" type="checkbox" aria-label="Face greeting"><span></span></label></div>
+        <div class="row"><span class="label">Auto-dim<small>Screen brightness follows room light</small></span>
+          <label class="switch"><input data-vision="ambient_dimming" type="checkbox" aria-label="Auto-dim"><span></span></label></div>
+        <div class="row"><span class="label">Away mode<small>Alert when the camera sees motion</small></span>
+          <label class="switch"><input data-vision="away_mode" type="checkbox" aria-label="Away mode"><span></span></label></div>
+        <div class="row"><span class="label">Frame rate<small>Idle and active, frames per second</small></span>
+          <span style="display:flex;gap:8px;align-items:center">
+            <input id="idle_fps" type="number" min="1" max="30" aria-label="Idle frames per second">
+            <input id="active_fps" type="number" min="5" max="60" aria-label="Active frames per second">
+          </span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Enrolled users</h2>
+      <div class="users" id="users"></div>
+      <div class="empty" id="users_empty" hidden>Nobody is enrolled yet. Add a user with a face photo below.</div>
+    </div>
+
+    <div class="card">
+      <h2>Add new user</h2>
+      <p>A user needs a face photo. Take one with the camera or upload a clear, front-facing picture.</p>
+      <form class="form" id="enroll">
+        <div class="fields">
+          <label class="f">Name<input id="en_name" type="text" maxlength="40" autocomplete="off" placeholder="First name"></label>
+          <label class="f">Role<select id="en_role"><option value="member">Member</option><option value="owner">Owner</option></select></label>
+        </div>
+        <div class="photo">
+          <img class="shot" id="en_shot" alt="" hidden>
+          <button type="button" class="btn" id="en_capture">Capture from Camera</button>
+          <label class="btn" tabindex="0" id="en_upload_btn">Upload Face Photo<input id="en_file" type="file" accept="image/jpeg,image/png" hidden></label>
+          <span class="state" id="en_state">No face photo attached</span>
+        </div>
+        <div><button class="btn primary" id="en_submit" disabled>Add User</button></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Gestures -->
+  <section id="tab-gestures" class="stack" hidden>
+    <div class="card">
+      <h2>Hand gestures</h2>
+      <p>Choose what each gesture does. Changes save as you make them.</p>
+      <div class="gest" id="gestures"></div>
+    </div>
+  </section>
+
+  <!-- System & OTA -->
+  <section id="tab-system" class="stack" hidden>
+    <div class="card">
+      <h2>Device</h2>
+      <div class="tiles" id="tiles"></div>
+      <p class="note">Reach this panel on your Wi-Fi or over Tailscale at <b>http://homepod:8080</b>.</p>
+    </div>
+    <div class="card">
+      <h2>Software update</h2>
+      <p>This sends a confirmation to the Dexa HomePod touchscreen. The update only runs after you tap <b>Confirm Update</b> on the device.</p>
+      <button class="btn primary" id="ota" style="margin-top:8px">Request Update</button>
+    </div>
+  </section>
+<!--PACK_SECTIONS-->
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+

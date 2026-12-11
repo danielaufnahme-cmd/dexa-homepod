@@ -9,17 +9,17 @@
 #   hotspot.sh status                 state and connected clients
 #   hotspot.sh adblock on|off|refresh dnsmasq ad-block list for the hotspot (wlan0) and USB-C gadget (usb0)
 #   hotspot.sh exit-node on|off       Tailscale exit node toggle
-#   hotspot.sh up <ssid> <password>   legacy alias of "on" (used by the Homepot Wi-Fi setup)
+#   hotspot.sh up <ssid> <password>   legacy alias of "on" (used by the HomePod Wi-Fi setup)
 #   hotspot.sh down                   legacy alias of "off"
 #
-# Defaults come from /etc/homepot/hotspot.env (shell syntax, chmod 0600), all optional:
+# Defaults come from /etc/homepod/hotspot.env (shell syntax, chmod 0600), all optional:
 #   HOTSPOT_SSID=Dexa-HomePod   HOTSPOT_PASS=<8-63 chars>   HOTSPOT_SECURITY=wpa2|wpa3
 #   ADLIST_URL=https://...hosts   (hosts format: "0.0.0.0 domain")
 #
 # Only wlan0 (HOTSPOT_IFACE), eth0 (uplink, only read) and usb0 (USB_IFACE) are named here;
 # no other interface is touched. All commands except the legacy up/down need root.
 #
-# The Homepot service (user "homepot") runs these as root through sudo, with exactly these argument
+# The HomePod service (user "homepod") runs these as root through sudo, with exactly these argument
 # forms and no others (/etc/sudoers.d/homepod-hotspot, installed by deploy/lib.sh):
 #   homepod-hotspot status | adblock on|off|refresh | exit-node on|off
 # So the arguments are checked strictly here as well: wrong count, unknown word, or anything else exits 2
@@ -30,15 +30,15 @@ umask 022
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
-CON="homepot-setup"                      # NetworkManager profile of the access point
+CON="homepod-setup"                      # NetworkManager profile of the access point
 USB_CON="homepod-usb"                    # NetworkManager profile for the USB-C gadget (usb0)
 IFACE="wlan0"
 # Another Wi-Fi interface name can only come from the root-owned env file (HOTSPOT_IFACE), never from the
-# caller's environment: this script runs as root for the homepot user.
+# caller's environment: this script runs as root for the homepod user.
 USB_IFACE="usb0"
 UPLINK="eth0"
-ENV_FILE="/etc/homepot/hotspot.env"
-# Root-owned and outside /var/lib/homepot (which the homepot user owns): a symlink swapped in there could make
+ENV_FILE="/etc/homepod/hotspot.env"
+# Root-owned and outside /var/lib/homepod (which the homepod user owns): a symlink swapped in there could make
 # root write somewhere else.
 ADBLOCK_DIR="/var/lib/homepod-adblock"
 ADBLOCK_HOSTS="$ADBLOCK_DIR/hosts"
@@ -240,7 +240,7 @@ exit_node_cmd() {
 
 # Dispatch: every command has an exact argument shape; nothing else is accepted.
 case "${1:-}" in
-  # Legacy commands: the Homepot Wi-Fi setup runs these as the unprivileged service user
+  # Legacy commands: the HomePod Wi-Fi setup runs these as the unprivileged service user
   # through NetworkManager's polkit rules, so they do not require root.
   up)   need_args 3 "$@"; hotspot_on "$2" "$3" ;;
   down) need_args 1 "$@"; hotspot_off ;;

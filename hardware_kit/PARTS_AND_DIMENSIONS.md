@@ -1,4 +1,4 @@
-# Dexa Homepot — Complete Hardware Kit, Links, Costs & Dimensions
+# Dexa HomePod — Complete Hardware Kit, Links, Costs & Dimensions
 
 All components for the **Raspberry Pi 5 (4 GB) + Official 7" Raspberry Pi Touch Display 2 (`1280×720` DSI) + Pimoroni NVMe Base (512 GB SSD) + Sony IMX219 8 MP Camera + Echo Dot 3rd Gen Speaker** build, with exact links, delivered EUR prices (Spain), physical dimensions for CAD (`Creality Ender 3 V3 KE` `220×220 mm` bed), and reference images in [`images/`](./images/).
 
@@ -99,7 +99,7 @@ All components for the **Raspberry Pi 5 (4 GB) + Official 7" Raspberry Pi Touch 
 
 ### 15. `INA219` I2C Voltage & Current Sensor + `KCD11` 10×15 mm Mini Rocker Kill Switch
 * **Cost:** `INA219` **~€2.50** + `KCD11` mini rocker switch **~€1.50** (AliExpress Choice)
-* **Dimensions:** `INA219` PCB **~25.0 × 22.0 × 6.0 mm** — wires to Pi 5 I2C (`SDA`/`SCL`) so Homepot reads exact battery %, runs 30 s screen sleep → 2 min full shutdown (`POWER_OFF_ON_HALT=1`), and cleanly shuts down at 2% battery. `KCD11` panel cutout: **10 × 15 mm**.
+* **Dimensions:** `INA219` PCB **~25.0 × 22.0 × 6.0 mm** — wires to Pi 5 I2C (`SDA`/`SCL`) so HomePod reads exact battery %, runs 30 s screen sleep → 2 min full shutdown (`POWER_OFF_ON_HALT=1`), and cleanly shuts down at 2% battery. `KCD11` panel cutout: **10 × 15 mm**.
 
 ### 16. `D4184` (or `LR7843`) 3.3 V-Compatible MOSFET Switch Module
 * **Cost:** **~€1.00** (AliExpress Choice)

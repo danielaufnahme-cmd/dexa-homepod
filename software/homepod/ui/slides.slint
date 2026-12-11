@@ -1,0 +1,15 @@
+// Top-level slides of the carousel (slide 0, the home clock, lives in clock.slint; the weather slide
+// in weather_slide.slint). Every slide is a full-screen, transparent page over the dimmed wallpaper:
+// a title row at Theme.header-y, content from Theme.content-y, and Theme.dots-h kept free at the
+// bottom for the page dots. `active` = the slide is on screen and nothing covers it (knob and
+// animations only run then).
+//
+// This file only re-exports the slide components (one file each) and the shared widgets, so other
+// files keep importing from "slides.slint".
+
+export { SlideTitle, SlideBack, PillButton, Card, CardHeading, EmptyState, ScrollBar, Sparkline, IconButton } from "widgets.slint";
+export { PcSlide } from "pcslide.slint";
+export { NotificationsSlide } from "notifications.slint";
+export { CheatSlide } from "cheatsheet.slint";
+export { DeckSlide } from "deck.slint";
+export { MarketsSlide } from "markets.slint";

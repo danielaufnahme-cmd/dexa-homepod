@@ -1,0 +1,269 @@
+// Study Hub widgets: the Ask Dexa bar, school-mode chip, class recording bar, entry field and the tint palette.
+// Shared by the Study Hub screens and the school overlays.
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { SIcons, School } from "schoolstate.slint";
+import { PillButton } from "slides.slint";
+import { Theme } from "theme.slint";
+import { TIcons } from "toolstate.slint";
+
+// Tints of the suite (no new accent: the theme's amber plus plain signal colours).
+export global Tint {
+    out property <color> exam: #f0a050;
+    out property <color> confused: #8fbccb;
+    out property <color> good: #86cf92;
+    out property <color> bad: #ff8a80;
+    out property <color> rec: #ff6b5e;
+}
+
+// Three dots that pulse while something is being worked on.
+export component BusyDots inherits HorizontalLayout {
+    in property <color> tint: Theme.accent;
+    in property <length> dot: 5px;
+    spacing: root.dot * 0.7;
+    alignment: center;
+    for i in 3: VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: root.dot;
+            height: root.dot;
+            border-radius: root.dot / 2;
+            background: root.tint;
+            opacity: 0.3 + 0.7 * abs(sin(360deg * (animation-tick() / 1.2s) - i * 50deg));
+        }
+    }
+}
+
+// School mode on / off (Home screen and the Study Hub header). Shows the mute sign while no sound may play.
+export component SchoolChip inherits Rectangle {
+    height: 26px;
+    width: row.preferred-width;
+    border-radius: 13px;
+    background: ta.pressed ? Theme.accent.with-alpha(0.4) : School.school-mode ? Theme.accent.with-alpha(0.2) : Theme.card-bg-solid;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    border-width: 1px;
+    border-color: School.school-mode ? Theme.accent.with-alpha(0.7) : Theme.card-border;
+    animate background, border-color { duration: Theme.dur-fast; }
+    ta := TouchArea { clicked => { School.set-school-mode(!School.school-mode); } }
+    row := HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 10px;
+        spacing: 5px;
+        VerticalLayout {
+            alignment: center;
+            VecIcon {
+                icon-size: 13px;
+                path-data: SIcons.cap;
+                even-odd: true;
+                icon-color: School.school-mode ? Theme.accent : Theme.fg-muted;
+            }
+        }
+        Text {
+            text: School.school-mode ? "School mode on" : "School mode";
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            font-weight: 700;
+            color: School.school-mode ? Theme.accent : Theme.fg-muted;
+            vertical-alignment: center;
+        }
+        if School.audio-muted: VerticalLayout {
+            alignment: center;
+            VecIcon {
+                icon-size: 12px;
+                path-data: SIcons.speaker-off;
+                even-odd: true;
+                icon-color: Theme.fg-muted;
+            }
+        }
+        if School.audio-muted: Text {
+            text: "Muted";
+            font-family: Theme.font-body;
+            font-size: Theme.text-xs;
+            font-weight: 700;
+            color: Theme.fg-muted;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// The bar that opens the Ask Dexa modal.
+export component AskBar inherits Rectangle {
+    height: 30px;
+    border-radius: 15px;
+    background: ta.pressed ? Theme.lamp-hi : Theme.card-bg-solid;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    border-width: 1px;
+    border-color: Theme.card-border;
+    animate background { duration: Theme.dur-fast; }
+    ta := TouchArea { clicked => { School.open-ask(); } }
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 11px;
+        spacing: 7px;
+        VerticalLayout {
+            alignment: center;
+            VecIcon {
+                icon-size: 14px;
+                path-data: IconPaths.chat;
+                even-odd: true;
+                icon-color: Theme.accent;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: "Ask Dexa by typing";
+            font-family: Theme.font-body;
+            font-size: Theme.text-md - 2px;
+            font-weight: 600;
+            color: Theme.fg-faint;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        VerticalLayout {
+            alignment: center;
+            VecIcon {
+                icon-size: 14px;
+                path-data: TIcons.kbd;
+                even-odd: true;
+                icon-color: Theme.fg-faint;
+            }
+        }
+    }
+}
+
+// The text being typed, with the caret; long text keeps its end in view.
+export component EntryField inherits Rectangle {
+    in property <string> hint: "";
+    in property <bool> active: true;
+    callback tapped();
+    height: 32px;
+    border-radius: Theme.radius-sm;
+    background: #00000066;
+    border-width: root.active ? 2px : 1px;
+    border-color: root.active ? Theme.accent : Theme.card-border;
+    TouchArea { clicked => { root.tapped(); } }
+    box := Rectangle {
+        x: 10px;
+        width: parent.width - 20px;
+        height: parent.height;
+        clip: true;
+        if School.entry-text == "": Text {
+            x: 0px;
+            width: parent.width;
+            height: parent.height;
+            text: root.hint;
+            font-family: Theme.font-body;
+            font-size: Theme.text-md;
+            font-weight: 500;
+            color: Theme.fg-faint;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        typed := Text {
+            x: min(0px, parent.width - self.preferred-width - 4px);
+            height: parent.height;
+            text: School.entry-text;
+            font-family: Theme.font-mono;
+            font-size: Theme.text-md + 2px;
+            color: Theme.fg;
+            vertical-alignment: center;
+        }
+        if root.active: Rectangle {
+            x: typed.x + typed.preferred-width + 1px;
+            y: (parent.height - self.height) / 2;
+            width: 1.5px;
+            height: 16px;
+            background: Theme.accent;
+            opacity: mod(animation-tick() / 1ms, 1000) < 560 ? 1.0 : 0.0;
+        }
+    }
+}
+
+// Round accent button (send, camera).
+export component RoundBtn inherits Rectangle {
+    in property <string> icon;
+    in property <bool> primary: false;
+    callback clicked();
+    width: 32px;
+    height: 32px;
+    border-radius: Theme.radius-sm;
+    background: root.primary ? Theme.accent : Theme.card-bg-solid;
+    border-width: 1px;
+    border-color: root.primary ? transparent : Theme.card-border;
+    opacity: ta.pressed ? 0.7 : 1.0;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    animate opacity { duration: Theme.dur-fast; }
+    ta := TouchArea { clicked => { root.clicked(); } }
+    VecIcon {
+        icon-size: 15px;
+        path-data: root.icon;
+        even-odd: true;
+        icon-color: root.primary ? #14100a : Theme.fg;
+    }
+}
+
+// Class recording: state, the Confused Here marker and Stop. Always in plain sight while a class is recorded.
+export component RecBar inherits Rectangle {
+    height: 36px;
+    border-radius: Theme.radius-sm;
+    background: School.rec ? Tint.rec.with-alpha(0.12) : Theme.card-bg-solid;
+    border-width: 1px;
+    border-color: School.rec ? Tint.rec.with-alpha(0.55) : Theme.card-border;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 4px;
+        spacing: 8px;
+        if School.rec: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 9px;
+                height: 9px;
+                border-radius: 4.5px;
+                background: Tint.rec;
+                opacity: mod(animation-tick() / 1ms, 1400) < 900 ? 1.0 : 0.35;
+            }
+        }
+        if !School.rec: BusyDots { }
+        Text {
+            text: School.rec ? "REC " + School.rec-time : "Writing notes" + (School.rec-progress != "" ? "  " + School.rec-progress : "");
+            font-family: Theme.font-display;
+            font-size: Theme.text-md;
+            font-weight: 700;
+            color: School.rec ? Tint.rec : Theme.fg;
+            vertical-alignment: center;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: (School.rec-subject != "" ? School.rec-subject : "Class")
+                + (School.rec-markers > 0 ? "  ·  " + School.rec-markers + (School.rec-markers == 1 ? " marker" : " markers") : "");
+            font-family: Theme.font-body;
+            font-size: Theme.text-sm;
+            font-weight: 600;
+            color: Theme.fg-muted;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if School.rec: VerticalLayout {
+            alignment: center;
+            PillButton {
+                height: 28px;
+                icon: SIcons.question;
+                text: "Confused Here";
+                clicked => { School.lecture-confused(); }
+            }
+        }
+        if School.rec: VerticalLayout {
+            alignment: center;
+            PillButton {
+                height: 28px;
+                icon: TIcons.stop;
+                text: "Stop";
+                danger: true;
+                clicked => { School.lecture-toggle(); }
+            }
+        }
+    }
+}

@@ -1,0 +1,32 @@
+// The School & Learning views of the main window: Carry panel, trip card, Study Hub, its tool screen and Ask Dexa.
+// State lives in the `School` global (schoolstate.slint).
+
+import { CarryPanel, TripCardView } from "carry.slint";
+import { HubScreenView } from "hub_screen.slint";
+import { School } from "schoolstate.slint";
+import { AskModal, StudyHubView } from "studyhub.slint";
+
+export component SchoolViews inherits Rectangle {
+    in property <bool> school-live;
+
+    if school-live && School.carry-open: CarryPanel {
+        x: 0px;
+        y: 0px;
+    }
+    if school-live && School.trip-open: TripCardView {
+        x: 0px;
+        y: 0px;
+    }
+    if school-live && School.hub-open: StudyHubView {
+        x: 0px;
+        y: 0px;
+    }
+    if school-live && School.screen-open: HubScreenView {
+        x: 0px;
+        y: 0px;
+    }
+    if school-live && School.ask-open: AskModal {
+        x: 0px;
+        y: 0px;
+    }
+}

@@ -5,14 +5,14 @@ Copy and paste the prompt below into **Claude Code** inside `/home/daniel/Projec
 ---
 
 ```markdown
-Work inside `/home/daniel/Projects/dexa_homepot/software` (Rust + Slint workspace `homepot`). Build on the existing codebase (`bus.rs`, `services/`, `ui/`, `web_panel.rs`, `scripts/`) and keep `cargo check` and `cargo test` passing cleanly.
+Work inside `/home/daniel/Projects/dexa_homepot/software` (Rust + Slint workspace `homepod`). Build on the existing codebase (`bus.rs`, `services/`, `ui/`, `web_panel.rs`, `scripts/`) and keep `cargo check` and `cargo test` passing cleanly.
 
 ### Goal
 Implement full smart-battery telemetry, laptop-style 80%/90%/100% charge cutoff, automatic battery-saver mode, 30 s screen sleep → 2 min clean shutdown on battery, emergency 2% shutdown, and Raspberry Pi 5 fast-boot setup.
 
 ---
 
-### 1. New Service: `homepot/src/services/battery.rs`
+### 1. New Service: `homepod/src/services/battery.rs`
 - **INA219 I2C Telemetry (`/dev/i2c-1`, default address `0x40`):**
   - Poll the INA219 every 2 seconds using raw Linux `i2cdev` / `ioctl` (or `rppal`/`linux-embedded-hal` or direct `/dev/i2c-1` file ioctl — fail gracefully into simulated/wall-powered mode on desktop dev where `/dev/i2c-1` is absent).
   - Read bus voltage (3S Li-ion pack: map `9.30 V` = `0%` to `12.60 V` = `100%` with exponential moving average smoothing to avoid sag jitter) and shunt current (`mA`) to detect `on_wall` vs discharging.
@@ -40,16 +40,16 @@ Implement full smart-battery telemetry, laptop-style 80%/90%/100% charge cutoff,
     - At `percent <= emergency_cutoff_pct` (default `2%`), speak `"Battery critical, shutting down."`, sync state, and execute `sudo shutdown -h now`.
 - **Automatic Battery Saver Mode (when `!on_wall`):**
   - Drop screen brightness to ~35% while awake, pause/throttle camera sidecar when screen is asleep, optionally cap CPU frequency when on battery, and mute/sleep PAM8610 `amp_shutdown_gpio` when no audio is playing.
-- **Bus Events & Commands (`homepot/src/bus.rs`):**
+- **Bus Events & Commands (`homepod/src/bus.rs`):**
   - Add `Event::Battery { percent: u8, voltage_v: f32, current_ma: f32, charging: bool, on_wall: bool, charge_limit_pct: u8, travel_charge_once: bool }`.
   - Add `Command::SetChargeLimit(u8)`, `Command::TriggerTravelChargeOnce`, and `Command::SetBatteryTimeouts { sleep_s: u64, shutdown_s: u64 }`.
 
-### 2. Touchscreen UI & Web Control Panel (`http://homepot:8080`)
+### 2. Touchscreen UI & Web Control Panel (`http://homepod:8080`)
 - **Clock / Status Bar (`ui/clock.slint`, `ui/main.slint`, `src/ui/mod.rs`):**
   - Display a clean compact battery % pill + charging bolt icon in the top bar (hidden or showing AC plug icon when no INA219 is attached on dev desktop).
 - **On-Device `SettingsView` (`ui/overlays.slint`):**
   - Add a **CHARGE LIMIT** chip cycling `80% → 90% → 100% (Once)` and a **BATTERY** status readout.
-- **Web Control Panel (`homepot/src/services/web_panel.rs`):**
+- **Web Control Panel (`homepod/src/services/web_panel.rs`):**
   - Add `GET /api/battery` and `POST /api/battery` endpoints.
   - Add a **Battery & Power** card/tab showing live `voltage_v`, `current_ma`, `percent%`, Wall/Battery status, Charge Limit selector (`80%` / `90%` / `100%`), a **"Travel Charge (100% Once)"** button, and sliders/inputs for `battery_sleep_secs` (default `30s`) and `battery_shutdown_secs` (default `120s`).
 
@@ -58,7 +58,7 @@ Implement full smart-battery telemetry, laptop-style 80%/90%/100% charge cutoff,
   - `rpi-eeprom-config`: `POWER_OFF_ON_HALT=1` and `BOOT_ORDER=0xf1` (SD-first fast boot).
   - `/boot/firmware/config.txt`: `dtparam=i2c_arm=on`, `boot_delay=0`, `disable_splash=1`, `initial_turbo=30`.
   - `/boot/firmware/cmdline.txt`: `quiet loglevel=1 fastboot noatime`.
-  - Disables `NetworkManager-wait-online.service` and unnecessary background wait units so `homepot.service` starts right after `local-fs.target` (~6–9 s to UI).
+  - Disables `NetworkManager-wait-online.service` and unnecessary background wait units so `homepod.service` starts right after `local-fs.target` (~6–9 s to UI).
 
 ### Verification
 - Write unit tests in `battery.rs` covering 3S voltage-to-percent mapping, 80%/75% hysteresis charge cutoff, `travel_charge_once` auto-reset at 100%, and 30 s sleep / 120 s shutdown / 2% cutoff state transitions.

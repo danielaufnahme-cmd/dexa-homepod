@@ -1,0 +1,222 @@
+// Small shared widgets of the slides and tool screens: titles, buttons, cards, scroll bar, sparkline.
+
+import { IconPaths, VecIcon } from "icons.slint";
+import { Theme } from "theme.slint";
+
+export component SlideTitle inherits HorizontalLayout {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> note: "";
+    spacing: 9px;
+    VerticalLayout {
+        alignment: center;
+        VecIcon {
+            icon-size: 20px;
+            path-data: root.icon;
+            icon-color: Theme.accent;
+            even-odd: true;
+        }
+    }
+    Text {
+        text: root.title;
+        font-family: Theme.font-display;
+        font-size: Theme.text-lg + 3px;
+        font-weight: 700;
+        color: Theme.fg;
+        vertical-alignment: center;
+    }
+    Text {
+        horizontal-stretch: 1;
+        text: root.note;
+        font-family: Theme.font-body;
+        font-size: Theme.text-sm + 1px;
+        font-weight: 600;
+        color: Theme.fg-faint;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+// Back button of a slide that is shown as a tool (same look as `TBack` in toolbase.slint, which imports this file).
+export component SlideBack inherits Rectangle {
+    callback clicked();
+    width: 36px;
+    height: 36px;
+    border-radius: Theme.radius;
+    background: Theme.card-bg-solid;
+    border-width: 1px;
+    border-color: Theme.card-border;
+    transform-scale: back-ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    Rectangle { border-radius: parent.border-radius; background: back-ta.pressed ? Theme.press-tint : transparent; }
+    // The hit area reaches past the 36 px button to Theme.touch.
+    back-ta := TouchArea { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: max(Theme.touch, parent.width); height: max(Theme.touch, parent.height); clicked => { root.clicked(); } }
+    VecIcon {
+        icon-size: 16px;
+        path-data: IconPaths.chevron-left;
+        icon-color: Theme.fg;
+    }
+}
+
+export component PillButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon: "";
+    in property <bool> danger: false;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 34px;
+    width: row.preferred-width;
+    border-radius: Theme.radius-sm;
+    background: root.primary
+        ? (Theme.night-mode ? Theme.night-accent : Theme.accent)
+        : root.danger ? (Theme.night-mode ? #d9534f40 : #ff6b5e2e) : Theme.card-bg;
+    border-width: 1px;
+    border-color: root.danger ? (Theme.night-mode ? Theme.night-crimson : #ff8a8099) : root.primary ? transparent : Theme.card-border;
+    opacity: !root.enabled ? 0.45 : 1.0;
+    animate background, border-color, opacity { duration: Theme.dur-fast; }
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    Rectangle { border-radius: parent.border-radius; background: ta.pressed ? Theme.press-tint : transparent; }
+    // The hit area is at least Theme.touch tall and wide (about 9 mm on the 7" screen).
+    ta := TouchArea {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: max(Theme.touch, parent.width);
+        height: max(Theme.touch, parent.height);
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    row := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 14px;
+        spacing: 6px;
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            VecIcon {
+                icon-size: 15px;
+                path-data: root.icon;
+                even-odd: true;
+                icon-color: root.primary ? #14100a : root.danger ? (Theme.night-mode ? Theme.night-crimson : #ff8a80) : Theme.fg;
+            }
+        }
+        // Icon-only when there is no text.
+        if root.text != "": Text {
+            text: root.text;
+            font-family: Theme.font-body;
+            font-size: Theme.text-md - 0.5px;
+            font-weight: 700;
+            color: root.primary ? #14100a : root.danger ? (Theme.night-mode ? Theme.night-crimson : #ff9b90) : Theme.fg;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component Card inherits Rectangle {
+    border-radius: Theme.radius;
+    background: Theme.card-bg;
+    border-width: 1px;
+    border-color: Theme.card-border;
+}
+
+export component CardHeading inherits Text {
+    font-family: Theme.font-body;
+    font-size: Theme.text-xs + 1.5px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    color: Theme.accent;
+    vertical-alignment: center;
+}
+
+export component EmptyState inherits VerticalLayout {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> hint: "";
+    alignment: center;
+    spacing: 6px;
+    HorizontalLayout {
+        alignment: center;
+        VecIcon {
+            icon-size: 36px;
+            path-data: root.icon;
+            even-odd: true;
+            icon-color: Theme.fg-faint;
+        }
+    }
+    Text {
+        text: root.title;
+        font-family: Theme.font-display;
+        font-size: Theme.text-lg + 2px;
+        font-weight: 700;
+        color: Theme.fg;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    if root.hint != "": Text {
+        text: root.hint;
+        font-family: Theme.font-body;
+        font-size: Theme.text-md;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
+
+// Thin scroll position mark at the right edge of a scrolling panel.
+export component ScrollBar inherits Rectangle {
+    in property <length> view-height;
+    in property <length> content-height;
+    in property <length> content-y;
+    property <length> track: root.view-height - 8px;
+    y: 4px + (root.track - self.height) * clamp(-root.content-y / max(1px, root.content-height - root.view-height), 0.0, 1.0);
+    width: 3px;
+    height: max(18px, root.track * (root.view-height / max(1px, root.content-height)));
+    border-radius: 1.5px;
+    background: Theme.fg.with-alpha(0.26);
+    visible: root.content-height > root.view-height + 1px;
+}
+
+// Small sparkline: `commands` are Path commands in a 100x30 viewbox.
+export component Sparkline inherits Path {
+    in property <bool> up: true;
+    viewbox-width: 100;
+    viewbox-height: 30;
+    fill: transparent;
+    stroke: root.up ? (Theme.night-mode ? Theme.night-accent : #7bc47f) : (Theme.night-mode ? Theme.night-crimson : #ff8a80);
+    stroke-width: 1.6px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Slide 1: PC temps & long jobs
+// ---------------------------------------------------------------------------------------------
+
+export component IconButton inherits Rectangle {
+    in property <string> icon;
+    in property <bool> on: false;
+    callback clicked();
+    width: 36px;
+    height: 36px;
+    border-radius: Theme.radius-sm;
+    background: root.on ? Theme.accent.with-alpha(0.25) : Theme.card-bg;
+    border-width: 1px;
+    border-color: root.on ? Theme.accent.with-alpha(0.6) : Theme.card-border;
+    transform-scale: ta.pressed ? Theme.press-scale : 1.0;
+    animate transform-scale { duration: Theme.dur-press; easing: Theme.ease-out; }
+    Rectangle { border-radius: parent.border-radius; background: ta.pressed ? Theme.press-tint : transparent; }
+    ta := TouchArea {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: max(Theme.touch, parent.width);
+        height: max(Theme.touch, parent.height);
+        clicked => { root.clicked(); }
+    }
+    VecIcon {
+        icon-size: 18px;
+        path-data: root.icon;
+        even-odd: true;
+        icon-color: Theme.fg;
+    }
+}
