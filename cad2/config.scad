@@ -145,7 +145,7 @@ radar_mod = [22, 16, 4.5];       // module stand-in - MEASURE
 btn_d   = 12.2;                  // PBS-33B, 12 mm thread
 btn_pitch = 22;
 btn_x   = [for (i = [0 : 3]) W / 2 + (i - 1.5) * btn_pitch];   // [POWER, MUTE, MODE, ACTION]
-btn_z   = 42;                    // above the v2 hinge-edge vent band (z 20..30), below the barrel
+btn_z   = 39;                    // above the v2 hinge-edge vent band (z 20..30; pockets end 1.75 mm above it), 3 mm further from the barrel than v3 (finger room by the knuckles)
 btn_cap = [13.5, 5.0];           // PBS-33B head above the panel [d, height] - MEASURE
 btn_proud = 0.3;                 // head stands this much out of its pocket
 btn_panel = 2.0;                 // panel thickness the PBS-33B nut clamps

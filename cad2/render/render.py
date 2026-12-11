@@ -31,6 +31,8 @@ SHOTS = {
     # close-up of the hero knob and the top-edge buttons
     "knob":   dict(ang=50, dir=(-0.80, 0.20, 0.56), lens=100, aspect=4/3, focus=("hero_knob", "c_buttons"), margin=0.10),
     "side":   dict(ang=50, dir=(-1.0, -0.12, 0.18), lens=85, aspect=4/3),
+    # straight at the four top-edge buttons (all caps and icons fully visible)
+    "buttons": dict(ang=0, dir=(0.12, 1.0, 0.0), lens=85, aspect=16/9, focus=("c_buttons",), margin=0.22),
     "ports":  dict(ang=50, dir=(1.0, -0.25, 0.25), lens=85, aspect=4/3),
 }
 S = SHOTS[shot]

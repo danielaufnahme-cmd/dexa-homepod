@@ -53,6 +53,9 @@ These are rendered screenshots (1280 x 720) with demo data.
 <td><img src="docs/images/model_ports.png" width="300" alt="Port side"></td>
 <td><img src="docs/images/model_back.png" width="300" alt="Back with the printed speaker grille"></td>
 </tr>
+<tr>
+<td colspan="2"><img src="docs/images/model_buttons.png" width="608" alt="The four top-edge buttons: power, mic mute, mode, action"></td>
+</tr>
 </table>
 
 ## Hardware
