@@ -24,7 +24,7 @@ LOADERS.diag = async () => {
     tile('Throttling', !th ? 'n/a' : th.under_voltage ? 'Under-voltage' : th.throttled ? 'Throttled' : th.happened_since_boot ? 'Earlier (' + th.raw + ')' : 'None'),
     tile('LEDs', l.available ? d.leds.mode : 'not found'));
   // -60 dB .. 0 dB across the bar.
-  $('diag_mic').style.width = (d.mic_db == null ? 0 : Math.max(0, Math.min(100, (d.mic_db + 60) / 0.6))) + '%';
+  $('diag_mic').style.setProperty('--p', d.mic_db == null ? 0 : Math.max(0, Math.min(1, (d.mic_db + 60) / 60)));
   $('diag_buttons').replaceChildren(
     ...d.buttons.gpio.map((b) => el('div', { className: 'item' }, el('span', {}, el('b', { textContent: b.name }), el('small', { textContent: ' GPIO ' + b.pin })),
       el('span', { textContent: b.level == null ? 'not available' : (b.level === (d.buttons.active_low ? 0 : 1) ? 'pressed' : 'released') }))),

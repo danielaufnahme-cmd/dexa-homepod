@@ -57,7 +57,7 @@ LOADERS.lib = async () => {
   if (lib) {
     const i = lib.info;
     $('ml_lib_state').textContent = i.tracks + ' songs (' + i.pinned + ' pinned), ' + mb(i.bytes) + (i.budget_bytes ? ' of ' + mb(i.budget_bytes) + ' budget' : ', no size limit') + ', ' + mb(i.free_bytes) + ' free. Folder: ' + i.dir;
-    $('ml_lib_bar').style.width = (i.budget_bytes ? Math.min(100, 100 * i.bytes / i.budget_bytes) : 0) + '%';
+    $('ml_lib_bar').style.setProperty('--p', i.budget_bytes ? Math.min(1, i.bytes / i.budget_bytes) : 0);
     $('ml_lib_dl').textContent = i.downloading ? 'Saving: ' + i.downloading + (i.progress ? ' ' + Math.round(i.progress * 100) + '%' : '') + (i.queued ? ', ' + i.queued + ' waiting' : '') : (i.queued ? i.queued + ' waiting' : '') + (i.failed ? ' ' + i.failed + ' failed' : '');
     $('ml_server').textContent = i.server_kind ? 'Music server (' + i.server_kind + '): ' + i.server + (i.last_sync ? '. Last sync ' + i.last_sync : '') : 'No music server is set. Add [music_server] to config.toml (kind subsonic or rsync) and MUSIC_SERVER_PASSWORD to secrets.toml.';
     $('ml_sync').disabled = !i.server_kind;
@@ -74,7 +74,7 @@ LOADERS.lib = async () => {
     const cur = ai.current;
     for (const r of document.querySelectorAll('input[name=ml_ai]')) if (idle(r.id || 'ml_ai_dl')) r.checked = r.value === cur.mode;
     $('ml_ai_state').textContent = cur.mode === 'off' ? 'Off. Nothing is loaded and no memory is used.' : cur.model + ': ' + (cur.downloaded ? 'downloaded' : 'not downloaded, ' + cur.size_text) + (cur.loaded ? ', running now' : ', not loaded') + '. About ' + cur.ram_mb + ' MB of memory while running. ' + mb(cur.free_bytes) + ' free.';
-    $('ml_ai_bar').style.width = Math.round(100 * cur.progress) + '%';
+    $('ml_ai_bar').style.setProperty('--p', Math.round(100 * cur.progress) / 100);
     $('ml_ai_dl').disabled = cur.mode === 'off' || cur.downloaded || cur.downloading;
     $('ml_ai_cancel').disabled = !cur.downloading; $('ml_ai_del').disabled = !cur.downloaded;
     $('ml_ai_note').textContent = (cur.error ? cur.error + '. ' : '') + (cur.llama_server_found ? '' : 'llama-server (llama.cpp) is not installed on this device. ') + (cur.mode !== 'off' && !cur.downloaded ? 'Checking the exact size...' : '');

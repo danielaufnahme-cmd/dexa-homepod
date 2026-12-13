@@ -3,30 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f5fefd">
+<meta name="description" content="Connect your Dexa HomePod to your Wi-Fi network.">
+<meta property="og:title" content="Dexa HomePod Wi-Fi setup">
+<meta property="og:description" content="Connect your Dexa HomePod to your Wi-Fi network.">
+<meta name="twitter:card" content="summary">
 <title>Dexa HomePod Wi-Fi setup</title>
 <style>
-:root { --bg: #f5fefd; --ink: #073265; --muted: #425974; --line: rgba(7, 50, 101, .16); --accent: #163c6a; --danger: #b3402e; }
+:root { --bg: #f5fefd; --ink: #073265; --muted: #425974; --line: rgba(7, 50, 101, .16); --control: rgba(7, 50, 101, .55); --wash: rgba(7, 50, 101, .035); --accent: #163c6a; --danger: #b3402e; --ease: cubic-bezier(.2, .7, .2, 1); }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
-main { max-width: 440px; margin: 0 auto; padding: 28px 22px 60px; }
-h1 { font-size: 21px; margin: 0 0 4px; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+body { margin: 0; min-height: 100svh; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow-x: clip; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { max-width: 440px; margin: 0 auto; padding: 28px 22px 60px; animation: rise 240ms var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+h1 { font-size: 21px; margin: 0 0 4px; text-wrap: balance; }
 p { color: var(--muted); margin: 0 0 18px; }
-.net { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 14px 2px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.net small { color: var(--muted); }
+.net { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 2px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background 150ms, transform 150ms var(--ease); animation: rise 220ms var(--ease) both; }
+.net { animation: rise 240ms var(--ease) backwards; }
+.net:hover { background: var(--wash); }
+.net:active { transform: scale(0.97); }
+.net span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.net small { flex: none; color: var(--muted); font-variant-numeric: tabular-nums slashed-zero; }
+.scan { padding: 14px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .net[aria-pressed="true"] { font-weight: 600; }
 label { display: block; margin: 18px 0 6px; font-size: 14px; color: var(--muted); }
-input { width: 100%; padding: 12px; font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
-button.go { width: 100%; margin-top: 20px; padding: 14px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-button.go:disabled { opacity: .5; }
+input { width: 100%; padding: 12px; font: inherit; color: inherit; border: 1px solid var(--control); border-radius: 10px; background: #fff; transition: border-color 150ms; }
+input:hover { border-color: var(--muted); }
+input.bad { border-color: var(--danger); }
+button.go { width: 100%; margin-top: 20px; padding: 14px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; box-shadow: 0 8px 20px -10px rgba(7, 50, 101, .45); transition: background 150ms, opacity 150ms, transform 150ms var(--ease); }
+button.go:hover { background: var(--ink); }
+button.go:active { transform: scale(0.97); }
+button.go:disabled { opacity: .5; cursor: progress; transform: none; }
 #msg { margin-top: 16px; min-height: 24px; }
 #msg.err { color: var(--danger); }
+/* Errors say so with an icon too, not only with red. */
+#msg.err::before { content: "!"; display: inline-grid; place-items: center; width: 1.15em; height: 1.15em; margin-right: 0.45em; border-radius: 50%; background: var(--danger); color: #fff; font-size: 0.8em; font-weight: 700; line-height: 1; vertical-align: 0.08em; }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.shake { animation: shake 360ms var(--ease); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Connect Dexa HomePod to Wi-Fi</h1>
+  <h1>Connect Dexa HomePod to Wi&#8209;Fi</h1>
   <p>Pick the network Dexa HomePod should join. This setup hotspot closes as soon as it connects.</p>
-  <div id="nets"></div>
+  <div id="nets"><div class="scan">Looking for networks…</div></div>
   <label for="ssid">Network name</label>
   <input id="ssid" autocomplete="off" autocapitalize="none" spellcheck="false">
   <label for="pass">Password <span id="open_hint"></span></label>
@@ -36,6 +59,16 @@ button.go:disabled { opacity: .5; }
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
+// Failed input: shake it as well as turning it red.
+function shake(node) {
+  node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake');
+  node.addEventListener('animationend', () => node.classList.remove('shake'), { once: true });
+}
+$('ssid').addEventListener('input', () => $('ssid').classList.remove('bad'));
+$('pass').addEventListener('input', () => $('pass').classList.remove('bad'));
+// Enter in either field connects, as in any login form.
+for (const id of ['ssid', 'pass']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('go').click(); } });
+function fail(input, text) { $('msg').className = 'err'; $('msg').textContent = text; input.classList.add('bad'); shake(input); input.focus(); }
 function pick(n, b) {
   $('ssid').value = n.ssid;
   $('open_hint').textContent = n.secured ? '' : '(open network: leave empty)';
@@ -45,27 +78,39 @@ function pick(n, b) {
 async function load() {
   try {
     const d = await (await fetch('/api/wifi/scan')).json();
-    $('nets').replaceChildren(...d.networks.map((n) => {
+    if (!d.networks.length) throw new Error('none');
+    $('nets').replaceChildren(...d.networks.map((n, i) => {
       const b = document.createElement('button');
-      b.className = 'net'; b.type = 'button';
+      b.className = 'net'; b.type = 'button'; b.style.animationDelay = Math.min(i, 8) * 30 + 'ms';
       const name = document.createElement('span'); name.textContent = n.ssid;
       const meta = document.createElement('small'); meta.textContent = (n.secured ? 'Secured · ' : 'Open · ') + n.signal + '%';
       b.append(name, meta);
       b.addEventListener('click', () => pick(n, b));
       return b;
     }));
-  } catch (e) { /* the list is optional: the name can be typed */ }
+  } catch (e) {
+    // The list is optional: the name can be typed.
+    const note = document.createElement('div'); note.className = 'scan'; note.textContent = 'No networks found. Type the network name below.';
+    $('nets').replaceChildren(note);
+  }
 }
 $('go').addEventListener('click', async () => {
   const ssid = $('ssid').value.trim();
-  if (!ssid) { $('msg').className = 'err'; $('msg').textContent = 'Pick or type a network name.'; return; }
-  $('go').disabled = true; $('msg').className = ''; $('msg').textContent = 'Connecting… this hotspot will now close.';
-  try {
-    const res = await fetch('/api/wifi/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ssid, password: $('pass').value }) });
-    const d = await res.json();
-    if (!res.ok) throw new Error(d.error || 'Could not connect');
+  const password = $('pass').value;
+  if (!ssid) return fail($('ssid'), 'Pick or type a network name.');
+  const bytes = new TextEncoder().encode(password).length;   // counted like the device does (WPA counts bytes)
+  if (password && (bytes < 8 || bytes > 63)) return fail($('pass'), 'Wi-Fi passwords are 8 to 63 characters.');
+  $('go').disabled = true; $('msg').className = ''; $('msg').textContent = 'Connecting…';
+  let res = null;
+  try { res = await fetch('/api/wifi/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ssid, password }) }); }
+  catch (e) { /* the hotspot may already be closing: see below */ }
+  if (res && !res.ok) {
+    // The device refused the request (for example a wrong password length): say why and let the user fix it.
+    const d = await res.json().catch(() => ({}));
+    fail(/password/i.test(d.error || '') ? $('pass') : $('ssid'), d.error || 'Could not connect. Try again.');
+  } else if (res) {
     $('msg').textContent = 'Dexa HomePod is joining ' + ssid + '. Check its screen. If it fails, the HomePod-Setup hotspot comes back.';
-  } catch (e) {
+  } else {
     $('msg').textContent = 'If the screen shows the setup code again, the password was wrong: rejoin HomePod-Setup and retry.';
   }
   $('go').disabled = false;

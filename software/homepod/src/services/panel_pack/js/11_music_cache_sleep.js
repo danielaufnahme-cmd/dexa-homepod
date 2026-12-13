@@ -5,7 +5,7 @@ async function loadCache() {
   $('cache_favs').disabled = c.job.running || c.favorites_missing === 0;
   $('cache_queue').disabled = $('cache_playlist_go').disabled = c.job.running;
   $('cache_job').hidden = !c.job.running && !c.job.errors.length;
-  $('cache_bar').style.width = (c.job.total ? c.job.done / c.job.total * 100 : 0) + '%';
+  $('cache_bar').style.setProperty('--p', c.job.total ? c.job.done / c.job.total : 0);
   $('cache_job_text').textContent = c.job.running
     ? 'Saving ' + (c.job.done + 1) + ' of ' + c.job.total + ': ' + c.job.current
     : (c.job.errors.length ? c.job.errors.length + ' could not be saved: ' + c.job.errors[0] : '');

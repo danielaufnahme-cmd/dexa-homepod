@@ -1,9 +1,10 @@
 <!-- Network, watchdog, messages and PC link (services/web_net.rs) -->
 <style>
-:is(#tab-net, #tab-msg) :is(input[type=text], input[type=number], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+:is(#tab-net, #tab-msg) :is(input[type=text], input[type=number], select) { font: inherit; color: inherit; padding: 9px 12px; min-height: 44px; border: 1px solid var(--control); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
 #wifi_qr { width: 168px; height: 168px; image-rendering: pixelated; background: #fff; border-radius: 8px; padding: 6px; }
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: var(--faint); }
-.dot.up { background: #3fb950; } .dot.down { background: #e5534b; } .dot.degraded { background: #d4a72c; }
+/* Scoped: a bare .dot also matched the header's connection dot and kept it grey. */
+:is(#tab-net, #tab-msg) .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: var(--faint); }
+:is(#tab-net, #tab-msg) .dot.up { background: #3fb950; } :is(#tab-net, #tab-msg) .dot.down { background: #e5534b; } :is(#tab-net, #tab-msg) .dot.degraded { background: #d4a72c; }
 </style>
 <section id="tab-net" class="stack" hidden>
   <div class="card">

@@ -1,7 +1,7 @@
 <!-- Library & AI: privacy lock, NVMe music library, summary language, offline AI, PC screen (services/web_media.rs) -->
 <style>
-:is(#tab-lib) :is(input[type=text], input[type=password], input[type=number], select) { font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
-#tab-lib .pin { width: 6ch; letter-spacing: .3em; text-align: center; }
+:is(#tab-lib) :is(input[type=text], input[type=password], input[type=number], select) { font: inherit; color: inherit; padding: 9px 12px; min-height: 44px; border: 1px solid var(--control); border-radius: var(--radius-sm); background: transparent; min-width: 0; }
+#tab-lib .pin { width: calc(7ch + 26px); /* the box includes its padding: 6ch alone clipped the placeholder */ letter-spacing: .3em; text-align: center; }
 #tab-lib .areas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
 #tab-lib .answer { white-space: pre-wrap; line-height: 1.5; margin-top: 10px; }
 </style>

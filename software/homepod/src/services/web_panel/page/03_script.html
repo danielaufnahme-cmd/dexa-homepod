@@ -8,6 +8,12 @@ function toast(msg, isError) {
   $('toasts').append(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 220); }, isError ? 4200 : 2000);
 }
+// Failed input: shake it as well as showing the red toast. Restarts if it is already shaking.
+function shake(node) {
+  if (!node) return;
+  node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake');
+  node.addEventListener('animationend', () => node.classList.remove('shake'), { once: true });
+}
 function setOnline(on) {
   $('link').classList.toggle('offline', !on);
   $('link_text').textContent = on ? 'Connected' : 'Not reachable';
@@ -34,12 +40,21 @@ let tab = '';
 function showTab(name) {
   if (!TABS.includes(name)) name = 'display';
   tab = name;
-  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.tab === name);
+  for (const b of document.querySelectorAll('nav button')) { b.setAttribute('aria-selected', b.dataset.tab === name); b.tabIndex = b.dataset.tab === name ? 0 : -1; }
   for (const t of TABS) $('tab-' + t).hidden = t !== name;
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   refresh();
 }
 document.querySelector('nav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
+document.querySelector('nav').addEventListener('keydown', (e) => {
+  const tabs = [...document.querySelectorAll('nav button')], i = tabs.indexOf(e.target);
+  if (i < 0) return;
+  const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+  if (next == null) return;
+  e.preventDefault();
+  const b = tabs[(next + tabs.length) % tabs.length];
+  showTab(b.dataset.tab); b.focus();
+});
 
 // ---- Display & Audio
 const pct = (v) => Math.round(v * 100) + '%';
@@ -62,7 +77,7 @@ for (const id of ['brightness', 'wallpaper_dim', 'volume']) {
 }
 for (const id of ['night_mode', 'auto_night_mode', 'sound_guard', 'use_24h', 'fahrenheit']) {
   $(id).addEventListener('change', async () => {
-    if (!await save('/api/settings', { [id]: $(id).checked })) $(id).checked = !$(id).checked;
+    if (!await save('/api/settings', { [id]: $(id).checked })) { $(id).checked = !$(id).checked; shake($(id).closest('.row')); }
     paintHints();
   });
 }
@@ -105,6 +120,7 @@ const niceName = (file) => { const s = file.replace(/\.[^.]+$/, '').replace(/[-_
 let wallList = '';
 async function loadWallpapers() {
   const w = await api('/api/wallpapers');
+  $('walls').removeAttribute('data-skeleton');
   $('walls_empty').hidden = w.wallpapers.length > 0;
   $('wp_custom').hidden = !w.custom;
   const key = w.wallpapers.join('|');
@@ -128,10 +144,10 @@ async function selectWallpaper(b) {
 }
 async function uploadWallpaper(file) {
   if (!file) return;
-  if (!/^image\/(jpeg|png)$/.test(file.type)) return toast('Choose a JPG or PNG picture', true);
-  if (file.size > 6 * 1024 * 1024) return toast('That picture is larger than 6 MB', true);
+  if (!/^image\/(jpeg|png)$/.test(file.type)) { shake($('drop')); return toast('Choose a JPG or PNG picture', true); }
+  if (file.size > 6 * 1024 * 1024) { shake($('drop')); return toast('That picture is larger than 6 MB', true); }
   try { await api('/api/wallpaper', { method: 'POST', body: file }); toast('Wallpaper applied'); loadWallpapers().catch(() => {}); }
-  catch (e) { toast(e.message, true); }
+  catch (e) { shake($('drop')); toast(e.message, true); }
 }
 $('wp_file').addEventListener('change', () => { uploadWallpaper($('wp_file').files[0]); $('wp_file').value = ''; });
 for (const ev of ['dragenter', 'dragover']) $('drop').addEventListener(ev, (e) => { e.preventDefault(); $('drop').classList.add('over'); });
@@ -143,7 +159,7 @@ for (const id of ['drop', 'en_upload_btn']) $(id).addEventListener('keydown', (e
 let vision = {}, cameraLive = false, camUrl = '';
 const visionToggles = [...document.querySelectorAll('[data-vision]')];
 for (const box of visionToggles) box.addEventListener('change', async () => {
-  if (!await save('/api/vision', { [box.dataset.vision]: box.checked })) box.checked = !box.checked;
+  if (!await save('/api/vision', { [box.dataset.vision]: box.checked })) { box.checked = !box.checked; shake(box.closest('.row')); }
 });
 for (const id of ['idle_fps', 'active_fps']) $(id).addEventListener('change', () => save('/api/vision', { [id]: Math.round(+$(id).value) || 1 }));
 async function loadVision() {
@@ -167,6 +183,7 @@ async function loadCamera() {
 let userKey = null;
 async function loadFaces() {
   const f = await api('/api/faces');
+  $('users').removeAttribute('data-skeleton');
   const key = JSON.stringify(f.users);
   if (key === userKey) return;
   userKey = key;
@@ -205,8 +222,8 @@ $('en_capture').addEventListener('click', async () => {
 $('en_file').addEventListener('change', () => {
   const file = $('en_file').files[0]; $('en_file').value = '';
   if (!file) return;
-  if (!/^image\/(jpeg|png)$/.test(file.type)) return toast('Choose a JPG or PNG photo', true);
-  if (file.size > 6 * 1024 * 1024) return toast('That photo is larger than 6 MB', true);
+  if (!/^image\/(jpeg|png)$/.test(file.type)) { shake($('en_upload_btn')); return toast('Choose a JPG or PNG photo', true); }
+  if (file.size > 6 * 1024 * 1024) { shake($('en_upload_btn')); return toast('That photo is larger than 6 MB', true); }
   setFacePhoto({ source: 'upload', file }, URL.createObjectURL(file), file.name);
 });
 $('enroll').addEventListener('submit', async (e) => {
@@ -223,7 +240,7 @@ $('enroll').addEventListener('submit', async (e) => {
     if (!r.face_checked) toast('Photo saved, but face detection is not installed here, so it was not checked', true);
     $('en_name').value = ''; $('en_role').value = 'member'; setFacePhoto(null);
     userKey = null; await loadFaces();
-  } catch (err) { toast(err.message, true); }
+  } catch (err) { shake($('en_submit')); toast(err.message, true); }
   paintEnroll();
 });
 
@@ -232,13 +249,16 @@ const ACTIONS = [['music_toggle_play', 'Pause / play music'], ['music_next', 'Ne
   ['volume_up', 'Volume up'], ['volume_down', 'Volume down'], ['music_toggle_favorite', 'Favorite / unfavorite track'],
   ['photo_preview', 'Take a photo'], ['greet_voice', 'Voice greeting'], ['silent_wake', 'Start listening silently'], ['toggle_meeting_recording', 'Start / stop meeting recording'],
   ['toggle_night_mode', 'Toggle night mode'], ['none', 'Do nothing']];
-const GESTURES = [['palm_cycle', 'Closed, open, closed palm'], ['swipe_left', 'Air swipe left'], ['swipe_right', 'Air swipe right'],
-  ['swipe_up', 'Air swipe up'], ['swipe_down', 'Air swipe down'], ['thumb_toggle', 'Thumb closing'],
-  ['peace_photo', 'Peace sign'], ['wave_hello', 'Wave hello'], ['finger_gun', 'Finger gun'], ['meeting_toggle', 'OK sign held (or 3 fingers)']];
+const GESTURE_GROUPS = [
+  ['Air swipes', [['swipe_left', 'Air swipe left'], ['swipe_right', 'Air swipe right'], ['swipe_up', 'Air swipe up'], ['swipe_down', 'Air swipe down']]],
+  ['Hand signs', [['palm_cycle', 'Closed, open, closed palm'], ['thumb_toggle', 'Thumb closing'], ['peace_photo', 'Peace sign'],
+    ['wave_hello', 'Wave hello'], ['finger_gun', 'Finger gun'], ['meeting_toggle', 'OK sign held (or 3 fingers)']]]];
+const GESTURES = GESTURE_GROUPS.flatMap(([, list]) => list);
 function paintGestures() {
   const map = vision.gesture_map || {};
   if (!$('gestures').children.length) {
-    $('gestures').append(...GESTURES.map(([key, label]) => {
+    $('gestures').removeAttribute('data-skeleton');
+    for (const [title, list] of GESTURE_GROUPS) $('gestures').append(el('h3', { textContent: title }), ...list.map(([key, label]) => {
       const sel = el('select', { id: 'g_' + key }, ...ACTIONS.map(([value, text]) => el('option', { value, textContent: text })));
       sel.addEventListener('change', () => {
         const next = { ...(vision.gesture_map || {}), [key]: sel.value };
@@ -254,6 +274,7 @@ function paintGestures() {
 // ---- System & OTA
 async function loadStatus() {
   const s = await api('/api/status');
+  $('tiles').removeAttribute('data-skeleton');
   const up = s.uptime_s == null ? null : (s.uptime_s >= 86400 ? Math.floor(s.uptime_s / 86400) + ' d ' : '') + Math.floor(s.uptime_s % 86400 / 3600) + ' h ' + Math.floor(s.uptime_s % 3600 / 60) + ' min';
   const tiles = [['Version', s.version], ['Uptime', up],
     ['CPU temperature', s.cpu_temp_c == null ? null : s.cpu_temp_c.toFixed(1) + ' °C'],
@@ -282,12 +303,19 @@ async function refresh() {
     if (tab === 'system') await loadStatus();
     if (LOADERS[tab]) await LOADERS[tab]();
   } catch (e) { /* the status dot already shows it */ }
+  paintFills();
 }
+// Every range slider shows its filled part (Chromium/Safari draw it from --fill); the tab scripts set values directly.
+const fillOf = (r) => ((r.value - r.min) / ((r.max - r.min) || 1) * 100) + '%';
+function paintFills() { for (const r of document.querySelectorAll('input[type=range]')) r.style.setProperty('--fill', fillOf(r)); }
+document.addEventListener('input', (e) => { if (e.target.matches('input[type=range]')) e.target.style.setProperty('--fill', fillOf(e.target)); });
 for (const [name, label, before] of (typeof PACK_TABS === 'undefined' ? [] : PACK_TABS)) {
   const b = el('button', { textContent: label }); b.setAttribute('role', 'tab'); b.dataset.tab = name;
   document.querySelector('nav').insertBefore(b, document.querySelector('nav button[data-tab="' + before + '"]'));
   TABS.push(name);
 }
+for (const t of TABS) { $('tab-' + t).setAttribute('role', 'tabpanel'); $('tab-' + t).setAttribute('aria-label', document.querySelector('nav button[data-tab="' + t + '"]').textContent); }
+for (const box of document.querySelectorAll('.switch input')) box.setAttribute('role', 'switch');
 $('host').textContent = location.host;
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 document.addEventListener('visibilitychange', refresh);
